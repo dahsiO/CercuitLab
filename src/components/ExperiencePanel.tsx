@@ -25,7 +25,7 @@ function Enonce() {
     <div>
       <details className="card" open={manipIndex === 0}>
         <summary style={{ cursor: 'pointer', fontWeight: 650 }}>
-          Labo {lab.number} — {lab.title} : objectifs
+          {lab.number === 0 ? lab.title : `Labo ${lab.number} — ${lab.title}`} : objectifs
         </summary>
         <ul>
           {lab.objectives.map((o) => (
@@ -37,7 +37,7 @@ function Enonce() {
       <nav className="manip-nav" aria-label="Manipulations">
         {lab.manipulations.map((m, i) => (
           <button key={m.id} className={`small${i === manipIndex ? ' active' : ''}${done.has(m.id) ? ' done' : ''}`} onClick={() => setManip(i)} title={m.title}>
-            {m.id}
+            {lab.number === 0 ? 'Circuit' : m.id}
           </button>
         ))}
       </nav>
@@ -46,7 +46,7 @@ function Enonce() {
         <>
           <div className="card">
             <h3>
-              {manip.id} · {manip.title}
+              {lab.number === 0 ? manip.title : `${manip.id} · ${manip.title}`}
             </h3>
             {manip.schema.drawing && <Schema schema={manip.schema} />}
             <ol>

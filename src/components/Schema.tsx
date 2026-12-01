@@ -164,6 +164,33 @@ export function Schema({ schema }: { schema: SchemaT }) {
             <line x1={x - 4} y1={y + 20} x2={x + 4} y2={y + 20} />
           </g>
         ))}
+        {(d.arrows ?? []).map((a, i) => {
+          const [x, y] = a.at;
+          const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a.dir];
+          const tip: [number, number] = [x + 7 * v[0], y + 7 * v[1]];
+          const tail: [number, number] = [x - 7 * v[0], y - 7 * v[1]];
+          const horizontal = v[1] === 0;
+          return (
+            <g key={`arrow-${i}`}>
+              <path
+                d={`M ${tip[0] + 4 * v[0]} ${tip[1] + 4 * v[1]} L ${tail[0] - v[1] * 7} ${tail[1] + v[0] * 7} L ${tail[0] + v[1] * 7} ${tail[1] - v[0] * 7} Z`}
+                fill="#1f5fbf"
+              />
+              <text
+                x={x + (horizontal ? 0 : 14)}
+                y={y + (horizontal ? -12 : 0)}
+                fontSize={13}
+                fontWeight={700}
+                fontStyle="italic"
+                fill="#1f5fbf"
+                textAnchor={horizontal ? 'middle' : 'start'}
+                dominantBaseline="central"
+              >
+                {a.label}
+              </text>
+            </g>
+          );
+        })}
         {(d.labels ?? []).map((l, i) => (
           <text key={i} x={l.at[0]} y={l.at[1]} fontSize={14} fontWeight={800} fill="#7a2c12" textAnchor="middle" dominantBaseline="central">
             {l.text}

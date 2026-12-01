@@ -1,9 +1,13 @@
 import { LABS } from '../levels';
 import { useCompetenceStore } from '../store/competenceStore';
 import { useExperimentStore } from '../store/experimentStore';
+import { useTrainingStore } from '../store/trainingStore';
 
 export function Menu() {
   const openLab = useExperimentStore((s) => s.openLab);
+  const openTraining = useExperimentStore((s) => s.openTraining);
+  const stats = useTrainingStore((s) => s.stats);
+  const trainingSolved = stats.solved.kirchhoff + stats.solved.superposition + stats.solved.thevenin;
   const progress = useCompetenceStore((s) => s.labs);
   return (
     <main className="menu">
@@ -39,13 +43,17 @@ export function Menu() {
             </button>
           );
         })}
-        <button className="lab-card soon" disabled>
+        <button className="lab-card training-card" onClick={openTraining}>
           <span className="num">ENTRAÎNEMENT</span>
-          <strong style={{ fontSize: 16 }}>Circuits aléatoires</strong>
+          <strong style={{ fontSize: 16 }}>Circuits à deux sources</strong>
           <span className="muted" style={{ fontSize: 12.5, flex: 1 }}>
-            Circuits à 2 sources et 3 résistances E12 générés aléatoirement, réponses calculées par le solveur.
+            Circuits aléatoires (2 ou 3 sources, résistances E12) : calcul de i1, i2, i3 avec correction détaillée (Kirchhoff, superposition,
+            Thévenin), ou câblage et mesure au labo.
           </span>
-          <span className="tag soon">À venir</span>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {trainingSolved} circuit{trainingSolved > 1 ? 's' : ''} calculé{trainingSolved > 1 ? 's' : ''} · {stats.labSolved} mesuré
+            {stats.labSolved > 1 ? 's' : ''}
+          </span>
         </button>
       </div>
     </main>

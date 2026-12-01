@@ -18,18 +18,22 @@ import type {
 import { linearRegression } from '../engine/linalg';
 import { formatSI, parseNumber } from '../engine/notation';
 import { compareTopology } from '../engine/topology';
+import { TRAINING_LAB_ID } from '../engine/trainingLab';
 import { LABS } from '../levels';
 import { useBenchStore } from './benchStore';
 import { useCompetenceStore } from './competenceStore';
 import { answerKey, useNotebookStore, type AnswerState } from './notebookStore';
 import { toast } from './toastStore';
+import { useTrainingStore } from './trainingStore';
 
 export type IncidentKind = 'fuse' | 'cutout' | 'bulb';
 export type Incidents = Record<IncidentKind, number>;
 
 interface ExperimentState {
-  view: 'menu' | 'lab';
+  view: 'menu' | 'lab' | 'training';
   labId: string | null;
+  /** Labo construit à la volée (mode entraînement, sous-mode labo). */
+  dynamicLab: Lab | null;
   manipIndex: number;
   lastVerification: { ok: boolean; messages: string[] } | null;
   verifiedSignature: string | null;
@@ -37,6 +41,8 @@ interface ExperimentState {
   incidents: Record<string, Incidents>;
 
   openLab: (id: string) => void;
+  openDynamicLab: (lab: Lab) => void;
+  openTraining: () => void;
   backToMenu: () => void;
   setManip: (index: number) => void;
   verify: () => void;
@@ -51,8 +57,9 @@ interface ExperimentState {
 }
 
 export function currentLab(): Lab | undefined {
-  const id = useExperimentStore.getState().labId;
-  return LABS.find((l) => l.id === id);
+  const { labId, dynamicLab } = useExperimentStore.getState();
+  if (dynamicLab && dynamicLab.id === labId) return dynamicLab;
+  return LABS.find((l) => l.id === labId);
 }
 
 export function currentManip(): Manipulation | undefined {
@@ -117,6 +124,7 @@ function checkCompletion(lab: Lab, manip: Manipulation): void {
   if (manip.questions.every((q) => questionDone(lab, manip, q.id))) {
     const already = useCompetenceStore.getState().labs[lab.id]?.completed.includes(manip.id);
     useCompetenceStore.getState().markCompleted(lab.id, manip.id);
+    if (lab.id === TRAINING_LAB_ID) useTrainingStore.getState().recordLabSuccess(manip.id);
     if (!already) toast('success', `Manipulation « ${manip.title} » terminée !`);
   }
 }
@@ -155,12 +163,13 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
   const runMeasure = (q: MeasureQuestion, input: string, manip: Manipulation) => {
     const bench = useBenchStore.getState();
     const topo = compareTopology(manip.schema, bench.graph);
-    return evaluateMeasure(q, input, manip.schema, topo.mapping ?? null, bench.graph, bench.sim.readings, bench.parts);
+    return evaluateMeasure(q, input, manip.schema, topo.mapping ?? null, bench.graph, bench.sim.readings, bench.parts, bench.sim.solution);
   };
 
   return {
     view: 'menu',
     labId: null,
+    dynamicLab: null,
     manipIndex: 0,
     lastVerification: null,
     verifiedSignature: null,
@@ -171,7 +180,12 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       set({ view: 'lab', labId: id, manipIndex: 0, lastVerification: null, verifiedSignature: null });
       useBenchStore.getState().recompute();
     },
-    backToMenu: () => set({ view: 'menu' }),
+    openDynamicLab: (lab) => {
+      set({ view: 'lab', labId: lab.id, dynamicLab: lab, manipIndex: 0, lastVerification: null, verifiedSignature: null });
+      useBenchStore.getState().recompute();
+    },
+    openTraining: () => set({ view: 'training' }),
+    backToMenu: () => set((s) => ({ view: s.view === 'lab' && s.labId === TRAINING_LAB_ID ? 'training' : 'menu' })),
     setManip: (index) => {
       set({ manipIndex: index, lastVerification: null, verifiedSignature: null });
       // Nouvelle manipulation : on coupe les sources par sécurité.

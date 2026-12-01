@@ -2,6 +2,7 @@ import { Armoire } from './components/Armoire';
 import { ZoomCadran } from './components/AppareilAnalogique';
 import { CarteIdentite } from './components/CarteIdentite';
 import { Dock } from './components/Dock';
+import { Entrainement } from './components/Entrainement';
 import { ExperiencePanel } from './components/ExperiencePanel';
 import { Menu } from './components/Menu';
 import { Paillasse } from './components/Paillasse';
@@ -29,14 +30,17 @@ export function App() {
         <div className="brand">
           Circuit<span>Lab</span>
         </div>
+        {view === 'training' && (
+          <button className="small" onClick={() => useExperimentStore.setState({ view: 'menu' })}>
+            ← Labos
+          </button>
+        )}
         {view === 'lab' && lab && (
           <>
             <button className="small" onClick={backToMenu}>
-              ← Labos
+              {lab.number === 0 ? '← Entraînement' : '← Labos'}
             </button>
-            <strong>
-              Labo {lab.number} — {lab.title}
-            </strong>
+            <strong>{lab.number === 0 ? lab.title : `Labo ${lab.number} — ${lab.title}`}</strong>
           </>
         )}
         <span className="spacer" />
@@ -62,7 +66,9 @@ export function App() {
           🏅 {earned}/{COMPETENCES.length}
         </button>
       </header>
-      {view === 'menu' || !lab ? (
+      {view === 'training' ? (
+        <Entrainement />
+      ) : view === 'menu' || !lab ? (
         <Menu />
       ) : (
         <div className="lab-layout">

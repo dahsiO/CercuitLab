@@ -56,6 +56,8 @@ export interface SchemaDrawing {
   dots?: Point[];
   labels?: { text: string; at: Point }[];
   grounds?: Point[];
+  /** Flèches de courant (sens conventionnel choisi par l'énoncé). */
+  arrows?: { at: Point; dir: 'up' | 'down' | 'left' | 'right'; label: string }[];
 }
 
 export interface Schema {
@@ -98,6 +100,11 @@ export interface MeasureQuestion extends QuestionBase {
   target?: { value: number; tolerance: number };
   /** État imposé d'un composant au moment de la mesure (interrupteur ouvert, ampoule dévissée…). */
   requires?: { component: string; state: 'open' | 'closed' | 'unscrewed' | 'screwed' };
+  /**
+   * Le signe compte : courant compté positivement de nodes[0] vers nodes[1] du
+   * composant (sens de la flèche), tension U = V(nœud 1) − V(nœud 2).
+   */
+  signed?: boolean;
 }
 
 export interface SeriesAxis {

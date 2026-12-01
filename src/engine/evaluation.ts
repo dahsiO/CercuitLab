@@ -10,6 +10,7 @@ import { linearRegression } from './linalg';
 import { checkMeasurement, parseMeasurement, type ParsedMeasurement } from './notation';
 import type { NodeId } from './netlist';
 import { temperatureFromResistance, TUNGSTEN_ALPHA, ROOM_TEMPERATURE } from './bulb';
+import { voltageBetween, type Solution } from './solver';
 import { compatible, permutations, type BenchGraph, type MeterConnection, type TopologyMapping } from './topology';
 
 export interface InstrumentMatch {
@@ -196,9 +197,22 @@ export function evaluateMeasure(
   graph: BenchGraph,
   readings: ReadonlyMap<string, Reading>,
   parts: readonly BenchPart[],
+  solution?: Solution,
 ): MeasureEvaluation {
   const parsed = parseMeasurement(input);
   if (!parsed.ok) return { ok: false, messages: [parsed.error], adequateRange: false, errorKind: 'notation' };
+  let trueSign: 1 | -1 | null = null;
+  if (question.signed) {
+    trueSign = mapping && solution ? signOf(question.quantity, schema, mapping, graph, solution) : null;
+    if (trueSign === null) {
+      return {
+        ok: false,
+        messages: ['Ici le signe compte : fais d’abord vérifier ton montage, pour que le sens des flèches du schéma soit repéré sur ta paillasse.'],
+        adequateRange: false,
+        errorKind: 'branchement',
+      };
+    }
+  }
   let loc: LocateResult = mapping ? locateInstruments(question.quantity, schema, mapping, graph, readings) : { matches: [] };
   if (loc.matches.length === 0) {
     const loose = looseLocate(question.quantity, schema, graph, readings);
@@ -255,12 +269,26 @@ export function evaluateMeasure(
 
   // On garde le premier appareil dont la lecture valide la réponse, sinon le premier.
   let best: { m: InstrumentMatch; check: ReturnType<typeof checkMeasurement> } | null = null;
+  // Grandeur signée : on compare à la valeur absolue lue, munie du signe imposé par le sens du schéma.
+  const orient = (r: Reading): Reading => (trueSign === null ? r : { ...r, value: trueSign * Math.abs(r.value) });
+  let signProblem = false;
   for (const m of usable) {
-    const check = checkMeasurement(parsed.measurement, question.unit, m.reading);
+    const check = checkMeasurement(parsed.measurement, question.unit, orient(m.reading));
     if (!best || (check.ok && !best.check.ok)) best = { m, check };
   }
   const { m, check } = best as NonNullable<typeof best>;
-  const messages = [...check.problems];
+  if (trueSign !== null && !check.intervalOk) {
+    const flipped = { ...parsed.measurement, value: -parsed.measurement.value };
+    signProblem = checkMeasurement(flipped, question.unit, orient(m.reading)).intervalOk;
+  }
+  const messages = signProblem
+    ? [
+        question.quantity.kind === 'current-through'
+          ? 'Le signe est faux : un courant est positif s’il circule dans le sens de la flèche du schéma, négatif sinon. Regarde par quelle borne il entre dans l’ampèremètre.'
+          : 'Le signe est faux : U = V(premier point) − V(second point), compare avec le sens de branchement du voltmètre.',
+        ...check.problems.filter((p) => !p.startsWith('L’intervalle')),
+      ]
+    : [...check.problems];
   let ok = check.ok;
   let errorKind: MeasureEvaluation['errorKind'] = !check.unitOk
     ? 'unite'
@@ -289,6 +317,37 @@ export function evaluateMeasure(
     adequateRange: m.reading.adequateRange,
     errorKind,
   };
+}
+
+/**
+ * Signe vrai de la grandeur dans l'orientation du schéma (courant de nodes[0]
+ * vers nodes[1], tension V(n1) − V(n2)), d'après la solution du circuit.
+ */
+export function signOf(quantity: Quantity, schema: Schema, mapping: TopologyMapping, graph: BenchGraph, sol: Solution): 1 | -1 | null {
+  if (quantity.kind === 'current-through') {
+    const comp = schema.components.find((c) => c.id === quantity.component);
+    const partId = mapping.components.get(quantity.component);
+    const part = graph.components.find((p) => p.partId === partId);
+    if (!comp || !part || !comp.nodes[0]) return null;
+    const current = sol.currents.get(part.partId);
+    if (current === undefined) return null;
+    // Courant du solveur : de la 1re borne de la pièce vers la 2e (résistance a → b) ;
+    // pour une source, courant débité (sortant par la borne +), compté positivement.
+    const first = graph.reduced.find(part.terminals[0]);
+    const forward = mapping.nodes.get(comp.nodes[0]) === first;
+    const v = current * (forward ? 1 : -1);
+    return v < 0 ? -1 : 1;
+  }
+  let names: [string, string] | null = null;
+  if (quantity.kind === 'voltage-between') names = quantity.nodes;
+  else if (quantity.kind === 'voltage-across') names = componentEnds(schema, quantity.component);
+  if (!names) return null;
+  const a = mapping.nodes.get(names[0]);
+  const b = mapping.nodes.get(names[1]);
+  if (!a || !b) return null;
+  const u = voltageBetween(sol, a, b);
+  if (u === null) return null;
+  return u < 0 ? -1 : 1;
 }
 
 /* ----------------------- Questions numériques ---------------------------- */
