@@ -4,7 +4,7 @@ import { PART_SPECS, type PartType, type TerminalDef } from '../engine/catalog';
 import { isRealistic, useBenchStore } from '../store/benchStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
 import { Inspector } from './Inspector';
-import { PartGraphic } from './PartGraphic';
+import { PartGraphic, SLIDER_MAX, SLIDER_MIN } from './PartGraphic';
 
 /** Étendue maximale de la paillasse (unités = pixels à zoom 1). */
 const BENCH_W = 2400;
@@ -19,6 +19,9 @@ const CABLE_HEX: Record<CableColor, string> = {
   yellow: '#e6c229',
   green: '#3aa85a',
 };
+/** Câbles disponibles au labo (fiches bananes empilables). */
+const CABLE_CHOICES: CableColor[] = ['red', 'black', 'blue'];
+const CABLE_NAMES: Record<CableColor, string> = { red: 'rouge', black: 'noir', blue: 'bleu', yellow: 'jaune', green: 'vert' };
 const TERMINAL_HEX: Record<TerminalDef['color'], string> = {
   red: '#d9342b',
   black: '#151515',
@@ -59,6 +62,7 @@ export function Paillasse() {
   const [size, setSize] = useState({ w: 1000, h: 600 });
   const [zoom, setZoom] = useState(0.9);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  const [slider, setSlider] = useState<string | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
 
   const toLocal = useCallback((clientX: number, clientY: number) => {
@@ -116,12 +120,24 @@ export function Paillasse() {
     }
     if (!isPayload(payload)) return;
     const { x, y } = toLocal(e.clientX, e.clientY);
-    actions.addPart(payload.type as PartType, snap(x), snap(y), { nominal: payload.nominal });
+    const id = actions.addPart(payload.type as PartType, snap(x), snap(y), { nominal: payload.nominal });
+    actions.snapPart(id);
   };
 
   const onPointerMove = (e: RPointerEvent) => {
     const p = toLocal(e.clientX, e.clientY);
     if (pending) setPointer(p);
+    if (slider) {
+      const part = parts.find((q) => q.id === slider);
+      if (part && 'position' in part) {
+        // Coordonnée le long de la tige, dans le repère (tourné) de la pièce.
+        const rad = (-part.rotation * Math.PI) / 180;
+        const lx = (p.x - part.x) * Math.cos(rad) - (p.y - part.y) * Math.sin(rad);
+        const pos = Math.max(0, Math.min(1, (lx - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)));
+        if (Math.abs(pos - part.position) > 0.002) actions.updatePart(part.id, { position: pos });
+      }
+      return;
+    }
     if (drag) {
       const spec = PART_SPECS[parts.find((q) => q.id === drag.id)?.type ?? 'resistor'];
       const x = Math.max(spec.width / 2, Math.min(viewW - spec.width / 2, snap(p.x - drag.dx)));
@@ -151,7 +167,11 @@ export function Paillasse() {
         viewBox={`0 0 ${viewW} ${viewH}`}
         preserveAspectRatio="xMinYMin meet"
         onPointerMove={onPointerMove}
-        onPointerUp={() => setDrag(null)}
+        onPointerUp={() => {
+          if (drag) actions.snapPart(drag.id);
+          setDrag(null);
+          setSlider(null);
+        }}
         onPointerDown={() => {
           actions.select(null);
           actions.cancelPending();
@@ -169,7 +189,7 @@ export function Paillasse() {
         </defs>
         <rect width={BENCH_W} height={BENCH_H} fill="url(#grid)" />
 
-        {parts.map((p) => {
+        {[...parts.filter((p) => p.type === 'plaque'), ...parts.filter((p) => p.type !== 'plaque')].map((p) => {
           const sel = selection?.kind === 'part' && selection.id === p.id;
           const spec = PART_SPECS[p.type];
           return (
@@ -188,7 +208,17 @@ export function Paillasse() {
                     strokeWidth={2}
                   />
                 )}
-                <PartGraphic part={p} reading={sim.readings.get(p.id)} solution={sim.solution} />
+                <PartGraphic
+                  part={p}
+                  reading={sim.readings.get(p.id)}
+                  solution={sim.solution}
+                  onSliderDown={(e) => {
+                    e.stopPropagation();
+                    actions.select({ kind: 'part', id: p.id });
+                    setSlider(p.id);
+                    svgRef.current?.setPointerCapture(e.pointerId);
+                  }}
+                />
               </g>
             </g>
           );
@@ -196,6 +226,7 @@ export function Paillasse() {
 
         {/* Câbles au-dessus des pièces */}
         {cables.map((c: Cable) => {
+          if (c.contact) return null;
           const a = terminalXY(parts, c.from);
           const b = terminalXY(parts, c.to);
           if (!a || !b) return null;
@@ -264,14 +295,14 @@ export function Paillasse() {
       <div className="bench-toolbar">
         <span className="pill">
           Câble :
-          {(Object.keys(CABLE_HEX) as CableColor[]).map((c) => (
+          {CABLE_CHOICES.map((c) => (
             <button
               key={c}
               className={`swatch${cableColor === c ? ' on' : ''}`}
               style={{ background: CABLE_HEX[c] }}
               onClick={() => actions.setCableColor(c)}
-              aria-label={`Câble ${c}`}
-              title={`Câble ${c}`}
+              aria-label={`Câble ${CABLE_NAMES[c]}`}
+              title={`Câble ${CABLE_NAMES[c]} (fiches bananes empilables : plusieurs câbles par borne)`}
             />
           ))}
         </span>

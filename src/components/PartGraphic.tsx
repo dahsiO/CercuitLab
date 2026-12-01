@@ -3,11 +3,12 @@
  * 0,0, non tournée). Les bornes sont dessinées par la paillasse.
  */
 
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { BenchPart } from '../engine/bench';
 import { PART_SPECS } from '../engine/catalog';
 import { INSTRUMENTS, type Reading } from '../engine/instruments';
 import type { BulbState, Solution } from '../engine/solver';
-import { CadranAnalogique, SCALE_10, SCALE_30 } from './CadranAnalogique';
+import { CadranAnalogique, SCALE_10, SCALE_30, SCALE_30_RED } from './CadranAnalogique';
 import { dialFor, lcdText } from './instrumentDisplay';
 import { ResistorBody } from './ResistorBody';
 
@@ -15,7 +16,18 @@ interface Props {
   part: BenchPart;
   reading?: Reading;
   solution: Solution;
+  /** Début du glissement du curseur d'un rhéostat. */
+  onSliderDown?: (e: ReactPointerEvent) => void;
 }
+
+/** Afficheurs de la Topward 3303DS : tension à 1 décimale (09.9), courant en A à 2 décimales (0.17). */
+export function topwardDisplay(u: number, i: number): { v: string; a: string } {
+  return { v: Math.max(0, u).toFixed(1).padStart(4, '0'), a: Math.max(0, i).toFixed(2) };
+}
+
+/** Course du curseur le long de la tige (coordonnées locales). */
+export const SLIDER_MIN = -52;
+export const SLIDER_MAX = 52;
 
 function Box({ w, h, fill, stroke = '#0008', rx = 8 }: { w: number; h: number; fill: string; stroke?: string; rx?: number }) {
   return <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={rx} fill={fill} stroke={stroke} strokeWidth={2} />;
@@ -29,37 +41,38 @@ function supplyOutput(part: BenchPart, sol: Solution): { u: number; i: number; c
   return { u: vp - vn, i: Math.max(0, sol.currents.get(part.id) ?? 0), cc: sol.sourceMode.get(part.id) === 'CC' };
 }
 
-export function PartGraphic({ part, reading, solution }: Props) {
+export function PartGraphic({ part, reading, solution, onSliderDown }: Props) {
   const spec = PART_SPECS[part.type];
   const { width: w, height: h } = spec;
 
   switch (part.type) {
     case 'topward': {
       const out = supplyOutput(part, solution);
+      const d = topwardDisplay(out.u, out.i);
+      const on = part.outputOn;
       return (
         <g>
-          <Box w={w} h={h} fill="#2d3a4a" />
-          <text x={-88} y={-44} fontSize={11} fill="#cfd8e3" fontWeight={700}>
-            TOPWARD
+          <Box w={w} h={h} fill="#d9dcd6" />
+          <text x={-88} y={-44} fontSize={10} fill="#1f3b6b" fontWeight={800}>
+            TOPWARD 3303DS
           </text>
           <rect x={-90} y={-36} width={84} height={30} rx={3} fill="#1a0a08" />
-          <text x={-12} y={-15} fontSize={18} fill="#ff5a3c" textAnchor="end" fontFamily="monospace">
-            {out.u.toFixed(2)}
+          <text x={-12} y={-14} fontSize={20} fill="#ff4a2c" textAnchor="end" fontFamily="monospace">
+            {d.v}
           </text>
-          <text x={-2} y={-24} fontSize={9} fill="#cfd8e3">V</text>
-          <rect x={6} y={-36} width={84} height={30} rx={3} fill="#07160c" />
-          <text x={80} y={-15} fontSize={18} fill="#4dff88" textAnchor="end" fontFamily="monospace">
-            {out.i.toFixed(3)}
+          <text x={-2} y={-24} fontSize={9} fill="#333">V</text>
+          <rect x={6} y={-36} width={84} height={30} rx={3} fill="#1a0a08" />
+          <text x={78} y={-14} fontSize={20} fill="#ff4a2c" textAnchor="end" fontFamily="monospace">
+            {d.a}
           </text>
-          <text x={86} y={-38} fontSize={9} fill="#cfd8e3">A</text>
-          <circle cx={-82} cy={12} r={5} fill={part.outputOn ? '#4dff88' : '#2a3a2a'} />
-          <text x={-72} y={16} fontSize={10} fill="#cfd8e3">{part.outputOn ? 'OUTPUT ON' : 'OUTPUT OFF'}</text>
-          {out.cc && (
-            <text x={-2} y={16} fontSize={11} fill="#ffcb6b" fontWeight={700}>
-              CC
-            </text>
-          )}
-          <text x={-88} y={38} fontSize={9.5} fill="#9fb0c3">{`consigne ${part.voltage.toFixed(1)} V`}</text>
+          <text x={86} y={-38} fontSize={9} fill="#333">A</text>
+          <circle cx={-84} cy={6} r={4.5} fill={on && !out.cc ? '#3dff6e' : '#334033'} />
+          <text x={-76} y={10} fontSize={9} fill="#333" fontWeight={700}>CV</text>
+          <circle cx={-52} cy={6} r={4.5} fill={on && out.cc ? '#ff3b30' : '#402f2f'} />
+          <text x={-44} y={10} fontSize={9} fill="#333" fontWeight={700}>CC</text>
+          <rect x={-16} y={-1} width={22} height={12} rx={2} fill={on ? '#ffb020' : '#888'} />
+          <text x={12} y={9} fontSize={8.5} fill="#333">{on ? 'OUTPUT ON' : 'OUTPUT OFF'}</text>
+          <text x={-88} y={30} fontSize={8.5} fill="#555">{`consigne ${part.voltage.toFixed(1)} V`}</text>
         </g>
       );
     }
@@ -101,10 +114,44 @@ export function PartGraphic({ part, reading, solution }: Props) {
         </g>
       );
     case 'pot55':
-    case 'pot2k2':
     case 'rheostat': {
+      const sx = SLIDER_MIN + (SLIDER_MAX - SLIDER_MIN) * part.position;
+      const label = part.type === 'pot55' ? '0 – 55 Ω' : '10 Ω – 2 A';
+      return (
+        <g>
+          {/* Socle et flasques */}
+          <rect x={-74} y={-10} width={8} height={40} rx={2} fill="#3a3a3a" />
+          <rect x={66} y={-30} width={8} height={60} rx={2} fill="#3a3a3a" />
+          {/* Tube bobiné */}
+          <rect x={-66} y={6} width={132} height={26} rx={12} fill="#b08a4e" stroke="#5a4320" strokeWidth={1.5} />
+          {Array.from({ length: 33 }, (_, k) => (
+            <line key={k} x1={-62 + k * 4} y1={7} x2={-60 + k * 4} y2={31} stroke="#7a5a2a" strokeWidth={1} />
+          ))}
+          {/* Tige du curseur */}
+          <line x1={-66} y1={-22} x2={70} y2={-22} stroke="#c9c9c9" strokeWidth={4} strokeLinecap="round" />
+          {/* Curseur (à faire glisser) */}
+          <g
+            onPointerDown={onSliderDown}
+            style={{ cursor: 'ew-resize' }}
+            role="slider"
+            aria-label="Curseur du rhéostat"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(part.position * 100)}
+          >
+            <rect x={sx - 14} y={-32} width={28} height={20} rx={3} fill="#2b2b2b" stroke="#ffcb6b" strokeWidth={1.5} />
+            <rect x={sx - 3} y={-12} width={6} height={20} fill="#d8d8d8" />
+            <rect x={sx - 18} y={-40} width={36} height={52} fill="transparent" />
+          </g>
+          <text x={-60} y={-36} fontSize={9.5} fill="#e8d6b5">
+            {label}
+          </text>
+        </g>
+      );
+    }
+    case 'pot2k2': {
       const angle = -135 + 270 * part.position;
-      const label = part.type === 'pot55' ? '55 Ω' : part.type === 'pot2k2' ? '2,2 kΩ' : '10 Ω 2 A';
+      const label = '2,2 kΩ';
       return (
         <g>
           <Box w={w} h={h} fill="#4a3b2a" />
@@ -139,6 +186,19 @@ export function PartGraphic({ part, reading, solution }: Props) {
       );
     case 'bornier':
       return <Box w={w} h={h} fill="#5a4a3a" rx={4} />;
+    case 'plaque':
+      return (
+        <g>
+          <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={6} fill="#b9bfc4" stroke="#6d757c" strokeWidth={2} />
+          <rect x={-w / 2 + 6} y={-h / 2 + 6} width={w - 12} height={h - 12} rx={4} fill="none" stroke="#d9dee2" strokeWidth={1} />
+          {[-150, -50, 50, 150].map((x) =>
+            [-50, 50].map((y) => <circle key={`${x}.${y}`} cx={x} cy={y} r={13} fill="#9aa1a7" stroke="#7a8288" />),
+          )}
+          <text x={0} y={4} fontSize={10} fill="#4a5056" textAnchor="middle">
+            PLAQUE EXPÉRIMENTALE
+          </text>
+        </g>
+      );
     case 'fluke':
     case 'wavetek': {
       const t = lcdText(reading);
@@ -170,6 +230,26 @@ export function PartGraphic({ part, reading, solution }: Props) {
           {part.state.tripped && (
             <text x={0} y={60} fontSize={10} fill="#ff6b60" textAnchor="middle" fontWeight={700}>
               FUSIBLE FONDU
+            </text>
+          )}
+        </g>
+      );
+    }
+    case 'pekly': {
+      const dial = reading ? dialFor('pekly', reading) : { scales: [SCALE_10, SCALE_30_RED], active: 0, caption: '' };
+      const blown = part.state.blown ?? [];
+      return (
+        <g>
+          <path d={`M ${-w / 2} ${h / 2} L ${-w / 2 + 14} ${-h / 2} L ${w / 2 - 14} ${-h / 2} L ${w / 2} ${h / 2} Z`} fill="#141414" stroke="#000" strokeWidth={2} />
+          <g transform={`translate(${-w / 2 + 34}, ${-h / 2 + 8})`}>
+            <CadranAnalogique deflection={reading?.status === 'tripped' ? 0 : (reading?.deflection ?? 0)} scales={dial.scales} activeScale={dial.active} width={w - 68} />
+          </g>
+          <text x={0} y={40} fontSize={10} fill="#ddd" textAnchor="middle" fontWeight={700}>
+            PEKLY · mA / A
+          </text>
+          {blown.length > 0 && (
+            <text x={0} y={-h / 2 - 4} fontSize={10} fill="#ff6b60" textAnchor="middle" fontWeight={700}>
+              {`Fusible fondu : ${blown.join(', ')}`}
             </text>
           )}
         </g>
@@ -208,8 +288,10 @@ function BulbGraphic({ state, screwed, burned }: { state?: BulbState; screwed: b
   const dy = screwed ? 0 : -10;
   return (
     <g>
+      {/* Platine transparente */}
+      <rect x={-45} y={-45} width={90} height={90} rx={6} fill="rgba(200, 225, 240, 0.18)" stroke="rgba(220, 240, 255, 0.55)" strokeWidth={1.5} />
+      <circle cx={0} cy={8} r={15} fill="#555" stroke="#888" />
       {b > 0.02 && <circle cx={0} cy={-12} r={30 + 25 * b} fill="#ffd36b" opacity={0.18 + 0.35 * b} filter="url(#glow)" />}
-      <rect x={-33} y={14} width={66} height={26} rx={4} fill="#2d2d2d" stroke="#0008" />
       <g transform={`translate(0, ${dy})`}>
         <rect x={-12} y={2} width={24} height={14} fill="#b5b5b5" />
         <circle cx={0} cy={-14} r={20} fill={glass} stroke="#ddd" strokeWidth={1.2} />
@@ -219,7 +301,7 @@ function BulbGraphic({ state, screwed, burned }: { state?: BulbState; screwed: b
           <path d="M -6 0 L -6 -12 Q 0 -22 6 -12 L 6 0" fill="none" stroke={b > 0.05 ? '#fff6c8' : '#777'} strokeWidth={1.5} />
         )}
       </g>
-      <text x={0} y={33} fontSize={9} fill="#ccc" textAnchor="middle">
+      <text x={0} y={36} fontSize={9} fill="#ddd" textAnchor="middle">
         {burned ? 'GRILLÉE' : screwed ? '6 V – 0,1 A' : 'dévissée'}
       </text>
     </g>

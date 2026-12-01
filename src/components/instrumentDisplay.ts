@@ -1,5 +1,5 @@
 import type { InstrumentModelId, Reading } from '../engine/instruments';
-import { SCALE_10, SCALE_15, SCALE_30, type DialScale } from './CadranAnalogique';
+import { SCALE_10, SCALE_15, SCALE_30, SCALE_30_RED, type DialScale } from './CadranAnalogique';
 
 export interface DialConfig {
   scales: DialScale[];
@@ -13,7 +13,7 @@ function fmt(x: number): string {
 
 /** Échelles et légende de lecture d'un appareil analogique. */
 export function dialFor(model: InstrumentModelId, reading: Reading): DialConfig {
-  const scales = model === 'analog-voltmeter' ? [SCALE_30, SCALE_15] : [SCALE_10, SCALE_30];
+  const scales = model === 'analog-voltmeter' ? [SCALE_30, SCALE_15] : model === 'pekly' ? [SCALE_10, SCALE_30_RED] : [SCALE_10, SCALE_30];
   const range = reading.range;
   if (!range || range.kind !== 'analog') return { scales, active: 0, caption: '' };
   const active = scales.findIndex((s) => s.max === range.scaleMax);

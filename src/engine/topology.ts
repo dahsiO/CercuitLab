@@ -125,6 +125,18 @@ export function buildBenchGraph(parts: readonly BenchPart[], cables: readonly Ca
         } else voltmeters.push(conn);
         break;
       }
+      case 'pekly': {
+        const blown = p.state.blown ?? [];
+        const term = ['10m', '30m', '100m', '300m', '1'].find((t) => cabled.has(n(p.id, t)));
+        if (term) {
+          const conn = { partId: p.id, input: n(p.id, term), com: n(p.id, 'COM') };
+          ammeters.push(conn);
+          if (!blown.includes(term)) reduced.union(conn.input, conn.com);
+        }
+        break;
+      }
+      case 'plaque':
+        break;
       case 'analog-voltmeter': {
         const term = ['3', '15', '30'].find((t) => cabled.has(n(p.id, t)));
         voltmeters.push({ partId: p.id, input: n(p.id, term ?? '30'), com: n(p.id, 'COM') });

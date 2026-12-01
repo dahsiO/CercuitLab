@@ -280,11 +280,11 @@
           "id": "neg",
           "prompt": "i2 est négatif. Qu'est-ce que cela signifie ?",
           "choices": [
-            "Le courant circule dans R2 en sens inverse de la flèche du schéma",
+            "L'ampèremètre est en panne",
             "La source E2 ne débite pas",
-            "L'ampèremètre est en panne"
+            "Le courant circule dans R2 en sens inverse de la flèche du schéma"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "Le sens de la flèche est un choix arbitraire ; le signe du résultat donne le sens réel."
         }
       ]
@@ -827,11 +827,11 @@
           "id": "superpo",
           "prompt": "Compare ces sommes aux courants i1, i2, i3 mesurés en 5a.",
           "choices": [
+            "Elles sont égales aux erreurs de mesure près : c'est le théorème de superposition",
             "Elles sont deux fois plus grandes",
-            "Elles n'ont aucun rapport",
-            "Elles sont égales aux erreurs de mesure près : c'est le théorème de superposition"
+            "Elles n'ont aucun rapport"
           ],
-          "answer": 2,
+          "answer": 0,
           "explanation": "Dans un circuit linéaire, chaque courant est la somme algébrique des courants dus à chaque source seule."
         }
       ]
@@ -1109,11 +1109,11 @@
           "id": "perturb",
           "prompt": "Pourquoi i3 mesuré à l'ampèremètre est-il plus petit que U3/R3 ?",
           "choices": [
-            "La résistance interne de l'ampèremètre s'ajoute à R3 dans la branche et diminue le courant",
+            "Le voltmètre consomme tout le courant",
             "L'ampèremètre est mal étalonné",
-            "Le voltmètre consomme tout le courant"
+            "La résistance interne de l'ampèremètre s'ajoute à R3 dans la branche et diminue le courant"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "Un ampèremètre réel n'est pas un fil parfait : il faut que sa résistance soit très petite devant celle de la branche."
         }
       ],

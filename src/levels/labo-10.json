@@ -791,10 +791,10 @@
           "prompt": "Que montre ce rapport proche de 1 ?",
           "choices": [
             "Que les deux sources sont identiques",
-            "Que R3 ne consomme rien",
-            "Vu de la charge, le circuit se comporte comme ETH en série avec RTH"
+            "Vu de la charge, le circuit se comporte comme ETH en série avec RTH",
+            "Que R3 ne consomme rien"
           ],
-          "answer": 2,
+          "answer": 1,
           "explanation": "Théorème de Thévenin : tout circuit linéaire vu de deux bornes équivaut à une source ETH en série avec RTH."
         }
       ]
@@ -970,11 +970,11 @@
           "id": "rend",
           "prompt": "Quel est alors le rendement η = P(charge)/P(source équivalente) ?",
           "choices": [
-            "100 %",
             "50 %",
+            "100 %",
             "25 %"
           ],
-          "answer": 1,
+          "answer": 0,
           "explanation": "Autant de puissance est dissipée dans RTH que dans la charge."
         }
       ]
@@ -1261,11 +1261,11 @@
           "id": "chute",
           "prompt": "Pourquoi U2 baisse-t-elle quand on branche la charge ?",
           "choices": [
-            "La charge forme un diviseur avec RTH : une partie de ETH est perdue dans RTH",
             "La source fournit moins de tension",
+            "La charge forme un diviseur avec RTH : une partie de ETH est perdue dans RTH",
             "R2 chauffe"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Un diviseur de tension n'est fiable que si la charge est grande devant RTH."
         }
       ]

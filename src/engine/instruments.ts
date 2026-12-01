@@ -10,7 +10,7 @@
 import type { CircuitElement, NodeId } from './netlist';
 import { voltageBetween, type Solution } from './solver';
 
-export type InstrumentModelId = 'fluke' | 'wavetek' | 'avometer' | 'analog-voltmeter';
+export type InstrumentModelId = 'fluke' | 'wavetek' | 'avometer' | 'analog-voltmeter' | 'pekly';
 export type MeasureMode = 'off' | 'V' | 'A' | 'ohm';
 export type Genre = 'digital' | 'analog';
 
@@ -48,6 +48,8 @@ export interface InstrumentState {
   range: number | 'auto';
   /** Fusible fondu / disjoncteur déclenché. */
   tripped: boolean;
+  /** Bornes de calibre dont le fusible a fondu (ampèremètre Pekly : un fusible par calibre). */
+  blown?: string[];
 }
 
 export interface IdentityCard {
@@ -294,6 +296,53 @@ export const ANALOG_VOLTMETER: InstrumentDefinition = {
   },
 };
 
+/** Ampèremètre analogique Pekly : une borne rouge (et un fusible) par calibre. */
+export const PEKLY_RANGES: readonly { terminal: string; max: number }[] = [
+  { terminal: '10m', max: 0.01 },
+  { terminal: '30m', max: 0.03 },
+  { terminal: '100m', max: 0.1 },
+  { terminal: '300m', max: 0.3 },
+  { terminal: '1', max: 1 },
+];
+/** Chute de tension à pleine échelle aux bornes du shunt. */
+const PEKLY_BURDEN = 0.1;
+/** Le fusible d'un calibre fond au-delà de 1,5 × la pleine échelle. */
+export const PEKLY_FUSE_FACTOR = 1.5;
+
+export const PEKLY: InstrumentDefinition = {
+  id: 'pekly',
+  name: 'Ampèremètre Pekly',
+  genre: 'analog',
+  terminals: [
+    { id: 'COM', label: 'COM', color: 'black' },
+    ...PEKLY_RANGES.map((r) => ({ id: r.terminal, label: r.max < 1 ? `${r.max * 1000} mA` : `${r.max} A`, color: 'red' as const })),
+  ],
+  modes: ['A'],
+  autoRange: false,
+  ranges: {
+    A: PEKLY_RANGES.map((r) => {
+      const three = String(r.max * 1000).startsWith('3');
+      return r.max < 1
+        ? ar(r.max, 'mA', 1e-3, three ? 30 : 10, three ? 60 : 50, PEKLY_BURDEN / r.max)
+        : ar(r.max, 'A', 1, 10, 50, PEKLY_BURDEN / r.max);
+    }),
+  },
+  protection: 'fuse',
+  card: {
+    nom: 'Ampèremètre analogique Pekly',
+    genre: 'Analogique',
+    grandeurs: ['Courant continu (A DC)'],
+    calibres: ['10 mA · 30 mA · 100 mA · 300 mA · 1 A (une borne rouge par calibre)'],
+    resistanceInterne: ['Shunt : chute de 0,1 V à pleine échelle (10 Ω sur 10 mA … 0,1 Ω sur 1 A)'],
+    commentaires: [
+      'Gros boîtier noir incliné : borne noire commune (COM) et une borne rouge par calibre.',
+      'Deux échelles : noire 0–10 (calibres 10 mA, 100 mA, 1 A) et rouge 0–30 (calibres 30 mA, 300 mA).',
+      'Au-delà du calibre, l’aiguille part en butée ; au-delà de 1,5 × le calibre, le fusible de cette borne fond.',
+      'Le courant doit entrer par la borne rouge : sinon l’aiguille part en butée à gauche.',
+    ],
+  },
+};
+
 function scaleFor(range: number): number {
   return String(range).startsWith('3') ? 30 : 10;
 }
@@ -306,11 +355,13 @@ export const INSTRUMENTS: Record<InstrumentModelId, InstrumentDefinition> = {
   wavetek: WAVETEK,
   avometer: AVOMETER,
   'analog-voltmeter': ANALOG_VOLTMETER,
+  pekly: PEKLY,
 };
 
 export function defaultInstrumentState(model: InstrumentModelId): InstrumentState {
   const def = INSTRUMENTS[model];
   if (model === 'analog-voltmeter') return { mode: 'V', range: 0, tripped: false };
+  if (model === 'pekly') return { mode: 'A', range: 0, tripped: false, blown: [] };
   return { mode: 'off', range: def.autoRange ? 'auto' : 0, tripped: false };
 }
 
@@ -390,6 +441,22 @@ export function expandInstrument(
       });
     } else if (mode === 'V' && realistic) {
       out.push({ kind: 'resistor', id: inputId(inst.id), owner, a: N['+'], b: N.COM, resistance: range.internalResistance });
+    }
+    return out;
+  }
+
+  if (def.id === 'pekly') {
+    const blown = inst.state.blown ?? [];
+    for (const r of PEKLY_RANGES) {
+      if (blown.includes(r.terminal)) continue;
+      out.push({
+        kind: 'resistor',
+        id: `${inst.id}:s${r.terminal}`,
+        owner,
+        a: N[r.terminal],
+        b: N.COM,
+        resistance: realistic ? PEKLY_BURDEN / r.max : IDEAL_AMMETER_RESISTANCE,
+      });
     }
     return out;
   }
@@ -514,6 +581,22 @@ export function readInstrument(
   if (mode === 'off') return emptyReading('off', null, '');
   if (!sol.ok) return emptyReading('ERR', q, 'ERR');
 
+  // Ampèremètre Pekly : la borne de calibre qui débite le plus.
+  if (def.id === 'pekly') {
+    const ranges = def.ranges.A as AnalogRange[];
+    const used = peklyTerminal(inst, sol);
+    if (!used) {
+      const r = ranges[0];
+      return { ...emptyReading('ok', 'A', ''), deflection: 0, range: r, rangeIndex: 0, rangeLabel: r.label, unit: r.unit, uncertainty: r.max / r.divisions / 2, adequateRange: false };
+    }
+    const idx = PEKLY_RANGES.findIndex((r) => r.terminal === used);
+    if ((inst.state.blown ?? []).includes(used)) {
+      return { ...emptyReading('tripped', 'A', 'FUSIBLE'), rangeIndex: idx, rangeLabel: ranges[idx].label, inputTerminal: used };
+    }
+    const value = sol.currents.get(`${inst.id}:s${used}`) ?? 0;
+    return analogReading(value, ranges[idx], idx, ranges, 'A', used);
+  }
+
   // Voltmètre analogique.
   if (def.id === 'analog-voltmeter') {
     const ranges = def.ranges.V as AnalogRange[];
@@ -619,6 +702,33 @@ export function protectionTrips(inst: InstrumentInstance, sol: Solution): boolea
     return Math.abs(raw) / range.max > 1.2;
   }
   return false;
+}
+
+/** Borne de calibre du Pekly branchée dans le circuit (celle qui débite le plus). */
+export function peklyTerminal(inst: InstrumentInstance, sol: Solution): string | null {
+  let best: string | null = null;
+  let bestI = -1;
+  for (const r of PEKLY_RANGES) {
+    if (!sol.circuitNodes.has(inst.nodes[r.terminal])) continue;
+    const i = Math.abs(sol.currents.get(`${inst.id}:s${r.terminal}`) ?? 0);
+    if (i > bestI) {
+      best = r.terminal;
+      bestI = i;
+    }
+  }
+  return best;
+}
+
+/** Pekly : borne dont le fusible fond (courant > 1,5 × calibre), sinon null. */
+export function peklyBlownTerminal(inst: InstrumentInstance, sol: Solution): { terminal: string; current: number } | null {
+  if (inst.model !== 'pekly' || !sol.ok) return null;
+  const blown = inst.state.blown ?? [];
+  for (const r of PEKLY_RANGES) {
+    if (blown.includes(r.terminal)) continue;
+    const i = Math.abs(sol.currents.get(`${inst.id}:s${r.terminal}`) ?? 0);
+    if (i > PEKLY_FUSE_FACTOR * r.max) return { terminal: r.terminal, current: i };
+  }
+  return null;
 }
 
 /** Indice de calibre que choisirait le calibre automatique pour la grandeur mesurée. */

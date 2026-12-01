@@ -58,9 +58,9 @@ describe('Catalogue', () => {
   it('code couleur', () => {
     expect(resistorBands(100)).toEqual(['marron', 'noir', 'marron', 'or']);
     expect(resistorBands(4700)).toEqual(['jaune', 'violet', 'rouge', 'or']);
-    expect(resistorBands(1e6)).toEqual(['marron', 'noir', 'vert', 'or']);
+    expect(resistorBands(1e6)).toEqual(['marron', 'noir', 'vert', 'argent']);
     expect(resistorBands(10)).toEqual(['marron', 'noir', 'noir', 'or']);
-    expect(resistorBands(5)).toEqual(['vert', 'noir', 'or', 'or']);
+    expect(resistorBands(5)).toEqual(['vert', 'noir', 'or', 'argent']);
   });
   it('valeur réelle dans la tolérance de ±5 %, déterministe', () => {
     for (let i = 0; i < 200; i++) {
@@ -304,5 +304,40 @@ describe('Extensions du schéma', () => {
     const q: MeasureQuestion = { type: 'measure', id: 'r1', prompt: '', quantity: { kind: 'resistance-of', component: 'R1' }, unit: 'Ω' };
     const ev = evaluateMeasure(q, `(${r?.text} ± 0.01) Ω`, schema, null, graph, sim.readings, parts);
     expect(ev.ok).toBe(true);
+  });
+});
+
+describe('Plaque expérimentale et code couleur', () => {
+  it('les bornes de la plaque sont indépendantes ; une résistance posée dessus est reliée par contact', async () => {
+    const { benchToNetlist } = await import('./bench');
+    const { simulate } = await import('./simulation');
+    const at = { x: 0, y: 0, rotation: 0 as const };
+    const parts = [
+      { id: 'PL', type: 'plaque' as const, ...at },
+      { id: 'R', type: 'resistor' as const, ...at, nominal: 1000, actual: 1000 },
+      { id: 'E', type: 'topward' as const, ...at, voltage: 10, currentLimit: 1, outputOn: true },
+    ];
+    const cables = [
+      { id: 'k1', from: { partId: 'R', terminal: 'a' }, to: { partId: 'PL', terminal: 'p1' }, color: 'black' as const, contact: true },
+      { id: 'k2', from: { partId: 'R', terminal: 'b' }, to: { partId: 'PL', terminal: 'p2' }, color: 'black' as const, contact: true },
+      { id: 'c1', from: { partId: 'E', terminal: '+' }, to: { partId: 'PL', terminal: 'p1' }, color: 'red' as const },
+      { id: 'c2', from: { partId: 'E', terminal: '−' }, to: { partId: 'PL', terminal: 'p2' }, color: 'black' as const },
+    ];
+    const sim = simulate({ ...benchToNetlist(parts, cables), realistic: false });
+    expect(sim.solution.currents.get('R')).toBeCloseTo(0.01, 9);
+    // Sans les contacts, la plaque ne relie rien : circuit ouvert.
+    const open = simulate({ ...benchToNetlist(parts, cables.slice(2)), realistic: false });
+    expect(Math.abs(open.solution.currents.get('E') ?? 0)).toBeLessThan(1e-9);
+  });
+
+  it('anneau de tolérance or (±5 %) ou argent (±10 %)', async () => {
+    const { resistorBands, actualResistance } = await import('./catalog');
+    expect(resistorBands(4700)).toEqual(['jaune', 'violet', 'rouge', 'or']);
+    expect(resistorBands(1e6)).toEqual(['marron', 'noir', 'vert', 'argent']);
+    expect(resistorBands(4700, 0.1)[3]).toBe('argent');
+    for (let k = 0; k < 50; k++) {
+      const r = actualResistance(1e6, `s${k}`);
+      expect(Math.abs(r / 1e6 - 1)).toBeLessThanOrEqual(0.1);
+    }
   });
 });

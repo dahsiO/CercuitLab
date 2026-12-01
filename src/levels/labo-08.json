@@ -321,11 +321,11 @@
           "id": "pente",
           "prompt": "Pourquoi la tension de la pile baisse-t-elle quand elle débite ?",
           "choices": [
+            "Le voltmètre consomme du courant",
             "Une partie de la f.é.m. est perdue dans sa résistance interne : U = E − r·I",
-            "La pile se vide instantanément",
-            "Le voltmètre consomme du courant"
+            "La pile se vide instantanément"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Une pile réelle = source idéale E en série avec une résistance r."
         }
       ]
@@ -661,10 +661,10 @@
           "prompt": "Deux piles en série :",
           "choices": [
             "la f.é.m. reste celle d'une pile",
-            "les f.é.m. et les résistances internes s'additionnent",
-            "les f.é.m. s'additionnent, la résistance interne reste celle d'une pile"
+            "les f.é.m. s'additionnent, la résistance interne reste celle d'une pile",
+            "les f.é.m. et les résistances internes s'additionnent"
           ],
-          "answer": 1,
+          "answer": 2,
           "explanation": "En série, les sources réelles s'ajoutent comme des dipôles en série."
         }
       ]

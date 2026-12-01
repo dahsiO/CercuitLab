@@ -22,7 +22,9 @@ export function AppareilAnalogique({ part, selected }: { part: InstrumentPart; s
   const openZoom = useUiStore((s) => s.openZoom);
   const def = INSTRUMENTS[part.type];
   const isAvo = part.type === 'avometer';
+  const isPekly = part.type === 'pekly';
   const { mode, range, tripped } = part.state;
+  const blown = part.state.blown ?? [];
   const dial = reading ? dialFor(part.type, reading) : null;
   const msg = statusText(reading?.status, isAvo);
 
@@ -73,7 +75,17 @@ export function AppareilAnalogique({ part, selected }: { part: InstrumentPart; s
           </div>
         </>
       )}
-      {!isAvo && <span className="muted" style={{ fontSize: 11 }}>Calibre = borne rouge utilisée (3 V, 15 V ou 30 V).</span>}
+      {!isAvo && !isPekly && <span className="muted" style={{ fontSize: 11 }}>Calibre = borne rouge utilisée (3 V, 15 V ou 30 V).</span>}
+      {isPekly && (
+        <span className="muted" style={{ fontSize: 11 }}>
+          Calibre = borne rouge utilisée (10 mA, 30 mA, 100 mA, 300 mA ou 1 A). Échelle noire 0–10, rouge 0–30.
+        </span>
+      )}
+      {isPekly && blown.length > 0 && (
+        <button className="primary" onClick={() => actions.resetProtection(part.id)}>
+          Remplacer les fusibles ({blown.length})
+        </button>
+      )}
       {msg && <span style={{ color: 'var(--warn)', fontSize: 12 }}>{msg}</span>}
       {tripped && (
         <button className="primary" onClick={() => actions.resetProtection(part.id)}>
@@ -98,7 +110,7 @@ export function ZoomCadran() {
     return () => window.removeEventListener('keydown', onKey);
   }, [id, close]);
 
-  if (!id || !part || !reading || (part.type !== 'avometer' && part.type !== 'analog-voltmeter')) return null;
+  if (!id || !part || !reading || (part.type !== 'avometer' && part.type !== 'analog-voltmeter' && part.type !== 'pekly')) return null;
   const dial = dialFor(part.type, reading);
   const off = part.state.tripped || part.state.mode === 'off';
   return (

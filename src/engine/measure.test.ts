@@ -158,3 +158,38 @@ describe('simulate() — événements', () => {
     expect(sim.solution.currents.get('E')).toBeCloseTo(0, 9);
   });
 });
+
+describe('Ampèremètre analogique Pekly', () => {
+  const inst = (terminal: string, state: Partial<{ blown: string[] }> = {}) => ({
+    id: 'PK',
+    model: 'pekly' as const,
+    state: { mode: 'A' as const, range: 0, tripped: false, blown: state.blown ?? [] },
+    nodes: { COM: 'y', '10m': terminal === '10m' ? 'x' : 'PK.10m', '30m': terminal === '30m' ? 'x' : 'PK.30m', '100m': terminal === '100m' ? 'x' : 'PK.100m', '300m': terminal === '300m' ? 'x' : 'PK.300m', '1': terminal === '1' ? 'x' : 'PK.1' },
+  });
+
+  it('le calibre est celui de la borne rouge utilisée ; double échelle 10 / 30', () => {
+    const r = simulate({ elements: seriesOpen.elements, instruments: [inst('30m')], realistic: false }).readings.get('PK');
+    expect(r?.status).toBe('ok');
+    expect(r?.value).toBeCloseTo(0.01, 6);
+    expect(r?.rangeLabel).toBe('30 mA');
+    expect(r?.range?.kind === 'analog' && r.range.scaleMax).toBe(30);
+    expect(r?.uncertainty).toBeCloseTo(0.03 / 60 / 2, 9);
+  });
+
+  it('mode réaliste : shunt de 0,1 V à pleine échelle (10 Ω sur 10 mA)', () => {
+    const sim = simulate({ elements: seriesOpen.elements, instruments: [inst('100m')], realistic: true });
+    expect(sim.readings.get('PK')?.value).toBeCloseTo(10 / 1001, 6);
+  });
+
+  it('aiguille en butée au-delà du calibre, fusible de la borne au-delà de 1,5 × le calibre', () => {
+    const pegged = simulate({ elements: [E('E', 'a', '0', 12), R('R', 'a', 'x', 1000), { kind: 'wire', id: 'w', a: 'y', b: '0' }], instruments: [inst('10m')], realistic: false });
+    expect(pegged.readings.get('PK')?.status).toBe('OL');
+    expect(pegged.events).toEqual([]);
+    const blown = simulate({ elements: seriesOpen.elements.map((e) => (e.id === 'R' ? R('R', 'a', 'x', 500) : e)), instruments: [inst('10m')], realistic: false });
+    expect(blown.events[0]).toMatchObject({ type: 'protection-tripped', terminal: '10m' });
+    expect(blown.readings.get('PK')?.status).toBe('tripped');
+    // Le fusible du 30 mA est indépendant : la borne 30 mA fonctionne toujours.
+    const other = simulate({ elements: seriesOpen.elements, instruments: [inst('30m', { blown: ['10m'] })], realistic: false });
+    expect(other.readings.get('PK')?.status).toBe('ok');
+  });
+});

@@ -56,7 +56,7 @@ export function trainingSchema(c: TrainingCircuit): Schema {
   return {
     components,
     drawing: {
-      width: 540,
+      width: 480,
       height: 260,
       symbols,
       wires,

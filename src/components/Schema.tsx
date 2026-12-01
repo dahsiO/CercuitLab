@@ -8,6 +8,7 @@ import type { ReactElement } from 'react';
 import type { Schema as SchemaT, SchemaComponent, SchemaSymbol } from '../engine/experiment';
 
 const INK = '#1d1b17';
+const SCHEMA_RIGHT_MARGIN = 60;
 
 function fmtValue(c: SchemaComponent): string | null {
   return c.label ?? null;
@@ -145,7 +146,8 @@ export function Schema({ schema }: { schema: SchemaT }) {
   const byId = new Map(schema.components.map((c) => [c.id, c]));
   return (
     <div className="schema-box">
-      <svg viewBox={`0 0 ${d.width} ${d.height}`} width="100%" role="img" aria-label="Schéma du circuit">
+      {/* Marge à droite : les étiquettes des composants verticaux placés au bord ne sont pas coupées. */}
+      <svg viewBox={`0 0 ${d.width + SCHEMA_RIGHT_MARGIN} ${d.height}`} width="100%" role="img" aria-label="Schéma du circuit">
         {d.wires.map((w, i) => (
           <polyline key={i} points={w.join(' ')} fill="none" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
         ))}

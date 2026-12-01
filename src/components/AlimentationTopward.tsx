@@ -1,6 +1,7 @@
 import type { GreySupplyPart, TopwardPart } from '../engine/bench';
 import { useBenchStore } from '../store/benchStore';
 import { CadranAnalogique } from './CadranAnalogique';
+import { topwardDisplay } from './PartGraphic';
 
 function useOutput(id: string) {
   const sol = useBenchStore((s) => s.sim.solution);
@@ -15,22 +16,27 @@ export function AlimentationTopward({ part, selected }: { part: TopwardPart; sel
   const actions = useBenchStore.getState();
   const out = useOutput(part.id);
   const on = part.outputOn;
+  const d = topwardDisplay(on ? out.u : 0, on ? out.i : 0);
   return (
     <div className={`device${selected ? ' selected' : ''}`} onClick={() => actions.select({ kind: 'part', id: part.id })} style={{ width: 290 }}>
       <div className="device-title">
-        Alimentation Topward <span className="spacer" />
-        {on && out.cc && <span className="tag" style={{ borderColor: 'var(--warn)', color: 'var(--warn)' }}>CC</span>}
+        Topward 3303DS <span className="spacer" />
+        <span className={`led ${on && !out.cc ? 'led-green' : ''}`} title="Tension constante" /> CV
+        <span className={`led ${on && out.cc ? 'led-red' : ''}`} title="Courant constant (limitation)" style={{ marginLeft: 8 }} /> CC
       </div>
       <div className="row">
         <div className="lcd red" style={{ minWidth: 0, flex: 1 }}>
-          {on ? out.u.toFixed(2) : '0.00'}
+          {d.v}
           <span className="unit">V</span>
         </div>
-        <div className="lcd green" style={{ minWidth: 0, flex: 1 }}>
-          {on ? out.i.toFixed(3) : '0.000'}
+        <div className="lcd red" style={{ minWidth: 0, flex: 1 }}>
+          {d.a}
           <span className="unit">A</span>
         </div>
       </div>
+      <span className="muted" style={{ fontSize: 11 }}>
+        Afficheur de courant au 1/100 A (10 mA) : pour quelques mA, mesure avec un ampèremètre.
+      </span>
       <div className="row">
         <label htmlFor={`${part.id}-v`}>Tension</label>
         <input

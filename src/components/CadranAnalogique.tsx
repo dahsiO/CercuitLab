@@ -113,3 +113,6 @@ export function CadranAnalogique({ deflection, scales, activeScale = 0, width = 
 export const SCALE_10: DialScale = { max: 10, divisions: 50, majorEvery: 5 };
 export const SCALE_30: DialScale = { max: 30, divisions: 60, majorEvery: 10, midEvery: 2 };
 export const SCALE_15: DialScale = { max: 15, divisions: 75, majorEvery: 25, midEvery: 5 };
+
+/** Échelle rouge 0–30 (ampèremètre Pekly). */
+export const SCALE_30_RED: DialScale = { ...SCALE_30, color: '#d32f2f' };

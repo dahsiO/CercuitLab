@@ -15,6 +15,7 @@ import {
   type TerminalRef,
 } from '../engine/bench';
 import { actualResistance, isInstrumentType, PART_SPECS, randomBattery, type PartType } from '../engine/catalog';
+import { terminalPosition } from '../engine/bench';
 import { defaultInstrumentState, INSTRUMENTS, type MeasureMode } from '../engine/instruments';
 import { simulate, type SimulationResult } from '../engine/simulation';
 import { buildBenchGraph, topologySignature, type BenchGraph } from '../engine/topology';
@@ -59,6 +60,8 @@ interface BenchState {
   resetProtection: (id: string) => void;
   replaceBulb: (id: string) => void;
   clear: () => void;
+  /** Enclenche une résistance posée sur deux bornes de la plaque expérimentale. */
+  snapPart: (id: string) => void;
   recompute: () => void;
 }
 
@@ -93,9 +96,15 @@ function defaultPart(type: PartType, id: string, x: number, y: number, opts: New
     case 'switch':
       return { ...base, type, closed: false };
     case 'bornier':
+    case 'plaque':
       return { ...base, type };
   }
 }
+
+/** Rhéostats déjà signalés en surchauffe (pour ne pas répéter l'avertissement). */
+const overheated = new Set<string>();
+export const RHEOSTAT_MAX_CURRENT = 2;
+const PLATE_SNAP = 22;
 
 const emptyGraph = buildBenchGraph([], []);
 const emptySim = simulate({ elements: [], instruments: [], realistic: false });
@@ -194,11 +203,40 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       })),
     resetProtection: (id) =>
       mutate((s) => ({
-        parts: s.parts.map((p) => (p.id === id && isInstrumentPart(p) ? { ...p, state: { ...p.state, tripped: false } } : p)),
+        parts: s.parts.map((p) => (p.id === id && isInstrumentPart(p) ? { ...p, state: { ...p.state, tripped: false, blown: [] } } : p)),
       })),
     replaceBulb: (id) =>
       mutate((s) => ({ parts: s.parts.map((p) => (p.id === id && p.type === 'bulb' ? { ...p, burned: false, screwed: true } : p)) })),
     clear: () => mutate(() => ({ parts: [], cables: [], selection: null, pending: null })),
+
+    snapPart: (id) => {
+      const { parts, cables } = get();
+      const part = parts.find((p) => p.id === id);
+      if (!part || part.type !== 'resistor') return;
+      const kept = cables.filter((c) => !(c.contact && (c.from.partId === id || c.to.partId === id)));
+      const ends = PART_SPECS.resistor.terminals.map((t) => ({ t, pos: terminalPosition(part, t) }));
+      for (const plate of parts) {
+        if (plate.type !== 'plaque') continue;
+        const holes = PART_SPECS.plaque.terminals.map((t) => ({ t, pos: terminalPosition(plate, t) }));
+        const near = ends.map((e) => holes.find((h) => Math.hypot(h.pos.x - e.pos.x, h.pos.y - e.pos.y) <= PLATE_SNAP));
+        if (!near[0] || !near[1] || near[0] === near[1]) continue;
+        const dx = near[0].pos.x - ends[0].pos.x;
+        const dy = near[0].pos.y - ends[0].pos.y;
+        const contact = (k: 0 | 1) => ({
+          id: newId('contact'),
+          from: { partId: id, terminal: ends[k].t.id },
+          to: { partId: plate.id, terminal: (near[k] as (typeof holes)[number]).t.id },
+          color: 'black' as CableColor,
+          contact: true,
+        });
+        mutate((s) => ({
+          parts: s.parts.map((p) => (p.id === id ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
+          cables: [...kept, contact(0), contact(1)],
+        }));
+        return;
+      }
+      if (kept.length !== cables.length) mutate(() => ({ cables: kept }));
+    },
 
     recompute: () => {
       let { parts } = get();
@@ -224,11 +262,18 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       // Événements destructifs : on les inscrit dans l'état des pièces.
       if (sim.events.length > 0) {
         const tripped = new Set<string>();
+        const blown = new Map<string, string[]>();
         const burned = new Set<string>();
         for (const ev of sim.events) {
           if (ev.type === 'protection-tripped') {
-            tripped.add(ev.instrumentId);
             const def = INSTRUMENTS[ev.model];
+            if (ev.terminal) {
+              blown.set(ev.instrumentId, [...(blown.get(ev.instrumentId) ?? []), ev.terminal]);
+              toast('danger', `Le fusible du calibre ${ev.terminal === '1' ? '1 A' : `${ev.terminal.replace('m', '')} mA`} du ${def.name} a fondu (${(ev.current * 1000).toFixed(0)} mA) ! Choisis une borne de calibre plus grand, puis remplace le fusible.`);
+              exp.recordIncident('fuse');
+              continue;
+            }
+            tripped.add(ev.instrumentId);
             if (def.protection === 'cutout') {
               toast('danger', `Le disjoncteur de l’${def.name} a sauté ! Courant ou tension trop grand pour le calibre. Corrige le branchement ou le calibre, puis réarme-le.`);
             } else {
@@ -242,10 +287,20 @@ export const useBenchStore = create<BenchState>()((set, get) => {
           }
         }
         parts = parts.map((p) => {
+          if (blown.has(p.id) && isInstrumentPart(p)) return { ...p, state: { ...p.state, blown: [...(p.state.blown ?? []), ...(blown.get(p.id) ?? [])] } };
           if (tripped.has(p.id) && isInstrumentPart(p)) return { ...p, state: { ...p.state, tripped: true } };
           if (burned.has(p.id) && p.type === 'bulb') return { ...p, burned: true };
           return p;
         });
+      }
+      // Rhéostat 10 Ω – 2 A : surveillance du courant dans le bobinage.
+      for (const p of parts) {
+        if (p.type !== 'rheostat') continue;
+        const i = Math.max(Math.abs(sim.solution.currents.get(`${p.id}:aw`) ?? 0), Math.abs(sim.solution.currents.get(`${p.id}:wb`) ?? 0));
+        if (i > RHEOSTAT_MAX_CURRENT && !overheated.has(p.id)) {
+          overheated.add(p.id);
+          toast('warning', `Le rhéostat est traversé par ${i.toFixed(2)} A, plus que les 2 A admissibles : le bobinage surchauffe ! Augmente la résistance ou baisse la tension.`);
+        } else if (i <= RHEOSTAT_MAX_CURRENT) overheated.delete(p.id);
       }
       set({ parts, sim, graph, signature });
     },

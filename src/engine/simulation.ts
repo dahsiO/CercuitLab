@@ -6,6 +6,7 @@
 
 import {
   autoRangeFor,
+  peklyBlownTerminal,
   expandInstrument,
   protectionTrips,
   readInstrument,
@@ -23,7 +24,7 @@ export interface SimulationInput {
 }
 
 export type SimulationEvent =
-  | { type: 'protection-tripped'; instrumentId: string; model: InstrumentModelId; current: number }
+  | { type: 'protection-tripped'; instrumentId: string; model: InstrumentModelId; current: number; terminal?: string }
   | { type: 'bulb-burned'; elementId: string; voltage: number };
 
 export interface SimulationResult {
@@ -35,6 +36,7 @@ export interface SimulationResult {
 
 export function simulate(input: SimulationInput): SimulationResult {
   const tripped = new Set<string>(input.instruments.filter((i) => i.state.tripped).map((i) => i.id));
+  const blown = new Map<string, string[]>(input.instruments.map((i) => [i.id, i.state.blown ?? []]));
   const burned = new Set<string>();
   const autoRanges = new Map<string, number>();
   const events: SimulationEvent[] = [];
@@ -43,14 +45,25 @@ export function simulate(input: SimulationInput): SimulationResult {
   let autoChanges = 0;
 
   for (let pass = 0; pass < 20; pass++) {
-    instruments = input.instruments.map((i) =>
-      tripped.has(i.id) && !i.state.tripped ? { ...i, state: { ...i.state, tripped: true } } : i,
-    );
+    instruments = input.instruments.map((i) => {
+      const b = blown.get(i.id) ?? [];
+      const st = tripped.has(i.id) && !i.state.tripped ? { ...i.state, tripped: true } : i.state;
+      return b.length !== (i.state.blown ?? []).length || st !== i.state ? { ...i, state: { ...st, blown: b } } : i;
+    });
     const elements: CircuitElement[] = input.elements.filter((e) => !burned.has(e.id));
     for (const inst of instruments) elements.push(...expandInstrument(inst, input.realistic, autoRanges.get(inst.id)));
     solution = solveCircuit({ elements });
 
     // 1. Protections des appareils (réaction la plus rapide).
+    let fuseBlown = false;
+    for (const i of instruments) {
+      const b = peklyBlownTerminal(i, solution);
+      if (!b) continue;
+      blown.set(i.id, [...(blown.get(i.id) ?? []), b.terminal]);
+      events.push({ type: 'protection-tripped', instrumentId: i.id, model: i.model, current: b.current, terminal: b.terminal });
+      fuseBlown = true;
+    }
+    if (fuseBlown) continue;
     const newlyTripped = instruments.filter((i) => protectionTrips(i, solution as Solution));
     if (newlyTripped.length > 0) {
       for (const i of newlyTripped) {

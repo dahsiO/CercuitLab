@@ -8,6 +8,8 @@ interface UiState {
   zoomInstrument: string | null;
   tab: ExpTab;
   showCurrent: boolean;
+  colorPoster: boolean;
+  setColorPoster: (v: boolean) => void;
   openCard: (t: PartType | null) => void;
   openZoom: (id: string | null) => void;
   setTab: (t: ExpTab) => void;
@@ -19,6 +21,8 @@ export const useUiStore = create<UiState>()((set) => ({
   zoomInstrument: null,
   tab: 'enonce',
   showCurrent: true,
+  colorPoster: false,
+  setColorPoster: (v) => set({ colorPoster: v }),
   openCard: (t) => set({ identityCard: t }),
   openZoom: (id) => set({ zoomInstrument: id }),
   setTab: (t) => set({ tab: t }),

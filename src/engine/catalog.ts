@@ -16,7 +16,8 @@ export type ComponentPartType =
   | 'rheostat'
   | 'bulb'
   | 'switch'
-  | 'bornier';
+  | 'bornier'
+  | 'plaque';
 
 export type PartType = ComponentPartType | InstrumentModelId;
 
@@ -60,6 +61,20 @@ const instrumentSpec = (model: InstrumentModelId, width: number, height: number,
   card: INSTRUMENTS[model].card,
 });
 
+/** Rhéostat à curseur : extrémités du tube (a, b) et borne du curseur au bout de la tige (c). */
+const SLIDER_TERMINALS: TerminalDef[] = [
+  { id: 'a', label: 'a', x: -68, y: 20, color: 'grey' },
+  { id: 'w', label: 'c', x: 68, y: -22, color: 'yellow' },
+  { id: 'b', label: 'b', x: 68, y: 20, color: 'grey' },
+];
+
+/** Plaque expérimentale : 2 rangées de 4 bornes indépendantes, espacées de la longueur d'une résistance. */
+export const PLATE_PITCH = 100;
+const PLATE_COLORS = ['black', 'yellow', 'green', 'red'] as const;
+const PLATE_TERMINALS: TerminalDef[] = [-1, 1].flatMap((row, r) =>
+  PLATE_COLORS.map((color, i) => ({ id: `p${r * 4 + i + 1}`, label: '', x: -150 + PLATE_PITCH * i, y: (row * PLATE_PITCH) / 2, color })),
+);
+
 export const PART_SPECS: Record<PartType, PartSpec> = {
   topward: {
     type: 'topward',
@@ -68,9 +83,9 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
     width: 200,
     height: 120,
     terminals: [
-      { id: '+', label: '+', x: 30, y: 42, color: 'red' },
-      { id: '−', label: '−', x: 60, y: 42, color: 'black' },
-      { id: 'terre', label: '⏚', x: 88, y: 42, color: 'green' },
+      { id: '−', label: '−', x: 30, y: 42, color: 'black' },
+      { id: 'terre', label: '⏚', x: 60, y: 42, color: 'green' },
+      { id: '+', label: '+', x: 88, y: 42, color: 'red' },
     ],
     card: card(
       'Alimentation Topward',
@@ -79,6 +94,9 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
       ['0 – 30 V', 'Limitation de courant réglable 0 – 3 A'],
       [
         'Toujours faire vérifier le montage avant d’allumer la sortie.',
+        'Afficheurs : tension à 1 décimale (ex. 09.9 V), courant en ampères à 2 décimales (ex. 0.17 A), soit une résolution de 10 mA. Pour quelques mA, il affiche 0.00 A : on mesure le courant avec un vrai ampèremètre.',
+        'Voyants CV (tension constante) et CC (courant constant).',
+        'Trois bornes de sortie : noire (−), verte (terre), rouge (+).',
         'Si le courant atteint la limite, l’alimentation passe en mode CC (courant constant) et la tension chute.',
         'La borne verte est la terre ; elle n’est pas reliée au − en interne.',
       ],
@@ -142,8 +160,9 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
       ['Dipôle linéaire : U = R·I'],
       ['10 Ω … 1 MΩ'],
       [
-        'La valeur n’est pas écrite : lire le code couleur (4 anneaux, le dernier or = ±5 %).',
-        'La valeur réelle diffère de la valeur nominale, dans la tolérance de ±5 %.',
+        'La valeur n’est pas écrite : lire le code couleur (3 anneaux de valeur + 1 anneau de tolérance).',
+        'Tolérance : anneau or = ±5 %, anneau argent = ±10 %. La valeur réelle diffère de la valeur nominale dans cette tolérance.',
+        'Le tableau du code couleur est affiché au mur du labo (bouton « Code couleur »).',
       ],
     ),
   },
@@ -151,19 +170,20 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
     type: 'pot55',
     name: 'Potentiomètre 55 Ω',
     category: 'composants',
-    width: 110,
-    height: 56,
-    terminals: [
-      { id: 'a', label: 'a', x: -55, y: 14, color: 'grey' },
-      { id: 'w', label: 'c', x: 0, y: -28, color: 'yellow' },
-      { id: 'b', label: 'b', x: 55, y: 14, color: 'grey' },
-    ],
+    width: 150,
+    height: 64,
+    terminals: SLIDER_TERMINALS,
     card: card(
       'Potentiomètre 0 – 55 Ω',
       'Analogique',
       ['Résistance variable à 3 bornes : extrémités a et b, curseur c'],
       ['0 – 55 Ω'],
-      ['Entre a et c : résistance réglable de 0 à 55 Ω (montage rhéostat).', 'Entre a et b : toujours 55 Ω.', 'Le curseur n’a pas de graduation : on règle en mesurant.'],
+      [
+        'Rhéostat à curseur : tube bobiné horizontal, curseur à faire glisser le long de la tige (glisse-le à la souris).',
+        'Entre a et c : résistance réglable de 0 à 55 Ω (montage rhéostat).',
+        'Entre a et b : toujours 55 Ω.',
+        'Le curseur n’a pas de graduation : on règle en mesurant.',
+      ],
     ),
   },
   pot2k2: {
@@ -189,30 +209,30 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
     type: 'rheostat',
     name: 'Rhéostat 10 Ω – 2 A',
     category: 'composants',
-    width: 130,
-    height: 56,
-    terminals: [
-      { id: 'a', label: 'a', x: -65, y: 14, color: 'grey' },
-      { id: 'w', label: 'c', x: 0, y: -28, color: 'yellow' },
-      { id: 'b', label: 'b', x: 65, y: 14, color: 'grey' },
-    ],
+    width: 150,
+    height: 64,
+    terminals: SLIDER_TERMINALS,
     card: card(
       'Rhéostat 10 Ω – 2 A',
       'Analogique',
       ['Résistance variable de puissance'],
       ['0 – 10 Ω', 'Courant maximal 2 A'],
-      ['Pour les forts courants (ex. mise en charge d’une pile).'],
+      [
+        'Tube bobiné horizontal et curseur sur une tige : glisse le curseur à la souris.',
+        'Pour les forts courants (ex. mise en charge d’une pile).',
+        'Au-delà de 2 A, le bobinage surchauffe : un avertissement s’affiche.',
+      ],
     ),
   },
   bulb: {
     type: 'bulb',
-    name: 'Ampoule + douille',
+    name: 'Ampoule sur platine',
     category: 'composants',
-    width: 70,
-    height: 80,
+    width: 90,
+    height: 90,
     terminals: [
-      { id: 'a', label: '', x: -30, y: 30, color: 'grey' },
-      { id: 'b', label: '', x: 30, y: 30, color: 'grey' },
+      { id: 'a', label: '', x: -32, y: 32, color: 'red' },
+      { id: 'b', label: '', x: 32, y: 32, color: 'black' },
     ],
     card: card(
       'Ampoule à incandescence (6 V – 0,1 A)',
@@ -223,6 +243,7 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
         'R(T) = R0·(1 + α(T − T0)), α = 0,0047 /°C (tungstène).',
         'Au-delà de ~7,8 V, le filament grille : il faut remplacer l’ampoule.',
         'On peut dévisser l’ampoule de sa douille (circuit ouvert).',
+        'Platine transparente : douille au centre, deux bornes (rouge et noire).',
       ],
     ),
   },
@@ -253,6 +274,25 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
       ['Pratique pour réaliser un nœud où arrivent plusieurs câbles.'],
     ),
   },
+  plaque: {
+    type: 'plaque',
+    name: 'Plaque expérimentale',
+    category: 'accessoires',
+    width: 360,
+    height: 160,
+    terminals: PLATE_TERMINALS,
+    card: card(
+      'Plaque expérimentale (aluminium)',
+      'Analogique',
+      ['Support pour poser les résistances entre deux bornes'],
+      ['8 bornes indépendantes, en 2 rangées'],
+      [
+        'Chaque borne est un nœud indépendant : les bornes ne sont PAS reliées entre elles.',
+        'Pose une résistance pour que ses deux pattes tombent sur deux bornes voisines : elle s’y enclenche.',
+        'Paires de couleurs (noir, jaune, vert, rouge) pour se repérer ; on y empile les fiches bananes des câbles.',
+      ],
+    ),
+  },
   fluke: instrumentSpec('fluke', 130, 190, [
     { id: 'A', label: 'A', x: -40, y: 78, color: 'yellow' },
     { id: 'COM', label: 'COM', x: 0, y: 78, color: 'black' },
@@ -267,6 +307,14 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
     { id: 'COM', label: '−', x: -30, y: 72, color: 'black' },
     { id: '+', label: '+', x: 30, y: 72, color: 'red' },
   ]),
+  pekly: instrumentSpec('pekly', 220, 170, [
+    { id: 'COM', label: 'COM', x: -90, y: 64, color: 'black' },
+    { id: '10m', label: '10mA', x: -54, y: 64, color: 'red' },
+    { id: '30m', label: '30mA', x: -18, y: 64, color: 'red' },
+    { id: '100m', label: '100mA', x: 18, y: 64, color: 'red' },
+    { id: '300m', label: '300mA', x: 54, y: 64, color: 'red' },
+    { id: '1', label: '1A', x: 90, y: 64, color: 'red' },
+  ]),
   'analog-voltmeter': instrumentSpec('analog-voltmeter', 170, 160, [
     { id: 'COM', label: '−', x: -60, y: 62, color: 'black' },
     { id: '3', label: '3V', x: -20, y: 62, color: 'red' },
@@ -276,7 +324,7 @@ export const PART_SPECS: Record<PartType, PartSpec> = {
 };
 
 export function isInstrumentType(t: PartType): t is InstrumentModelId {
-  return t === 'fluke' || t === 'wavetek' || t === 'avometer' || t === 'analog-voltmeter';
+  return t === 'fluke' || t === 'wavetek' || t === 'avometer' || t === 'analog-voltmeter' || t === 'pekly';
 }
 
 /* ----------------------------- Résistances ------------------------------ */
@@ -307,8 +355,13 @@ export const BAND_HEX: Record<BandColor, string> = {
   argent: '#c0c0c0',
 };
 
-/** Code couleur à 4 anneaux (2 chiffres significatifs, multiplicateur, tolérance or). */
-export function resistorBands(ohms: number): BandColor[] {
+/** Tolérance d'une résistance de l'armoire : ±10 % (anneau argent) pour 5 Ω et 1 MΩ, ±5 % (or) sinon. */
+export function toleranceOf(nominal: number): number {
+  return nominal === 5 || nominal >= 1e6 ? 0.1 : RESISTOR_TOLERANCE;
+}
+
+/** Code couleur à 4 anneaux : 2 chiffres significatifs, multiplicateur, tolérance (or ±5 %, argent ±10 %). */
+export function resistorBands(ohms: number, tolerance = toleranceOf(ohms)): BandColor[] {
   let exp = Math.floor(Math.log10(ohms)) - 1;
   let digits = Math.round(ohms / Math.pow(10, exp));
   if (digits >= 100) {
@@ -318,7 +371,7 @@ export function resistorBands(ohms: number): BandColor[] {
   const d1 = Math.floor(digits / 10);
   const d2 = digits % 10;
   const mult: BandColor = exp >= 0 ? BAND_COLORS[exp] : exp === -1 ? 'or' : 'argent';
-  return [BAND_COLORS[d1], BAND_COLORS[d2], mult, 'or'];
+  return [BAND_COLORS[d1], BAND_COLORS[d2], mult, tolerance >= 0.1 ? 'argent' : 'or'];
 }
 
 export function formatOhms(ohms: number): string {
@@ -334,7 +387,7 @@ function trim(x: number): string {
 /** Valeur réelle d'une résistance, tirée dans la tolérance de manière déterministe. */
 export function actualResistance(nominal: number, seed: string): number {
   const r = mulberry32(hashString(`R:${seed}`))();
-  return nominal * (1 + RESISTOR_TOLERANCE * (2 * r - 1) * 0.98);
+  return nominal * (1 + toleranceOf(nominal) * (2 * r - 1) * 0.98);
 }
 
 /** Pile LR20 : f.é.m. 1,40–1,60 V (≈ 1 sur 4 un peu déchargée), r entre 0,2 et 1 Ω. */

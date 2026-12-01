@@ -829,3 +829,56 @@ table.series td {
 .ok-text {
   color: var(--ok);
 }
+
+/* ---------- Matériel ---------- */
+.led {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #333a33;
+  border: 1px solid #000;
+  vertical-align: middle;
+}
+.led.led-green {
+  background: #3dff6e;
+  box-shadow: 0 0 6px #3dff6e;
+}
+.led.led-red {
+  background: #ff3b30;
+  box-shadow: 0 0 6px #ff3b30;
+}
+.poster {
+  width: min(560px, 94vw);
+  background: #f4efe3;
+  color: #1d1b17;
+}
+.poster h2 {
+  color: #7a2c12;
+}
+.poster .muted {
+  color: #5a5245;
+}
+.poster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.poster-table th,
+.poster-table td {
+  border-bottom: 1px solid #d6cdb9;
+  padding: 4px 6px;
+  text-align: left;
+}
+.poster-table td.num {
+  font-family: var(--mono);
+}
+.swatch-cell {
+  display: inline-block;
+  width: 26px;
+  height: 14px;
+  border: 1px solid #0006;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}

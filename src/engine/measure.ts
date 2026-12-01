@@ -41,6 +41,7 @@ export interface MeasureResult {
 function defaultTerminal(model: InstrumentModelId, mode: InstrumentState['mode']): string {
   if (model === 'fluke' || model === 'wavetek') return mode === 'A' ? 'A' : 'VΩ';
   if (model === 'avometer') return '+';
+  if (model === 'pekly') return '1';
   return '30';
 }
 

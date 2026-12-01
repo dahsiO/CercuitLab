@@ -62,6 +62,7 @@ export function Armoire() {
   const equipment = new Set(currentLab()?.equipment ?? []);
   const addPart = useBenchStore((s) => s.addPart);
   const openCard = useUiStore((s) => s.openCard);
+  const setPoster = useUiStore((s) => s.setColorPoster);
   const s = (t: PartType) => equipment.has(t);
 
   return (
@@ -77,7 +78,9 @@ export function Armoire() {
       </Drawer>
       <Drawer title="Résistances">
         <div className="row" style={{ justifyContent: 'space-between', padding: '0 2px' }}>
-          <span className="muted" style={{ fontSize: 11 }}>Lis le code couleur !</span>
+          <button className="small" onClick={() => setPoster(true)} title="Tableau du code couleur (affiche du labo)">
+            Code couleur
+          </button>
           <button className="info small" onClick={() => openCard('resistor')} title="Carte d'identité" aria-label="Carte d'identité : résistance">
             i
           </button>
@@ -106,12 +109,14 @@ export function Armoire() {
         <Item type="bulb" suggested={s('bulb')} />
         <Item type="switch" suggested={s('switch')} />
         <Item type="bornier" suggested={s('bornier')} />
+        <Item type="plaque" suggested={s('plaque') || s('resistor')} />
       </Drawer>
       <Drawer title="Appareils de mesure">
         <Item type="fluke" suggested={s('fluke')} />
         <Item type="wavetek" suggested={s('wavetek')} />
         <Item type="avometer" suggested={s('avometer')} />
         <Item type="analog-voltmeter" suggested={s('analog-voltmeter')} />
+        <Item type="pekly" suggested={s('pekly')} />
       </Drawer>
     </aside>
   );

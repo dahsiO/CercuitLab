@@ -199,8 +199,8 @@
           "id": "xr",
           "prompt": "Pour quelle charge la puissance transférée est-elle maximale ?",
           "choices": [
-            "X le plus grand possible",
             "X = 0",
+            "X le plus grand possible",
             "X = r"
           ],
           "answer": 2,

@@ -253,8 +253,8 @@
           "id": "bilanq",
           "prompt": "Comparer PE et P1 + P2 :",
           "choices": [
-            "P1 + P2 est plus grande que PE",
             "PE est deux fois plus grande",
+            "P1 + P2 est plus grande que PE",
             "Elles sont égales : toute la puissance fournie est dissipée par effet Joule"
           ],
           "answer": 2,
@@ -484,11 +484,11 @@
           "id": "loi",
           "prompt": "Quand le calibre est 10 fois plus grand, la résistance interne…",
           "choices": [
+            "est environ 10 fois plus petite",
             "est 10 fois plus grande",
-            "ne change pas",
-            "est environ 10 fois plus petite"
+            "ne change pas"
           ],
-          "answer": 2,
+          "answer": 0,
           "explanation": "Le shunt est choisi pour que la chute de tension à pleine échelle soit la même sur tous les calibres."
         }
       ],

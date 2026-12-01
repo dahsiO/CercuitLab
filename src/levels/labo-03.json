@@ -235,6 +235,18 @@
             "denominator": "i"
           },
           "tolerance": 0.03
+        },
+        {
+          "type": "qcm",
+          "id": "topward",
+          "prompt": "L'afficheur de courant de la Topward indique 0.01 A alors que I vaut environ 10 mA. Pourquoi mesurer I avec un multimètre ?",
+          "choices": [
+            "L'afficheur de la Topward est en panne",
+            "L'afficheur n'a que 2 décimales en ampères : sa résolution (10 mA) est bien trop grossière pour quelques mA",
+            "La Topward ne mesure que la tension"
+          ],
+          "answer": 1,
+          "explanation": "Pour un circuit de quelques mA, l'afficheur indique 0.00 ou 0.01 A : seul un vrai ampèremètre donne une mesure précise."
         }
       ]
     },
@@ -940,11 +952,11 @@
           "id": "droite",
           "prompt": "La caractéristique U(I) de l'ampoule est-elle une droite ?",
           "choices": [
+            "Non : la pente diminue avec le courant",
             "Oui, comme pour une résistance",
-            "Non : sa pente (la résistance) augmente avec le courant",
-            "Non : la pente diminue avec le courant"
+            "Non : sa pente (la résistance) augmente avec le courant"
           ],
-          "answer": 1,
+          "answer": 2,
           "explanation": "Le filament chauffe, et la résistance du tungstène augmente avec la température."
         },
         {

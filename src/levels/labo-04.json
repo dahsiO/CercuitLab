@@ -174,11 +174,11 @@
           "id": "regle",
           "prompt": "En série, la résistance équivalente…",
           "choices": [
+            "est la somme des résistances",
             "est le produit des résistances",
-            "est plus petite que la plus petite résistance",
-            "est la somme des résistances"
+            "est plus petite que la plus petite résistance"
           ],
-          "answer": 2,
+          "answer": 0,
           "explanation": "Req = R1 + R2 + R3."
         }
       ]
@@ -337,11 +337,11 @@
           "id": "regle",
           "prompt": "En parallèle, la résistance équivalente…",
           "choices": [
+            "est la somme des résistances",
             "est plus petite que la plus petite des résistances",
-            "est la moyenne des résistances",
-            "est la somme des résistances"
+            "est la moyenne des résistances"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "1/Req = 1/R1 + 1/R2."
         }
       ]
@@ -521,11 +521,11 @@
           "id": "somme",
           "prompt": "Que vaut U1 + U2 ?",
           "choices": [
-            "0 V",
             "E, la tension de la source",
+            "0 V",
             "U2 × 2"
           ],
-          "answer": 1,
+          "answer": 0,
           "explanation": "Loi des mailles : les tensions se partagent la tension de la source."
         }
       ]
@@ -719,11 +719,11 @@
           "id": "noeuds",
           "prompt": "Que vaut I1 + I2 ?",
           "choices": [
-            "I, le courant total (loi des nœuds)",
             "0",
-            "I/2"
+            "I/2",
+            "I, le courant total (loi des nœuds)"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "Ce qui entre dans un nœud en ressort."
         }
       ]
@@ -950,8 +950,8 @@
           "id": "par",
           "prompt": "Les tensions aux bornes de R2 et de R3 sont…",
           "choices": [
-            "différentes",
             "nulles",
+            "différentes",
             "égales (dipôles en parallèle)"
           ],
           "answer": 2,
@@ -1144,11 +1144,11 @@
           "id": "lum",
           "prompt": "Quand on dévisse L2, L1…",
           "choices": [
+            "continue de briller de la même façon",
             "brille plus fort",
-            "s'éteint",
-            "continue de briller de la même façon"
+            "s'éteint"
           ],
-          "answer": 2,
+          "answer": 0,
           "explanation": "L1 reste sous la même tension ; seul le courant total change."
         }
       ]

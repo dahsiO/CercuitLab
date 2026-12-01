@@ -1,6 +1,7 @@
 import { Armoire } from './components/Armoire';
 import { ZoomCadran } from './components/AppareilAnalogique';
 import { CarteIdentite } from './components/CarteIdentite';
+import { CodeCouleur } from './components/CodeCouleur';
 import { Dock } from './components/Dock';
 import { Entrainement } from './components/Entrainement';
 import { ExperiencePanel } from './components/ExperiencePanel';
@@ -82,6 +83,7 @@ export function App() {
         </div>
       )}
       <CarteIdentite />
+      <CodeCouleur />
       <ZoomCadran />
       <Toasts />
     </div>

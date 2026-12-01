@@ -55,6 +55,10 @@ export interface SwitchPart extends BasePart {
 export interface BornierPart extends BasePart {
   type: 'bornier';
 }
+/** Plaque expérimentale : 8 bornes indépendantes (aucune liaison interne). */
+export interface PlaquePart extends BasePart {
+  type: 'plaque';
+}
 export interface InstrumentPart extends BasePart {
   type: InstrumentModelId;
   state: InstrumentState;
@@ -69,6 +73,7 @@ export type BenchPart =
   | BulbPart
   | SwitchPart
   | BornierPart
+  | PlaquePart
   | InstrumentPart;
 
 export interface TerminalRef {
@@ -83,6 +88,8 @@ export interface Cable {
   from: TerminalRef;
   to: TerminalRef;
   color: CableColor;
+  /** Contact direct (patte d'une résistance posée sur une borne de la plaque) : pas de câble dessiné. */
+  contact?: boolean;
 }
 
 export const EARTH_NODE = 'EARTH';
@@ -181,6 +188,8 @@ export function benchToNetlist(parts: readonly BenchPart[], cables: readonly Cab
         break;
       case 'switch':
         elements.push({ kind: 'switch', id: p.id, a: n(p.id, 'a'), b: n(p.id, 'b'), closed: p.closed });
+        break;
+      case 'plaque':
         break;
       case 'bornier': {
         const ts = partTerminals(p);

@@ -236,3 +236,20 @@ describe('Diagnostics', () => {
     expect(voltageBetween(sol, 'a', 'b')).toBeNull();
   });
 });
+
+describe('Calibrage de l’ampoule sur le labo réel', () => {
+  it('deux ampoules en parallèle + 25 Ω sous 7,4 V : environ 0,17 A (±15 %)', () => {
+    const sol = solveCircuit({
+      elements: [
+        E('E', 'a', 'g', 7.4),
+        R('R', 'a', 'b', 25),
+        { kind: 'bulb', id: 'L1', a: 'b', b: 'g', model: LAB_BULB },
+        { kind: 'bulb', id: 'L2', a: 'b', b: 'g', model: LAB_BULB },
+      ],
+    });
+    expect(sol.ok).toBe(true);
+    const i = sol.currents.get('E') as number;
+    expect(i).toBeGreaterThan(0.17 * 0.85);
+    expect(i).toBeLessThan(0.17 * 1.15);
+  });
+});
