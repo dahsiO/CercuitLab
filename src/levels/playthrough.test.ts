@@ -52,8 +52,13 @@ describe('Calculs des labos jouables à partir des mesures', () => {
         const local = new Map(all);
         for (const [k, v] of all) if (k.startsWith(`${m.id}/`)) local.set(k.slice(m.id.length + 1), v);
         for (const q of m.questions) {
-          if (q.type !== 'numeric') continue;
+          if (q.type !== 'numeric' || q.expected.kind === 'slope') continue;
           const v = computeExpectation(q.expected, local, new Map());
+          // Le résultat validé sert aux calculs suivants (ex. P1 + P2).
+          if (v !== null) {
+            local.set(q.id, { value: v, uncertainty: 0 });
+            all.set(`${m.id}/${q.id}`, { value: v, uncertainty: 0 });
+          }
           expect(v, `${m.id}/${q.id}`).not.toBeNull();
           expect(Number.isFinite(v)).toBe(true);
           if (q.expected.kind === 'sum' && q.expected.zero) {

@@ -790,11 +790,11 @@
           "id": "thev",
           "prompt": "Que montre ce rapport proche de 1 ?",
           "choices": [
-            "Vu de la charge, le circuit se comporte comme ETH en série avec RTH",
             "Que les deux sources sont identiques",
-            "Que R3 ne consomme rien"
+            "Que R3 ne consomme rien",
+            "Vu de la charge, le circuit se comporte comme ETH en série avec RTH"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "Théorème de Thévenin : tout circuit linéaire vu de deux bornes équivaut à une source ETH en série avec RTH."
         }
       ]
@@ -970,11 +970,11 @@
           "id": "rend",
           "prompt": "Quel est alors le rendement η = P(charge)/P(source équivalente) ?",
           "choices": [
-            "50 %",
             "100 %",
+            "50 %",
             "25 %"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Autant de puissance est dissipée dans RTH que dans la charge."
         }
       ]

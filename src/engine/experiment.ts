@@ -77,7 +77,11 @@ export type Quantity =
   | { kind: 'voltage-between'; nodes: [string, string] }
   | { kind: 'current-through'; component: string }
   | { kind: 'resistance-of'; component: string }
-  | { kind: 'resistance-between'; nodes: [string, string] };
+  | { kind: 'resistance-between'; nodes: [string, string] }
+  /** Calibre (pleine échelle) de l'ampèremètre branché, aux bornes duquel un voltmètre est placé. */
+  | { kind: 'meter-range' }
+  /** Résistance interne r = U/I de cet ampèremètre (voltmètre à ses bornes). */
+  | { kind: 'meter-resistance' };
 
 export type BaseUnit = 'V' | 'A' | 'Ω';
 
@@ -119,8 +123,18 @@ export interface SeriesQuestion extends QuestionBase {
   x: SeriesAxis;
   y: SeriesAxis;
   minPoints: number;
-  /** 'slope' : le joueur donne la pente de la droite de régression. */
-  analysis: 'slope' | 'none';
+  /**
+   * 'slope' : le joueur donne la pente de la droite de régression ;
+   * 'maximum' : il donne l'abscisse (tracée) du point où la grandeur tracée est maximale.
+   */
+  analysis: 'slope' | 'none' | 'maximum';
+  /**
+   * 'power' : x = I et y = U sont mesurés, on trace P = U·I en fonction de la
+   * charge X = U/I (adaptation d'impédance).
+   */
+  transform?: 'power';
+  /** Axe des abscisses en échelle logarithmique. */
+  logX?: boolean;
   slopeUnit?: string;
   slopePrompt?: string;
 }
@@ -144,8 +158,10 @@ export type NumericExpectation =
   | { kind: 'quotient'; numerator: string; denominator: string }
   /** Produit de deux mesures saisies (ex. P = U·I). */
   | { kind: 'product'; a: string; b: string }
-  /** Pente de la régression d'une série. */
-  | { kind: 'slope'; of: string }
+  /** Pente de la régression d'une série (multipliée par `scale`, ex. −1 pour r = −pente). */
+  | { kind: 'slope'; of: string; scale?: number }
+  /** Résistance interne d'une source : r = (E − U) / I. */
+  | { kind: 'internal-resistance'; emf: string; voltage: string; current: string }
   /**
    * Somme algébrique de mesures (lois de Kirchhoff, superposition). Tolérance
    * absolue = somme des ΔX. `zero` : la somme doit être compatible avec 0.

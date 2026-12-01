@@ -9,6 +9,8 @@ interface Props {
   yUnit: string;
   /** Affiche la droite de régression. */
   regression: boolean;
+  /** Abscisses en échelle logarithmique. */
+  logX?: boolean;
 }
 
 /** Choisit un préfixe lisible pour une série de valeurs SI. */
@@ -20,13 +22,16 @@ function scaleFor(values: number[], unit: string): { factor: number; unit: strin
   return { factor: 1, unit };
 }
 
-export function Graphique({ points, xLabel, yLabel, xUnit, yUnit, regression }: Props) {
+export function Graphique({ points, xLabel, yLabel, xUnit, yUnit, regression, logX = false }: Props) {
   if (points.length === 0) return <p className="muted">Le graphique apparaîtra dès le premier point validé.</p>;
   const sx = scaleFor(points.map((p) => p.x), xUnit);
   const sy = scaleFor(points.map((p) => p.y), yUnit);
-  const data = points.map((p) => ({ x: p.x * sx.factor, y: p.y * sy.factor }));
+  const data = points.filter((p) => !logX || p.x > 0).map((p) => ({ x: p.x * sx.factor, y: p.y * sy.factor }));
   const reg = regression && points.length >= 2 ? linearRegression(points) : null;
   const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  // Valeurs regroupées loin de zéro (ex. U d'une pile entre 1,3 et 1,5 V) : axe Y resserré.
+  const narrowY = Math.min(...ys) > 0.5 * Math.max(...ys);
   const xmin = Math.min(0, ...xs);
   const xmax = Math.max(...xs);
   const line = reg
@@ -44,14 +49,16 @@ export function Graphique({ points, xLabel, yLabel, xUnit, yUnit, regression }: 
           <XAxis
             type="number"
             dataKey="x"
-            domain={[0, 'auto']}
+            scale={logX ? 'log' : 'auto'}
+            domain={logX ? ['auto', 'auto'] : [0, 'auto']}
+            allowDataOverflow={false}
             stroke="#9aa3ad"
             fontSize={11}
-            label={{ value: `${xLabel} (${sx.unit})`, position: 'insideBottom', offset: -10, fill: '#9aa3ad', fontSize: 11 }}
+            label={{ value: `${xLabel} (${sx.unit})${logX ? ' — échelle log' : ''}`, position: 'insideBottom', offset: -10, fill: '#9aa3ad', fontSize: 11 }}
           />
           <YAxis
             type="number"
-            domain={[0, 'auto']}
+            domain={narrowY ? ['auto', 'auto'] : [0, 'auto']}
             stroke="#9aa3ad"
             fontSize={11}
             label={{ value: `${yLabel} (${sy.unit})`, angle: -90, position: 'insideLeft', fill: '#9aa3ad', fontSize: 11 }}

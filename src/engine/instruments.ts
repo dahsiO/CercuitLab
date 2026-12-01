@@ -139,7 +139,7 @@ export const FLUKE: InstrumentDefinition = {
       dr(600, 'V', 1, 2, DMM_INPUT),
       dr(1000, 'V', 1, 1, DMM_INPUT),
     ],
-    A: [dr(0.06, 'mA', 1e-3, 3, 2), dr(0.4, 'mA', 1e-3, 2, 0.3)],
+    A: [dr(600e-6, 'µA', 1e-6, 1, 100), dr(0.06, 'mA', 1e-3, 3, 2), dr(0.4, 'mA', 1e-3, 2, 0.3)],
     ohm: [
       dr(600, 'Ω', 1, 2, 0),
       dr(6e3, 'kΩ', 1e3, 4, 0),
@@ -158,12 +158,12 @@ export const FLUKE: InstrumentDefinition = {
     calibres: [
       'Calibre automatique',
       'V : 600 mV · 6 V · 60 V · 600 V · 1000 V',
-      'A (borne mA) : 60 mA · 400 mA',
+      'A (borne mA/µA) : 600 µA · 60 mA · 400 mA',
       'Ω : 600 Ω · 6 kΩ · 60 kΩ · 600 kΩ · 6 MΩ · 50 MΩ',
     ],
     resistanceInterne: [
       'Voltmètre : 10 MΩ',
-      'Ampèremètre : 2 Ω (60 mA) · 0,3 Ω (400 mA)',
+      'Ampèremètre : 100 Ω (600 µA) · 2 Ω (60 mA) · 0,3 Ω (400 mA)',
     ],
     commentaires: [
       'Affichage 60 000 points : ΔX = 1 unité du dernier digit affiché.',

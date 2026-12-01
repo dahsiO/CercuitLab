@@ -7,7 +7,7 @@ import type { BenchPart } from './bench';
 import type { MeasureQuestion, NumericExpectation, Quantity, Schema } from './experiment';
 import { INSTRUMENTS, type Reading } from './instruments';
 import { linearRegression } from './linalg';
-import { checkMeasurement, parseMeasurement, type ParsedMeasurement } from './notation';
+import { checkMeasurement, parseMeasurement, parseNumber, parseUnit, type ParsedMeasurement } from './notation';
 import type { NodeId } from './netlist';
 import { temperatureFromResistance, TUNGSTEN_ALPHA, ROOM_TEMPERATURE } from './bulb';
 import { voltageBetween, type Solution } from './solver';
@@ -199,6 +199,9 @@ export function evaluateMeasure(
   parts: readonly BenchPart[],
   solution?: Solution,
 ): MeasureEvaluation {
+  if (question.quantity.kind === 'meter-range' || question.quantity.kind === 'meter-resistance') {
+    return evaluateMeterQuantity(question.quantity.kind, question.unit, input, graph, readings);
+  }
   const parsed = parseMeasurement(input);
   if (!parsed.ok) return { ok: false, messages: [parsed.error], adequateRange: false, errorKind: 'notation' };
   let trueSign: 1 | -1 | null = null;
@@ -383,7 +386,13 @@ export function computeExpectation(
     case 'slope': {
       const pts = series.get(e.of);
       const reg = pts ? linearRegression(pts) : null;
-      return reg ? reg.slope : null;
+      return reg ? reg.slope * (e.scale ?? 1) : null;
+    }
+    case 'internal-resistance': {
+      const emf = get(e.emf);
+      const u = get(e.voltage);
+      const i = get(e.current);
+      return emf && u && i && i.value !== 0 ? (emf.value - u.value) / i.value : null;
     }
     case 'sum': {
       let total = 0;
@@ -412,4 +421,114 @@ export function expectationAbsoluteTolerance(e: NumericExpectation, measures: Re
   let tol = 0;
   for (const t of e.terms) tol += measures.get(t.of)?.uncertainty ?? 0;
   return tol;
+}
+
+/* ---------------- Calibre et résistance interne d'un appareil ---------------- */
+
+export interface MeterPair {
+  ammeterId: string;
+  ammeter: Reading;
+  voltmeter: Reading;
+}
+
+/** Ampèremètres en service avec un voltmètre branché directement à leurs bornes. */
+export function meterPairs(graph: BenchGraph, readings: ReadonlyMap<string, Reading>): MeterPair[] {
+  const out: MeterPair[] = [];
+  for (const a of graph.ammeters) {
+    const ra = readings.get(a.partId);
+    if (!ra || ra.quantity !== 'A') continue;
+    const ends = [graph.full.find(a.input), graph.full.find(a.com)];
+    for (const v of graph.voltmeters) {
+      if (v.partId === a.partId) continue;
+      const ve = [graph.full.find(v.input), graph.full.find(v.com)];
+      const same = (ve[0] === ends[0] && ve[1] === ends[1]) || (ve[0] === ends[1] && ve[1] === ends[0]);
+      const rv = readings.get(v.partId);
+      if (same && rv && rv.quantity === 'V') out.push({ ammeterId: a.partId, ammeter: ra, voltmeter: rv });
+    }
+  }
+  return out;
+}
+
+/** r = U/I et Δr = r·(ΔU/|U| + ΔI/|I|). */
+export function meterResistance(p: MeterPair): { value: number; uncertainty: number } | null {
+  const u = p.voltmeter;
+  const i = p.ammeter;
+  if (u.status !== 'ok' || i.status !== 'ok' || i.value === 0 || u.value === 0) return null;
+  const r = Math.abs(u.value / i.value);
+  return { value: r, uncertainty: r * (u.uncertainty / Math.abs(u.value) + i.uncertainty / Math.abs(i.value)) };
+}
+
+function evaluateMeterQuantity(
+  kind: 'meter-range' | 'meter-resistance',
+  unit: MeasureQuestion['unit'],
+  input: string,
+  graph: BenchGraph,
+  readings: ReadonlyMap<string, Reading>,
+): MeasureEvaluation {
+  const pairs = meterPairs(graph, readings);
+  const fail = (msg: string, errorKind: MeasureEvaluation['errorKind'] = 'branchement'): MeasureEvaluation => ({
+    ok: false,
+    messages: [msg],
+    adequateRange: false,
+    errorKind,
+  });
+  if (pairs.length === 0) {
+    return fail('Il faut un ampèremètre en service (mode A, dans le circuit) avec un voltmètre branché directement à ses bornes.');
+  }
+  if (kind === 'meter-range') {
+    const n = parseNumber(input);
+    const u = n ? parseUnit(n.unit) : null;
+    if (!n || !u) return fail('Écris le calibre avec son unité, par ex. « 10 mA ».', 'notation');
+    const value = n.value;
+    const match = pairs.find((p) => p.ammeter.range && Math.abs(p.ammeter.range.max - value) <= 1e-9 + 1e-6 * value);
+    if (u.unit !== unit) return fail('Unité incorrecte : un calibre d’ampèremètre s’exprime en A (ou mA).', 'unite');
+    if (!match) return fail('Ce n’est pas le calibre sur lequel l’ampèremètre est réglé.', 'lecture');
+    return {
+      ok: true,
+      messages: ['Calibre noté.'],
+      parsed: { value, uncertainty: 0, unit, factor: u.factor, unitText: n.unit },
+      instrumentId: match.ammeterId,
+      reading: match.ammeter,
+      adequateRange: true,
+    };
+  }
+  const parsed = parseMeasurement(input);
+  if (!parsed.ok) return fail(parsed.error, 'notation');
+  const m = parsed.measurement;
+  if (m.unit !== unit) return fail('Unité incorrecte : une résistance s’exprime en Ω.', 'unite');
+  let lastProblem = 'Les deux appareils doivent afficher une valeur (pas d’OL, aiguille déviée).';
+  for (const p of pairs) {
+    const r = meterResistance(p);
+    if (!r) continue;
+    const intervalOk = Math.abs(m.value - r.value) <= m.uncertainty + 1e-4 * r.uncertainty;
+    const uncertaintyOk = m.uncertainty >= 0.5 * r.uncertainty && m.uncertainty <= 2 * r.uncertainty;
+    if (intervalOk && uncertaintyOk) {
+      return { ok: true, messages: ['Mesure validée.'], parsed: m, instrumentId: p.ammeterId, reading: p.ammeter, adequateRange: true };
+    }
+    lastProblem = !intervalOk
+      ? 'L’intervalle ne contient pas r = U/I calculé avec les valeurs affichées par les deux appareils.'
+      : 'Δr incorrect : Δr = r·(ΔU/U + ΔI/I), avec les incertitudes de lecture des deux appareils.';
+  }
+  return fail(lastProblem, 'lecture');
+}
+
+/* ---------------------- Séries : transformation, maximum ---------------------- */
+
+/** Points tracés : bruts, ou (X = U/I ; P = U·I) pour la transformation « puissance ». */
+export function plottedPoints(points: readonly { x: number; y: number }[], transform?: 'power'): { x: number; y: number }[] {
+  if (transform !== 'power') return points.map((p) => ({ x: p.x, y: p.y }));
+  return points.filter((p) => p.x !== 0).map((p) => ({ x: Math.abs(p.y / p.x), y: Math.abs(p.x * p.y) }));
+}
+
+/**
+ * Intervalle acceptable pour l'abscisse du maximum : entre les voisins du point
+ * le plus haut. null si le maximum est au bord (il manque des points).
+ */
+export function maximumInterval(points: readonly { x: number; y: number }[]): { best: { x: number; y: number }; lo: number; hi: number } | null {
+  if (points.length < 3) return null;
+  const sorted = [...points].sort((a, b) => a.x - b.x);
+  let k = 0;
+  for (let i = 1; i < sorted.length; i++) if (sorted[i].y > sorted[k].y) k = i;
+  if (k === 0 || k === sorted.length - 1) return null;
+  return { best: sorted[k], lo: sorted[k - 1].x, hi: sorted[k + 1].x };
 }

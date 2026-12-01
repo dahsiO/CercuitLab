@@ -91,7 +91,7 @@ export function partFor(c: SchemaComponent, id: string): BenchPart {
 
 function endsOf(q: Quantity, m: Manipulation): [string, string] {
   if (q.kind === 'voltage-between' || q.kind === 'resistance-between') return q.nodes;
-  if (q.kind === 'current-through') throw new Error('pas de bornes pour un courant');
+  if (!('component' in q) || q.kind === 'current-through') throw new Error('pas de bornes pour cette grandeur');
   const c = m.schema.components.find((x) => x.id === q.component) as SchemaComponent;
   const used = (c.type === 'potentiometer' ? c.nodes : c.nodes.slice(0, 2)).filter((n): n is string => n !== null);
   return [used[0], used[used.length > 2 ? 2 : 1]];
@@ -115,6 +115,8 @@ export interface PlayOptions {
   tweak?: (parts: BenchPart[], cables: Cable[]) => void;
 }
 
+const meterIdFor = (isCurrent: boolean) => (isCurrent ? 'amm' : 'vm');
+
 export function play(m: Manipulation, q: MeasureQuestion, opts: PlayOptions = {}) {
   const realistic = opts.realistic ?? false;
   const isCurrent = q.quantity.kind === 'current-through';
@@ -129,7 +131,7 @@ export function play(m: Manipulation, q: MeasureQuestion, opts: PlayOptions = {}
   }
   // Réglages demandés dans la manipulation (curseur sur une valeur cible).
   for (const other of m.questions) {
-    if (other.type !== 'measure' || !other.target || !('component' in other.quantity)) continue;
+    if (other.type !== 'measure' || !other.target || other.unit !== 'Ω' || !('component' in other.quantity)) continue;
     const p = parts.find((x) => x.id === `p-${(other.quantity as { component: string }).component}`);
     if (p && 'position' in p) p.position = other.target.value / POT_RESISTANCE[p.type as keyof typeof POT_RESISTANCE];
   }
@@ -158,6 +160,23 @@ export function play(m: Manipulation, q: MeasureQuestion, opts: PlayOptions = {}
   }
 
   opts.tweak?.(parts, cables);
+  // Tension cible (ex. U = E/2) : on règle le curseur du potentiomètre par dichotomie.
+  if (q.target && q.unit === 'V' && 'component' in q.quantity) {
+    const pot = parts.find((x) => x.id === `p-${(q.quantity as { component: string }).component}`);
+    if (pot && 'position' in pot) {
+      const read = () => (simulate({ ...benchToNetlist(parts, cables), realistic }).readings.get(meterIdFor(isCurrent)) as Reading).value;
+      let lo = 0;
+      let hi = 1;
+      pot.position = 0;
+      const atZero = read();
+      for (let k = 0; k < 50; k++) {
+        pot.position = (lo + hi) / 2;
+        const v = read();
+        if ((v - q.target.value) * (atZero - q.target.value) > 0) lo = pot.position;
+        else hi = pot.position;
+      }
+    }
+  }
   const sim = simulate({ ...benchToNetlist(parts, cables), realistic });
   const graph = buildBenchGraph(parts, cables);
   const topo = compareTopology(m.schema, graph);

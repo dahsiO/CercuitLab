@@ -4,7 +4,14 @@
  */
 
 import { create } from 'zustand';
-import { computeExpectation, evaluateMeasure, expectationAbsoluteTolerance, type RecordedMeasure } from '../engine/evaluation';
+import {
+  computeExpectation,
+  evaluateMeasure,
+  expectationAbsoluteTolerance,
+  maximumInterval,
+  plottedPoints,
+  type RecordedMeasure,
+} from '../engine/evaluation';
 import type {
   CompetenceId,
   Lab,
@@ -118,7 +125,7 @@ export function questionDone(lab: Lab, manip: Manipulation, qid: string): boolea
   if (q.type === 'series') {
     const s = nb.series[key];
     const enough = (s?.points.length ?? 0) >= q.minPoints;
-    return q.analysis === 'slope' ? enough && s?.slope?.status === 'correct' : enough;
+    return q.analysis !== 'none' ? enough && s?.slope?.status === 'correct' : enough;
   }
   return nb.answers[key]?.status === 'correct';
 }
@@ -397,8 +404,32 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
         nb.setSlope(key, { status: 'pending', attempts: prev?.attempts ?? 0, input, feedback: [`Il faut au moins ${q.minPoints} points.`] });
         return;
       }
-      const reg = linearRegression(pts);
       const parsed = parseNumber(input);
+      if (q.analysis === 'maximum') {
+        const plotted = plottedPoints(pts, q.transform);
+        const max = maximumInterval(plotted);
+        if (!max) {
+          nb.setSlope(key, {
+            status: 'pending',
+            attempts: prev?.attempts ?? 0,
+            input,
+            feedback: ['Le maximum n’est pas encadré : ajoute des points de part et d’autre du point le plus haut.'],
+          });
+          return;
+        }
+        const ok = parsed !== null && parsed.value >= max.lo && parsed.value <= max.hi;
+        nb.setSlope(key, {
+          status: ok ? 'correct' : 'wrong',
+          attempts: (prev?.attempts ?? 0) + 1,
+          input,
+          feedback: ok
+            ? [`Correct : d’après ton tableau, le maximum se situe entre ${formatSI(max.lo, q.slopeUnit ?? '')} et ${formatSI(max.hi, q.slopeUnit ?? '')}.`]
+            : ['Lis sur ton graphique l’abscisse du point le plus haut de la courbe (avec son unité).'],
+        });
+        if (ok) checkCompletion(lab, manip);
+        return;
+      }
+      const reg = linearRegression(pts);
       if (!reg || !parsed) {
         nb.setSlope(key, { status: 'wrong', attempts: (prev?.attempts ?? 0) + 1, input, feedback: [`Écris la pente avec son unité (${q.slopeUnit ?? ''}).`] });
         return;

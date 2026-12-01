@@ -2,10 +2,10 @@
   "id": "labo-09",
   "number": 9,
   "title": "Adaptation d'impédance",
-  "status": "coming-soon",
-  "summary": "Puissance transférée à une charge X : maximum pour X = r.",
+  "status": "playable",
+  "summary": "Puissance transférée à une charge X : maximum pour X = r ; rendement ; méthode U = E/2.",
   "objectives": [
-    "Tracer P(X) en échelle logarithmique.",
+    "Tracer P(X) en échelle logarithmique et trouver son maximum.",
     "Calculer le rendement η.",
     "Utiliser la méthode U = E/2."
   ],
@@ -13,15 +13,18 @@
     "topward",
     "resistor",
     "pot2k2",
-    "fluke"
+    "fluke",
+    "wavetek"
   ],
   "manipulations": [
     {
       "id": "9a",
       "title": "Courbe P(X)",
       "instructions": [
-        "E = 10 V avec r = 100 Ω en série (résistance interne simulée).",
-        "Charge X : potentiomètre 2,2 kΩ en rhéostat, de 0 à 1500 Ω."
+        "E = 10 V avec r = 100 Ω en série : c'est la « résistance interne » de la source.",
+        "La charge X est le potentiomètre 2,2 kΩ monté en rhéostat.",
+        "Pour au moins 8 réglages de X (de quelques ohms à plus d'1 kΩ), mesure I et U aux bornes de X.",
+        "Le carnet calcule X = U/I et P = U·I ; P(X) est tracée en échelle logarithmique. Trouve le maximum."
       ],
       "schema": {
         "components": [
@@ -151,20 +154,39 @@
       "requiresVerification": true,
       "questions": [
         {
-          "type": "numeric",
-          "id": "xmax",
-          "prompt": "Pour quelle valeur de X la puissance est-elle maximale ?",
-          "unit": "Ω",
-          "expected": {
-            "kind": "constant",
-            "value": 100
+          "type": "series",
+          "id": "px",
+          "prompt": "Puissance reçue par la charge X",
+          "x": {
+            "label": "Courant",
+            "symbol": "I",
+            "quantity": {
+              "kind": "current-through",
+              "component": "X"
+            },
+            "unit": "A"
           },
-          "tolerance": 0.05
+          "y": {
+            "label": "Tension",
+            "symbol": "U",
+            "quantity": {
+              "kind": "voltage-across",
+              "component": "X"
+            },
+            "unit": "V"
+          },
+          "minPoints": 8,
+          "analysis": "maximum",
+          "slopeUnit": "Ω",
+          "slopePrompt": "Valeur de X pour laquelle P est maximale (avec son unité)",
+          "hint": "Resserre les réglages autour du maximum pour bien l'encadrer.",
+          "transform": "power",
+          "logX": true
         },
         {
           "type": "numeric",
           "id": "pmax",
-          "prompt": "Puissance maximale",
+          "prompt": "Puissance maximale théorique E²/(4r)",
           "unit": "W",
           "expected": {
             "kind": "constant",
@@ -174,15 +196,210 @@
         },
         {
           "type": "qcm",
-          "id": "rend",
-          "prompt": "Quel est le rendement η quand X = r ?",
+          "id": "xr",
+          "prompt": "Pour quelle charge la puissance transférée est-elle maximale ?",
           "choices": [
-            "100 %",
-            "25 %",
-            "50 %"
+            "X le plus grand possible",
+            "X = 0",
+            "X = r"
           ],
           "answer": 2,
-          "explanation": "La moitié de la puissance est perdue dans r."
+          "explanation": "Théorème du transfert maximal de puissance : la charge doit être égale à la résistance interne."
+        }
+      ]
+    },
+    {
+      "id": "9b",
+      "title": "Méthode U = E/2 et rendement",
+      "instructions": [
+        "Règle X pour que la tension à ses bornes vaille E/2 = 5 V.",
+        "Mesure U et la tension UE aux bornes de la source, puis coupe la source et mesure X à l'ohmmètre.",
+        "Rendement : η = P(charge)/P(source) = U/UE."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "r",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 100,
+            "label": "r = 100 Ω"
+          },
+          {
+            "id": "X",
+            "type": "potentiometer",
+            "nodes": [
+              "B",
+              "C",
+              null
+            ],
+            "value": 2200,
+            "label": "X"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "r",
+              "from": [
+                140,
+                50
+              ],
+              "to": [
+                260,
+                50
+              ]
+            },
+            {
+              "ref": "X",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              140,
+              50
+            ],
+            [
+              260,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                44
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "u",
+          "prompt": "Tension U aux bornes de X, réglée sur E/2",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "X"
+          },
+          "unit": "V",
+          "target": {
+            "value": 5,
+            "tolerance": 0.15
+          }
+        },
+        {
+          "type": "measure",
+          "id": "ue",
+          "prompt": "Tension UE aux bornes de la source",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "E"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "numeric",
+          "id": "eta",
+          "prompt": "Rendement η = U/UE (sans unité, ex. 0,5)",
+          "unit": "",
+          "expected": {
+            "kind": "quotient",
+            "numerator": "u",
+            "denominator": "ue"
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "measure",
+          "id": "x",
+          "prompt": "Valeur de X (ohmmètre, source coupée)",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "X"
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "qcm",
+          "id": "methode",
+          "prompt": "Pourquoi la méthode U = E/2 donne-t-elle la résistance interne ?",
+          "choices": [
+            "Parce que la puissance est nulle",
+            "Parce que le courant est maximal",
+            "Si U = E/2, la chute dans r vaut aussi E/2 : r et X sont parcourues par le même courant, donc X = r"
+          ],
+          "answer": 2,
+          "explanation": "Diviseur de tension : U = E·X/(r + X) = E/2 ⇔ X = r."
         }
       ]
     }

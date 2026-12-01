@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import type { Manipulation, MeasureQuestion, NumericQuestion, QcmQuestion, Question, SeriesQuestion } from '../engine/experiment';
+import { plottedPoints } from '../engine/evaluation';
 import { formatSI } from '../engine/notation';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
 import { answerKey, useNotebookStore, type AnswerState } from '../store/notebookStore';
@@ -114,7 +115,12 @@ function SeriesQ({ q, k }: { q: SeriesQuestion; k: string }) {
   const [yt, setYt] = useState('');
   const points = s?.points ?? [];
   const enough = points.length >= q.minPoints;
-  const done = enough && (q.analysis !== 'slope' || s?.slope?.status === 'correct');
+  const done = enough && (q.analysis === 'none' || s?.slope?.status === 'correct');
+  const power = q.transform === 'power';
+  const plotted = plottedPoints(
+    points.map((p) => ({ x: p.x.value, y: p.y.value })),
+    q.transform,
+  );
   return (
     <div className={`question${done ? ' correct' : ''}`}>
       <div className="prompt">
@@ -126,6 +132,8 @@ function SeriesQ({ q, k }: { q: SeriesQuestion; k: string }) {
             <th>#</th>
             <th>{q.x.symbol}</th>
             <th>{q.y.symbol}</th>
+            {power && <th>X = U/I</th>}
+            {power && <th>P = U·I</th>}
             <th />
           </tr>
         </thead>
@@ -135,6 +143,8 @@ function SeriesQ({ q, k }: { q: SeriesQuestion; k: string }) {
               <td>{i + 1}</td>
               <td>{p.xText}</td>
               <td>{p.yText}</td>
+              {power && <td>{formatSI(Math.abs(p.y.value / p.x.value), 'Ω', 3)}</td>}
+              {power && <td>{formatSI(Math.abs(p.x.value * p.y.value), 'W', 3)}</td>}
               <td>
                 <button className="small" onClick={() => removePoint(k, i)} aria-label={`Supprimer le point ${i + 1}`}>
                   ×
@@ -153,7 +163,13 @@ function SeriesQ({ q, k }: { q: SeriesQuestion; k: string }) {
         }}
         style={{ flexWrap: 'wrap' }}
       >
-        <input type="text" value={xt} onChange={(e) => setXt(e.target.value)} placeholder={`${q.x.symbol} = (X̄ ± ΔX) ${q.x.unit === 'A' ? 'mA' : q.x.unit}`} aria-label={q.x.label} />
+        <input
+          type="text"
+          value={xt}
+          onChange={(e) => setXt(e.target.value)}
+          placeholder={q.x.quantity.kind === 'meter-range' ? `${q.x.symbol} (ex. 10 mA)` : `${q.x.symbol} = (X̄ ± ΔX) ${q.x.unit === 'A' ? 'mA' : q.x.unit}`}
+          aria-label={q.x.label}
+        />
         <input type="text" value={yt} onChange={(e) => setYt(e.target.value)} placeholder={`${q.y.symbol} = (X̄ ± ΔX) ${q.y.unit}`} aria-label={q.y.label} />
         <button type="submit">Ajouter le point</button>
       </form>
@@ -167,18 +183,19 @@ function SeriesQ({ q, k }: { q: SeriesQuestion; k: string }) {
       <div style={{ marginTop: 8 }}>
         <Suspense fallback={<p className="muted">Chargement du graphique…</p>}>
         <Graphique
-          points={points.map((p) => ({ x: p.x.value, y: p.y.value }))}
-          xLabel={q.x.symbol}
-          yLabel={q.y.symbol}
-          xUnit={q.x.unit}
-          yUnit={q.y.unit}
+          points={plotted}
+          xLabel={power ? 'X' : q.x.symbol}
+          yLabel={power ? 'P' : q.y.symbol}
+          xUnit={power ? 'Ω' : q.x.unit}
+          yUnit={power ? 'W' : q.y.unit}
           regression={q.analysis === 'slope'}
+          logX={q.logX === true}
         />
         </Suspense>
       </div>
-      {q.analysis === 'slope' && (
+      {q.analysis !== 'none' && (
         <div style={{ marginTop: 8 }}>
-          <div className="prompt">{q.slopePrompt ?? 'Pente de la droite'}</div>
+          <div className="prompt">{q.slopePrompt ?? (q.analysis === 'slope' ? 'Pente de la droite' : 'Abscisse du maximum')}</div>
           <TextAnswer a={s?.slope} placeholder={`valeur ${q.slopeUnit ?? ''}`} onSubmit={(t) => submitSlope(q, t)} />
           <Feedback a={s?.slope} />
         </div>
