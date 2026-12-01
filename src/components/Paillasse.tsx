@@ -1,0 +1,283 @@
+import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
+import { terminalPosition, type BenchPart, type Cable, type CableColor, type TerminalRef } from '../engine/bench';
+import { PART_SPECS, type PartType, type TerminalDef } from '../engine/catalog';
+import { isRealistic, useBenchStore } from '../store/benchStore';
+import { DRAG_MIME, type DragPayload } from './Armoire';
+import { Inspector } from './Inspector';
+import { PartGraphic } from './PartGraphic';
+
+const VIEW_W = 1600;
+const VIEW_H = 1000;
+const SNAP = 10;
+
+const CABLE_HEX: Record<CableColor, string> = {
+  red: '#e0443a',
+  black: '#1b1b1b',
+  blue: '#3b7be0',
+  yellow: '#e6c229',
+  green: '#3aa85a',
+};
+const TERMINAL_HEX: Record<TerminalDef['color'], string> = {
+  red: '#d9342b',
+  black: '#151515',
+  yellow: '#e6c229',
+  green: '#2f9e44',
+  grey: '#9a9a9a',
+};
+
+const snap = (v: number) => Math.round(v / SNAP) * SNAP;
+
+function isPayload(x: unknown): x is DragPayload {
+  return typeof x === 'object' && x !== null && 'type' in x && typeof (x as { type: unknown }).type === 'string' && (x as { type: string }).type in PART_SPECS;
+}
+
+function terminalXY(parts: readonly BenchPart[], ref: TerminalRef): { x: number; y: number } | null {
+  const p = parts.find((q) => q.id === ref.partId);
+  if (!p) return null;
+  const t = PART_SPECS[p.type].terminals.find((q) => q.id === ref.terminal);
+  return t ? terminalPosition(p, t) : null;
+}
+
+function cablePath(a: { x: number; y: number }, b: { x: number; y: number }): string {
+  const sag = Math.min(120, 30 + Math.hypot(b.x - a.x, b.y - a.y) * 0.25);
+  return `M ${a.x} ${a.y} C ${a.x} ${a.y + sag}, ${b.x} ${b.y + sag}, ${b.x} ${b.y}`;
+}
+
+export function Paillasse() {
+  const parts = useBenchStore((s) => s.parts);
+  const cables = useBenchStore((s) => s.cables);
+  const selection = useBenchStore((s) => s.selection);
+  const pending = useBenchStore((s) => s.pending);
+  const sim = useBenchStore((s) => s.sim);
+  const cableColor = useBenchStore((s) => s.cableColor);
+  const actions = useBenchStore.getState();
+
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+
+  const toLocal = useCallback((clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    const m = svg?.getScreenCTM();
+    if (!svg || !m) return { x: 0, y: 0 };
+    const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  }, []);
+
+  // Raccourcis clavier : R (rotation), Suppr (retour à l'armoire), Échap.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      const st = useBenchStore.getState();
+      if ((e.key === 'r' || e.key === 'R') && st.selection?.kind === 'part') {
+        st.rotatePart(st.selection.id);
+        e.preventDefault();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (st.selection) {
+          st.removeSelected();
+          e.preventDefault();
+        }
+      } else if (e.key === 'Escape') {
+        st.cancelPending();
+        st.select(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    const raw = e.dataTransfer.getData(DRAG_MIME);
+    if (!raw) return;
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!isPayload(payload)) return;
+    const { x, y } = toLocal(e.clientX, e.clientY);
+    actions.addPart(payload.type as PartType, snap(x), snap(y), { nominal: payload.nominal });
+  };
+
+  const onPointerMove = (e: RPointerEvent) => {
+    const p = toLocal(e.clientX, e.clientY);
+    if (pending) setPointer(p);
+    if (drag) {
+      const spec = PART_SPECS[parts.find((q) => q.id === drag.id)?.type ?? 'resistor'];
+      const x = Math.max(spec.width / 2, Math.min(VIEW_W - spec.width / 2, snap(p.x - drag.dx)));
+      const y = Math.max(spec.height / 2, Math.min(VIEW_H - spec.height / 2, snap(p.y - drag.dy)));
+      actions.movePart(drag.id, x, y);
+    }
+  };
+
+  const startDrag = (e: RPointerEvent, part: BenchPart) => {
+    e.stopPropagation();
+    actions.select({ kind: 'part', id: part.id });
+    const p = toLocal(e.clientX, e.clientY);
+    setDrag({ id: part.id, dx: p.x - part.x, dy: p.y - part.y });
+    svgRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  const pendingXY = pending ? terminalXY(parts, pending) : null;
+  const shortCircuit = sim.solution.issues.some((i) => i.kind === 'short-circuit') || !sim.solution.ok;
+  const cc = [...sim.solution.sourceMode.entries()].some(([id, m]) => m === 'CC' && parts.some((p) => p.id === id));
+  const open = sim.solution.issues.some((i) => i.kind === 'open-circuit');
+  const realistic = isRealistic();
+
+  return (
+    <div className="paillasse" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+        preserveAspectRatio="xMidYMid meet"
+        onPointerMove={onPointerMove}
+        onPointerUp={() => setDrag(null)}
+        onPointerDown={() => {
+          actions.select(null);
+          actions.cancelPending();
+        }}
+        role="application"
+        aria-label="Paillasse de laboratoire"
+      >
+        <defs>
+          <pattern id="grid" width={40} height={40} patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--bench-grid)" strokeWidth={1} />
+          </pattern>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation={8} />
+          </filter>
+        </defs>
+        <rect width={VIEW_W} height={VIEW_H} fill="url(#grid)" />
+
+        {parts.map((p) => {
+          const sel = selection?.kind === 'part' && selection.id === p.id;
+          const spec = PART_SPECS[p.type];
+          return (
+            <g key={p.id} transform={`translate(${p.x} ${p.y}) rotate(${p.rotation})`}>
+              <g onPointerDown={(e) => startDrag(e, p)} style={{ cursor: drag?.id === p.id ? 'grabbing' : 'grab' }}>
+                {sel && (
+                  <rect
+                    x={-spec.width / 2 - 6}
+                    y={-spec.height / 2 - 6}
+                    width={spec.width + 12}
+                    height={spec.height + 12}
+                    rx={10}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeDasharray="6 4"
+                    strokeWidth={2}
+                  />
+                )}
+                <PartGraphic part={p} reading={sim.readings.get(p.id)} solution={sim.solution} />
+              </g>
+            </g>
+          );
+        })}
+
+        {/* Câbles au-dessus des pièces */}
+        {cables.map((c: Cable) => {
+          const a = terminalXY(parts, c.from);
+          const b = terminalXY(parts, c.to);
+          if (!a || !b) return null;
+          const sel = selection?.kind === 'cable' && selection.id === c.id;
+          const d = cablePath(a, b);
+          return (
+            <g
+              key={c.id}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                actions.select({ kind: 'cable', id: c.id });
+              }}
+              style={{ cursor: 'pointer' }}
+            >
+              <path d={d} fill="none" stroke="transparent" strokeWidth={14} />
+              {sel && <path d={d} fill="none" stroke="var(--accent)" strokeWidth={9} opacity={0.6} />}
+              <path d={d} fill="none" stroke="#0007" strokeWidth={6} />
+              <path d={d} fill="none" stroke={CABLE_HEX[c.color]} strokeWidth={4} strokeLinecap="round" />
+            </g>
+          );
+        })}
+
+        {/* Bornes */}
+        {parts.map((p) =>
+          PART_SPECS[p.type].terminals.map((t) => {
+            const pos = terminalPosition(p, t);
+            const isPending = pending?.partId === p.id && pending.terminal === t.id;
+            return (
+              <g
+                key={`${p.id}.${t.id}`}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  actions.clickTerminal({ partId: p.id, terminal: t.id });
+                  setPointer(toLocal(e.clientX, e.clientY));
+                }}
+                style={{ cursor: 'crosshair' }}
+              >
+                <circle cx={pos.x} cy={pos.y} r={12} fill="transparent" />
+                <circle cx={pos.x} cy={pos.y} r={7.5} fill={TERMINAL_HEX[t.color]} stroke={isPending ? '#ffcb6b' : '#d9d9d9'} strokeWidth={isPending ? 3 : 1.5} />
+                <circle cx={pos.x} cy={pos.y} r={2.5} fill="#000" />
+                {t.label && (
+                  <text x={pos.x} y={pos.y + 21} fontSize={10} fill="#dfe6e0" textAnchor="middle" pointerEvents="none">
+                    {t.label}
+                  </text>
+                )}
+              </g>
+            );
+          }),
+        )}
+
+        {pendingXY && pointer && (
+          <path d={cablePath(pendingXY, pointer)} fill="none" stroke={CABLE_HEX[cableColor]} strokeWidth={3} strokeDasharray="8 6" pointerEvents="none" />
+        )}
+      </svg>
+
+      {parts.length === 0 && (
+        <div className="bench-empty">
+          <div>
+            Paillasse vide.
+            <br />
+            Glisse du matériel depuis l’armoire, puis clique sur une borne et sur une autre pour tirer un câble.
+          </div>
+        </div>
+      )}
+
+      <div className="bench-toolbar">
+        <span className="pill">
+          Câble :
+          {(Object.keys(CABLE_HEX) as CableColor[]).map((c) => (
+            <button
+              key={c}
+              className={`swatch${cableColor === c ? ' on' : ''}`}
+              style={{ background: CABLE_HEX[c] }}
+              onClick={() => actions.setCableColor(c)}
+              aria-label={`Câble ${c}`}
+              title={`Câble ${c}`}
+            />
+          ))}
+        </span>
+        <span className="pill muted">
+          <span className="kbd">R</span> rotation · <span className="kbd">Suppr</span> ranger · <span className="kbd">Échap</span> annuler
+        </span>
+        {pending && <span className="pill warn">Clique sur une seconde borne pour terminer le câble</span>}
+        {realistic && <span className="pill warn">Mode réaliste : résistances internes des appareils actives</span>}
+        {shortCircuit && <span className="pill danger">Court-circuit !</span>}
+        {cc && <span className="pill warn">Une alimentation est en limitation de courant (CC)</span>}
+        {open && !shortCircuit && <span className="pill muted">Circuit ouvert</span>}
+        <span style={{ flex: 1 }} />
+        <button
+          className="small"
+          onClick={() => {
+            if (parts.length === 0 || window.confirm('Ranger tout le matériel de la paillasse ?')) actions.clear();
+          }}
+        >
+          Tout ranger
+        </button>
+      </div>
+
+      <Inspector />
+    </div>
+  );
+}

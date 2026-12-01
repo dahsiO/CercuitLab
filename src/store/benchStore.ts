@@ -22,6 +22,10 @@ import { useCompetenceStore } from './competenceStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
 import { toast } from './toastStore';
 
+/** Omit distributif : conserve les propriétés propres à chaque type de pièce. */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+export type PartPatch = Partial<DistributiveOmit<BenchPart, 'id' | 'type'>>;
+
 export type Selection = { kind: 'part'; id: string } | { kind: 'cable'; id: string } | null;
 
 export interface NewPartOptions {
@@ -48,7 +52,7 @@ interface BenchState {
   clickTerminal: (ref: TerminalRef) => void;
   cancelPending: () => void;
   setCableColor: (c: CableColor) => void;
-  updatePart: (id: string, patch: Partial<Omit<BenchPart, 'id' | 'type'>>) => void;
+  updatePart: (id: string, patch: PartPatch) => void;
   setOutput: (id: string, on: boolean) => void;
   setMode: (id: string, mode: MeasureMode) => void;
   setRange: (id: string, range: number | 'auto') => void;
