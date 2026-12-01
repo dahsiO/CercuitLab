@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { Manipulation, MeasureQuestion, NumericQuestion, QcmQuestion, Question, SeriesQuestion } from '../engine/experiment';
 import { formatSI } from '../engine/notation';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
 import { answerKey, useNotebookStore, type AnswerState } from '../store/notebookStore';
-import { Graphique } from './Graphique';
+// Recharts n'est chargé qu'à l'ouverture d'une série de mesures (bundle initial plus léger).
+const Graphique = lazy(() => import('./Graphique').then((m) => ({ default: m.Graphique })));
 
 function Feedback({ a }: { a?: AnswerState }) {
   if (!a || a.feedback.length === 0) return null;
@@ -164,6 +165,7 @@ function SeriesQ({ q, k }: { q: SeriesQuestion; k: string }) {
         </ul>
       )}
       <div style={{ marginTop: 8 }}>
+        <Suspense fallback={<p className="muted">Chargement du graphique…</p>}>
         <Graphique
           points={points.map((p) => ({ x: p.x.value, y: p.y.value }))}
           xLabel={q.x.symbol}
@@ -172,6 +174,7 @@ function SeriesQ({ q, k }: { q: SeriesQuestion; k: string }) {
           yUnit={q.y.unit}
           regression={q.analysis === 'slope'}
         />
+        </Suspense>
       </div>
       {q.analysis === 'slope' && (
         <div style={{ marginTop: 8 }}>
