@@ -1,0 +1,127 @@
+import { useBenchStore } from '../store/benchStore';
+import { useCompetenceStore } from '../store/competenceStore';
+import { currentLab, useExperimentStore } from '../store/experimentStore';
+import { useUiStore } from '../store/uiStore';
+import { CarnetLabo } from './CarnetLabo';
+import { Competences } from './Competences';
+import { Schema } from './Schema';
+
+function Enonce() {
+  const manipIndex = useExperimentStore((s) => s.manipIndex);
+  const setManip = useExperimentStore((s) => s.setManip);
+  const verify = useExperimentStore((s) => s.verify);
+  const lastVerification = useExperimentStore((s) => s.lastVerification);
+  const verifiedSignature = useExperimentStore((s) => s.verifiedSignature);
+  const signature = useBenchStore((s) => s.signature);
+  const completed = useCompetenceStore((s) => s.labs);
+  const setTab = useUiStore((s) => s.setTab);
+  const lab = currentLab();
+  if (!lab) return null;
+  const manip = lab.manipulations[manipIndex];
+  const verified = verifiedSignature !== null && verifiedSignature === signature;
+  const done = new Set(completed[lab.id]?.completed ?? []);
+
+  return (
+    <div>
+      <details className="card" open={manipIndex === 0}>
+        <summary style={{ cursor: 'pointer', fontWeight: 650 }}>
+          Labo {lab.number} — {lab.title} : objectifs
+        </summary>
+        <ul>
+          {lab.objectives.map((o) => (
+            <li key={o}>{o}</li>
+          ))}
+        </ul>
+      </details>
+
+      <nav className="manip-nav" aria-label="Manipulations">
+        {lab.manipulations.map((m, i) => (
+          <button key={m.id} className={`small${i === manipIndex ? ' active' : ''}${done.has(m.id) ? ' done' : ''}`} onClick={() => setManip(i)} title={m.title}>
+            {m.id}
+          </button>
+        ))}
+      </nav>
+
+      {manip && (
+        <>
+          <div className="card">
+            <h3>
+              {manip.id} · {manip.title}
+            </h3>
+            {manip.schema.drawing && <Schema schema={manip.schema} />}
+            <ol>
+              {manip.instructions.map((ins) => (
+                <li key={ins}>{ins}</li>
+              ))}
+            </ol>
+            {manip.notes && (
+              <div className="muted" style={{ fontSize: 12.5 }}>
+                <b>Notes :</b>
+                <ul>
+                  {manip.notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {manip.requiresVerification ? (
+            <div className="card">
+              <h3>Vérification du montage</h3>
+              <p className="muted" style={{ margin: '0 0 8px', fontSize: 12.5 }}>
+                Obligatoire avant d’allumer la source, comme au labo. Les appareils de mesure sont ignorés : seule la topologie du circuit compte.
+              </p>
+              <button className="primary" onClick={verify} disabled={verified}>
+                {verified ? 'Montage vérifié ✓' : 'Faire vérifier le montage'}
+              </button>
+              {lastVerification && (
+                <div className={`verify-result ${lastVerification.ok ? 'ok' : 'ko'}`} aria-live="polite">
+                  <ul>
+                    {lastVerification.messages.map((m) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="card muted" style={{ fontSize: 12.5 }}>
+              Pas de vérification nécessaire pour cette manipulation (pas de source à allumer, ou une simple pile).
+            </div>
+          )}
+          {manip.questions.length > 0 && (
+            <button onClick={() => setTab('carnet')} style={{ width: '100%' }}>
+              Ouvrir le carnet de labo ({manip.questions.length} question{manip.questions.length > 1 ? 's' : ''}) →
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function ExperiencePanel() {
+  const tab = useUiStore((s) => s.tab);
+  const setTab = useUiStore((s) => s.setTab);
+  return (
+    <aside className="exp-panel" aria-label="Expérience">
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'enonce'} className={tab === 'enonce' ? 'on' : ''} onClick={() => setTab('enonce')}>
+          Énoncé
+        </button>
+        <button role="tab" aria-selected={tab === 'carnet'} className={tab === 'carnet' ? 'on' : ''} onClick={() => setTab('carnet')}>
+          Carnet de labo
+        </button>
+        <button role="tab" aria-selected={tab === 'competences'} className={tab === 'competences' ? 'on' : ''} onClick={() => setTab('competences')}>
+          Compétences
+        </button>
+      </div>
+      <div className="exp-body">
+        {tab === 'enonce' && <Enonce />}
+        {tab === 'carnet' && <CarnetLabo />}
+        {tab === 'competences' && <Competences />}
+      </div>
+    </aside>
+  );
+}
