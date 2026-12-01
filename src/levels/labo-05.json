@@ -1,0 +1,667 @@
+{
+  "id": "labo-05",
+  "number": 5,
+  "title": "Théorème de superposition",
+  "status": "coming-soon",
+  "summary": "Circuit à deux sources : superposition, court-circuit d'une source, influence de l'ampèremètre.",
+  "objectives": [
+    "Vérifier le théorème de superposition.",
+    "Remplacer une source par un court-circuit.",
+    "Montrer que la résistance interne de l'ampèremètre fausse la mesure, puis mesurer indirectement le courant."
+  ],
+  "equipment": [
+    "topward",
+    "grey-supply",
+    "resistor",
+    "fluke",
+    "wavetek"
+  ],
+  "manipulations": [
+    {
+      "id": "5a",
+      "title": "Deux sources",
+      "instructions": [
+        "E1 = 10 V avec R1 = 100 Ω, E2 = 5 V avec R2 = 20 Ω, branche commune R3 = 10 Ω.",
+        "Mesure les courants dans les trois branches."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E1",
+            "type": "dc-source",
+            "nodes": [
+              "P1",
+              "G"
+            ],
+            "value": 10,
+            "label": "E1 = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "P1",
+              "N"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 10,
+            "label": "R3 = 10 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "P2"
+            ],
+            "value": 20,
+            "label": "R2 = 20 Ω"
+          },
+          {
+            "id": "E2",
+            "type": "dc-source",
+            "nodes": [
+              "P2",
+              "G"
+            ],
+            "value": 5,
+            "label": "E2 = 5 V"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                50
+              ],
+              "to": [
+                190,
+                50
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                220,
+                90
+              ],
+              "to": [
+                220,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                250,
+                50
+              ],
+              "to": [
+                340,
+                50
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
+                380,
+                100
+              ],
+              "to": [
+                380,
+                160
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              100,
+              50
+            ],
+            [
+              190,
+              50,
+              250,
+              50
+            ],
+            [
+              220,
+              50,
+              220,
+              90
+            ],
+            [
+              340,
+              50,
+              380,
+              50,
+              380,
+              100
+            ],
+            [
+              380,
+              160,
+              380,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              220,
+              170,
+              220,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "N",
+              "at": [
+                226,
+                40
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                226,
+                230
+              ]
+            }
+          ],
+          "dots": [
+            [
+              220,
+              50
+            ],
+            [
+              220,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "i1",
+          "prompt": "Courant dans R1",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R1"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "i2",
+          "prompt": "Courant dans R2",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R2"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "i3",
+          "prompt": "Courant dans R3",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R3"
+          },
+          "unit": "A"
+        }
+      ]
+    },
+    {
+      "id": "5b",
+      "title": "E2 remplacée par un court-circuit",
+      "instructions": [
+        "Retire E2 et remplace-la par un câble.",
+        "Mesure à nouveau les courants."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E1",
+            "type": "dc-source",
+            "nodes": [
+              "P1",
+              "G"
+            ],
+            "value": 10,
+            "label": "E1 = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "P1",
+              "N"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 10,
+            "label": "R3 = 10 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 20,
+            "label": "R2 = 20 Ω"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                120,
+                50
+              ],
+              "to": [
+                220,
+                50
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                290,
+                90
+              ],
+              "to": [
+                290,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                390,
+                90
+              ],
+              "to": [
+                390,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              120,
+              50
+            ],
+            [
+              220,
+              50,
+              390,
+              50,
+              390,
+              90
+            ],
+            [
+              290,
+              50,
+              290,
+              90
+            ],
+            [
+              390,
+              170,
+              390,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              290,
+              170,
+              290,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                240,
+                38
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              290,
+              50
+            ],
+            [
+              290,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "i1p",
+          "prompt": "Courant dans R1 (E1 seule)",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R1"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "i3p",
+          "prompt": "Courant dans R3 (E1 seule)",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R3"
+          },
+          "unit": "A"
+        }
+      ]
+    },
+    {
+      "id": "5c",
+      "title": "Mesure indirecte du courant",
+      "instructions": [
+        "L'ampèremètre (quelques Ω) n'est pas négligeable devant R3 = 10 Ω.",
+        "Mesure U3 au voltmètre et calcule I3 = U3/R3."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E1",
+            "type": "dc-source",
+            "nodes": [
+              "P1",
+              "G"
+            ],
+            "value": 10,
+            "label": "E1 = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "P1",
+              "N"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 10,
+            "label": "R3 = 10 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "P2"
+            ],
+            "value": 20,
+            "label": "R2 = 20 Ω"
+          },
+          {
+            "id": "E2",
+            "type": "dc-source",
+            "nodes": [
+              "P2",
+              "G"
+            ],
+            "value": 5,
+            "label": "E2 = 5 V"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                50
+              ],
+              "to": [
+                190,
+                50
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                220,
+                90
+              ],
+              "to": [
+                220,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                250,
+                50
+              ],
+              "to": [
+                340,
+                50
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
+                380,
+                100
+              ],
+              "to": [
+                380,
+                160
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              100,
+              50
+            ],
+            [
+              190,
+              50,
+              250,
+              50
+            ],
+            [
+              220,
+              50,
+              220,
+              90
+            ],
+            [
+              340,
+              50,
+              380,
+              50,
+              380,
+              100
+            ],
+            [
+              380,
+              160,
+              380,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              220,
+              170,
+              220,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "N",
+              "at": [
+                226,
+                40
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                226,
+                230
+              ]
+            }
+          ],
+          "dots": [
+            [
+              220,
+              50
+            ],
+            [
+              220,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "u3",
+          "prompt": "Tension U3 aux bornes de R3",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R3"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "qcm",
+          "id": "perturb",
+          "prompt": "Pourquoi la mesure directe de I3 à l'ampèremètre est-elle faussée ?",
+          "choices": [
+            "Sa résistance interne s'ajoute à R3 et modifie le circuit",
+            "Le courant est trop grand",
+            "L'ampèremètre est mal étalonné"
+          ],
+          "answer": 0,
+          "explanation": "Un ampèremètre réel n'est pas un fil parfait."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+/**
+ * Carnet de labo : réponses saisies et séries de mesures, sauvegardées dans
+ * localStorage. Les clés sont `${labId}/${manipId}/${questionId}`.
+ */
+
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { RecordedMeasure } from '../engine/evaluation';
+
+export type AnswerStatus = 'pending' | 'correct' | 'wrong';
+
+export interface AnswerState {
+  status: AnswerStatus;
+  attempts: number;
+  input: string;
+  feedback: string[];
+  /** Mesure validée (SI), pour les calculs suivants. */
+  recorded?: RecordedMeasure;
+  choice?: number;
+}
+
+export interface SeriesPoint {
+  x: RecordedMeasure;
+  y: RecordedMeasure;
+  xText: string;
+  yText: string;
+}
+
+export interface SeriesState {
+  points: SeriesPoint[];
+  feedback: string[];
+  slope?: AnswerState;
+}
+
+interface NotebookState {
+  answers: Record<string, AnswerState>;
+  series: Record<string, SeriesState>;
+  setAnswer: (key: string, a: AnswerState) => void;
+  addPoint: (key: string, p: SeriesPoint) => void;
+  removePoint: (key: string, index: number) => void;
+  setSeriesFeedback: (key: string, feedback: string[]) => void;
+  setSlope: (key: string, a: AnswerState) => void;
+  clearLab: (labId: string) => void;
+}
+
+export const answerKey = (labId: string, manipId: string, questionId: string) => `${labId}/${manipId}/${questionId}`;
+
+const emptySeries = (): SeriesState => ({ points: [], feedback: [] });
+
+export const useNotebookStore = create<NotebookState>()(
+  persist(
+    (set) => ({
+      answers: {},
+      series: {},
+      setAnswer: (key, a) => set((s) => ({ answers: { ...s.answers, [key]: a } })),
+      addPoint: (key, p) =>
+        set((s) => {
+          const cur = s.series[key] ?? emptySeries();
+          return { series: { ...s.series, [key]: { ...cur, points: [...cur.points, p] } } };
+        }),
+      removePoint: (key, index) =>
+        set((s) => {
+          const cur = s.series[key] ?? emptySeries();
+          return { series: { ...s.series, [key]: { ...cur, points: cur.points.filter((_, i) => i !== index) } } };
+        }),
+      setSeriesFeedback: (key, feedback) =>
+        set((s) => ({ series: { ...s.series, [key]: { ...(s.series[key] ?? emptySeries()), feedback } } })),
+      setSlope: (key, a) => set((s) => ({ series: { ...s.series, [key]: { ...(s.series[key] ?? emptySeries()), slope: a } } })),
+      clearLab: (labId) =>
+        set((s) => ({
+          answers: Object.fromEntries(Object.entries(s.answers).filter(([k]) => !k.startsWith(`${labId}/`))),
+          series: Object.fromEntries(Object.entries(s.series).filter(([k]) => !k.startsWith(`${labId}/`))),
+        })),
+    }),
+    { name: 'circuitlab-notebook', storage: createJSONStorage(() => localStorage), version: 1 },
+  ),
+);

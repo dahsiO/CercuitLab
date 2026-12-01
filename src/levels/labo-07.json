@@ -1,0 +1,380 @@
+{
+  "id": "labo-07",
+  "number": 7,
+  "title": "Puissance et appareils réels",
+  "status": "coming-soon",
+  "summary": "Bilan de puissance, résistance interne des appareils selon le calibre, montages amont et aval.",
+  "objectives": [
+    "Établir un bilan de puissance.",
+    "Mesurer la résistance interne d'un appareil selon son calibre.",
+    "Choisir entre montage amont et aval."
+  ],
+  "equipment": [
+    "topward",
+    "resistor",
+    "fluke",
+    "wavetek",
+    "avometer",
+    "analog-voltmeter"
+  ],
+  "manipulations": [
+    {
+      "id": "7a",
+      "title": "Bilan de puissance",
+      "instructions": [
+        "E = 10 V, R1 = 100 Ω et R2 = 220 Ω en série.",
+        "Mesure U et I pour chaque élément et calcule les puissances."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 220,
+            "label": "R2 = 220 Ω"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                140,
+                50
+              ],
+              "to": [
+                260,
+                50
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              140,
+              50
+            ],
+            [
+              260,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                44
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "i",
+          "prompt": "Courant",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R1"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "u1",
+          "prompt": "Tension aux bornes de R1",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R1"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "numeric",
+          "id": "p1",
+          "prompt": "Puissance dissipée dans R1",
+          "unit": "W",
+          "expected": {
+            "kind": "product",
+            "a": "u1",
+            "b": "i"
+          },
+          "tolerance": 0.03
+        }
+      ]
+    },
+    {
+      "id": "7b",
+      "title": "Montages amont et aval",
+      "instructions": [
+        "Mesure une résistance de 1 MΩ puis de 5 Ω par la méthode voltampèremétrique, en montage amont puis aval (mode réaliste).",
+        "Compare U/I à la valeur de la résistance."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "A1",
+            "type": "ammeter",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "A"
+          },
+          {
+            "id": "R",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000000,
+            "label": "R = 1 MΩ"
+          },
+          {
+            "id": "V1",
+            "type": "voltmeter",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "V"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "A1",
+              "from": [
+                130,
+                50
+              ],
+              "to": [
+                230,
+                50
+              ]
+            },
+            {
+              "ref": "R",
+              "from": [
+                300,
+                90
+              ],
+              "to": [
+                300,
+                170
+              ]
+            },
+            {
+              "ref": "V1",
+              "from": [
+                390,
+                90
+              ],
+              "to": [
+                390,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              130,
+              50
+            ],
+            [
+              230,
+              50,
+              390,
+              50,
+              390,
+              90
+            ],
+            [
+              300,
+              50,
+              300,
+              90
+            ],
+            [
+              300,
+              170,
+              300,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              390,
+              170,
+              390,
+              210,
+              300,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                300,
+                38
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              50
+            ],
+            [
+              300,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "aval",
+          "prompt": "Pour mesurer une grande résistance (1 MΩ), quel montage choisir ?",
+          "choices": [
+            "Amont : le voltmètre englobe l'ampèremètre",
+            "Aval : le voltmètre est directement aux bornes de R",
+            "Peu importe"
+          ],
+          "answer": 0,
+          "explanation": "En aval, le courant du voltmètre (10 MΩ) n'est plus négligeable devant celui de R."
+        }
+      ]
+    }
+  ],
+  "forceRealistic": true
+}

@@ -1,0 +1,997 @@
+{
+  "id": "labo-03",
+  "number": 3,
+  "title": "Loi d'Ohm",
+  "status": "playable",
+  "summary": "Tensions dans un circuit simple, interrupteur, caractéristiques U(I) d'une résistance et d'une ampoule.",
+  "objectives": [
+    "Mesurer les tensions entre différents points d'un circuit.",
+    "Comprendre le rôle d'un interrupteur ouvert ou fermé.",
+    "Tracer la caractéristique U(I) d'une résistance et en déduire R.",
+    "Montrer que l'ampoule n'est pas un dipôle linéaire."
+  ],
+  "equipment": [
+    "topward",
+    "resistor",
+    "switch",
+    "pot2k2",
+    "bulb",
+    "fluke",
+    "wavetek"
+  ],
+  "manipulations": [
+    {
+      "id": "3a",
+      "title": "Circuit mono-résistif",
+      "instructions": [
+        "Monte la résistance de 1 kΩ sur la source réglée à 10 V.",
+        "Mesure les tensions UAB, UBC, UCD, UDA (borne + du voltmètre sur la première lettre, COM sur la seconde) et le courant I.",
+        "A et B sont reliés par un simple câble, de même que C et D."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "D"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000,
+            "label": "R = 1 kΩ"
+          }
+        ],
+        "aliases": {
+          "B": "A",
+          "C": "D"
+        },
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                44
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                352,
+                226
+              ]
+            },
+            {
+              "text": "D",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "uab",
+          "prompt": "UAB",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "A",
+              "B"
+            ]
+          },
+          "unit": "V"
+        },
+        {
+          "type": "measure",
+          "id": "ubc",
+          "prompt": "UBC",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "B",
+              "C"
+            ]
+          },
+          "unit": "V"
+        },
+        {
+          "type": "measure",
+          "id": "ucd",
+          "prompt": "UCD",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "C",
+              "D"
+            ]
+          },
+          "unit": "V"
+        },
+        {
+          "type": "measure",
+          "id": "uda",
+          "prompt": "UDA",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "D",
+              "A"
+            ]
+          },
+          "unit": "V"
+        },
+        {
+          "type": "measure",
+          "id": "i",
+          "prompt": "Courant I",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "qcm",
+          "id": "nulles",
+          "prompt": "Pourquoi UAB et UCD sont-elles (quasi) nulles ?",
+          "choices": [
+            "Parce que le voltmètre est mal branché",
+            "Entre A et B il n'y a qu'un câble de résistance quasi nulle : U = R·I ≈ 0",
+            "Parce qu'aucun courant ne circule dans le câble"
+          ],
+          "answer": 1,
+          "explanation": "Le courant circule bien dans le câble, mais sa résistance est quasi nulle."
+        },
+        {
+          "type": "qcm",
+          "id": "maille",
+          "prompt": "Que vaut UAB + UBC + UCD + UDA ?",
+          "choices": [
+            "0 V (loi des mailles)",
+            "10 V",
+            "20 V"
+          ],
+          "answer": 0,
+          "explanation": "En parcourant une maille, la somme algébrique des tensions est nulle."
+        },
+        {
+          "type": "numeric",
+          "id": "r",
+          "prompt": "Calcule R = UBC / I",
+          "unit": "Ω",
+          "expected": {
+            "kind": "quotient",
+            "numerator": "ubc",
+            "denominator": "i"
+          },
+          "tolerance": 0.03
+        }
+      ]
+    },
+    {
+      "id": "3b",
+      "title": "Deux résistances et un interrupteur",
+      "instructions": [
+        "Monte en série : la source (10 V), l'interrupteur K, R1 = 1 kΩ et R2 = 2,2 kΩ.",
+        "Interrupteur fermé : mesure I et la tension aux bornes de R2.",
+        "Interrupteur ouvert : mesure la tension aux bornes de K et aux bornes de R1."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "D"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "K",
+            "type": "switch",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "K"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "C",
+              "D"
+            ],
+            "value": 2200,
+            "label": "R2 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "K",
+              "from": [
+                130,
+                50
+              ],
+              "to": [
+                250,
+                50
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                250,
+                210
+              ],
+              "to": [
+                130,
+                210
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              130,
+              50
+            ],
+            [
+              250,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              250,
+              210
+            ],
+            [
+              130,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                44
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                352,
+                226
+              ]
+            },
+            {
+              "text": "D",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "i_f",
+          "prompt": "K fermé : courant I",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R1"
+          },
+          "unit": "A",
+          "requires": {
+            "component": "K",
+            "state": "closed"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "u2_f",
+          "prompt": "K fermé : tension aux bornes de R2",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R2"
+          },
+          "unit": "V",
+          "requires": {
+            "component": "K",
+            "state": "closed"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "uk_o",
+          "prompt": "K ouvert : tension aux bornes de K",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "K"
+          },
+          "unit": "V",
+          "requires": {
+            "component": "K",
+            "state": "open"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "u1_o",
+          "prompt": "K ouvert : tension aux bornes de R1",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R1"
+          },
+          "unit": "V",
+          "requires": {
+            "component": "K",
+            "state": "open"
+          }
+        },
+        {
+          "type": "qcm",
+          "id": "why",
+          "prompt": "Interrupteur ouvert, pourquoi toute la tension de la source se retrouve-t-elle aux bornes de K ?",
+          "choices": [
+            "Parce que K a une très petite résistance",
+            "Aucun courant ne circule : U = R·I = 0 dans les résistances, donc UK = E (loi des mailles)",
+            "Parce que la source débite plus de courant"
+          ],
+          "answer": 1,
+          "explanation": "Circuit ouvert → I = 0 → pas de chute de tension dans R1 et R2."
+        }
+      ]
+    },
+    {
+      "id": "3c",
+      "title": "Caractéristique U(I) d'une résistance de 1 kΩ",
+      "instructions": [
+        "Monte la résistance de 1 kΩ en série avec le potentiomètre 2,2 kΩ (en rhéostat) et un ampèremètre, sous 10 V.",
+        "Place un voltmètre aux bornes de la résistance.",
+        "Pour au moins 5 positions du curseur, note I et U dans le tableau.",
+        "Trace U(I) et donne la pente de la droite."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "D"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 2200,
+            "label": "P 2,2 kΩ"
+          },
+          {
+            "id": "R",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000,
+            "label": "R = 1 kΩ"
+          },
+          {
+            "id": "A1",
+            "type": "ammeter",
+            "nodes": [
+              "C",
+              "D"
+            ],
+            "label": "A"
+          },
+          {
+            "id": "V1",
+            "type": "voltmeter",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "V"
+          }
+        ],
+        "drawing": {
+          "width": 460,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "P",
+              "from": [
+                110,
+                50
+              ],
+              "to": [
+                210,
+                50
+              ],
+              "wiper": [
+                160,
+                20
+              ]
+            },
+            {
+              "ref": "R",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            },
+            {
+              "ref": "V1",
+              "from": [
+                420,
+                90
+              ],
+              "to": [
+                420,
+                170
+              ]
+            },
+            {
+              "ref": "A1",
+              "from": [
+                300,
+                210
+              ],
+              "to": [
+                180,
+                210
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              110,
+              50
+            ],
+            [
+              160,
+              20,
+              420,
+              20,
+              420,
+              90
+            ],
+            [
+              340,
+              20,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              300,
+              210
+            ],
+            [
+              420,
+              170,
+              420,
+              210,
+              340,
+              210
+            ],
+            [
+              180,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                346,
+                14
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                352,
+                226
+              ]
+            },
+            {
+              "text": "D",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              340,
+              20
+            ],
+            [
+              340,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "series",
+          "id": "ui",
+          "prompt": "Caractéristique U(I) de la résistance",
+          "x": {
+            "label": "Courant",
+            "symbol": "I",
+            "quantity": {
+              "kind": "current-through",
+              "component": "R"
+            },
+            "unit": "A"
+          },
+          "y": {
+            "label": "Tension",
+            "symbol": "U",
+            "quantity": {
+              "kind": "voltage-across",
+              "component": "R"
+            },
+            "unit": "V"
+          },
+          "minPoints": 5,
+          "analysis": "slope",
+          "slopeUnit": "Ω",
+          "slopePrompt": "Pente de la droite U(I) (avec son unité)"
+        },
+        {
+          "type": "qcm",
+          "id": "pente",
+          "prompt": "Que représente la pente de la droite U(I) ?",
+          "choices": [
+            "La puissance dissipée",
+            "La résistance R",
+            "La tension de la source"
+          ],
+          "answer": 1,
+          "explanation": "U = R·I : la caractéristique est une droite passant par l'origine, de pente R."
+        }
+      ]
+    },
+    {
+      "id": "3d",
+      "title": "Caractéristique de l'ampoule",
+      "instructions": [
+        "Monte l'ampoule avec un ampèremètre en série et un voltmètre en parallèle.",
+        "Fais varier la tension de la source de 0,5 V à 6 V et relève au moins 6 points (I ; U).",
+        "Mesure U et I à 6 V, puis la résistance à froid R0 de l'ampoule (source éteinte !).",
+        "Déduis-en la température du filament : T = T0 + (R/R0 − 1)/α, avec α = 0,0047 /°C et T0 = 20 °C."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 6,
+            "label": "E ≤ 6 V"
+          },
+          {
+            "id": "A1",
+            "type": "ammeter",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "A"
+          },
+          {
+            "id": "L",
+            "type": "bulb",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "L"
+          },
+          {
+            "id": "V1",
+            "type": "voltmeter",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "V"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "A1",
+              "from": [
+                130,
+                50
+              ],
+              "to": [
+                230,
+                50
+              ]
+            },
+            {
+              "ref": "L",
+              "from": [
+                300,
+                90
+              ],
+              "to": [
+                300,
+                170
+              ]
+            },
+            {
+              "ref": "V1",
+              "from": [
+                390,
+                90
+              ],
+              "to": [
+                390,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              130,
+              50
+            ],
+            [
+              230,
+              50,
+              390,
+              50,
+              390,
+              90
+            ],
+            [
+              300,
+              50,
+              300,
+              90
+            ],
+            [
+              300,
+              170,
+              300,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              390,
+              170,
+              390,
+              210,
+              300,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                300,
+                38
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              50
+            ],
+            [
+              300,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "series",
+          "id": "uil",
+          "prompt": "Caractéristique U(I) de l'ampoule",
+          "x": {
+            "label": "Courant",
+            "symbol": "I",
+            "quantity": {
+              "kind": "current-through",
+              "component": "L"
+            },
+            "unit": "A"
+          },
+          "y": {
+            "label": "Tension",
+            "symbol": "U",
+            "quantity": {
+              "kind": "voltage-across",
+              "component": "L"
+            },
+            "unit": "V"
+          },
+          "minPoints": 6,
+          "analysis": "none"
+        },
+        {
+          "type": "qcm",
+          "id": "droite",
+          "prompt": "La caractéristique U(I) de l'ampoule est-elle une droite ?",
+          "choices": [
+            "Oui, comme pour une résistance",
+            "Non : sa pente (la résistance) augmente avec le courant",
+            "Non : la pente diminue avec le courant"
+          ],
+          "answer": 1,
+          "explanation": "Le filament chauffe, et la résistance du tungstène augmente avec la température."
+        },
+        {
+          "type": "measure",
+          "id": "u6",
+          "prompt": "À 6 V : tension U aux bornes de l'ampoule",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "L"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "measure",
+          "id": "i6",
+          "prompt": "À 6 V : courant I dans l'ampoule",
+          "quantity": {
+            "kind": "current-through",
+            "component": "L"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "r0",
+          "prompt": "Source éteinte : résistance à froid R0 de l'ampoule",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "L"
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "numeric",
+          "id": "t",
+          "prompt": "Température du filament à 6 V",
+          "unit": "°C",
+          "expected": {
+            "kind": "filament-temperature",
+            "voltage": "u6",
+            "current": "i6",
+            "coldResistance": "r0"
+          },
+          "tolerance": 0.05,
+          "explanation": "T = T0 + (R/R0 − 1)/α : le filament dépasse les 2000 °C !"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1157 @@
+{
+  "id": "labo-04",
+  "number": 4,
+  "title": "Circuits de base",
+  "status": "playable",
+  "summary": "Associations série et parallèle, diviseurs de tension et de courant, circuit mixte.",
+  "objectives": [
+    "Mesurer et calculer une résistance équivalente.",
+    "Vérifier les formules des diviseurs de tension et de courant.",
+    "Analyser un circuit mixte.",
+    "Observer des ampoules en parallèle."
+  ],
+  "equipment": [
+    "topward",
+    "resistor",
+    "bornier",
+    "bulb",
+    "fluke",
+    "wavetek"
+  ],
+  "manipulations": [
+    {
+      "id": "4a",
+      "title": "Résistances en série",
+      "instructions": [
+        "Monte en série R1 = 100 Ω, R2 = 220 Ω et R3 = 470 Ω, sans source.",
+        "Mesure à l'ohmmètre la résistance équivalente entre A et D."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 220,
+            "label": "R2 = 220 Ω"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "C",
+              "D"
+            ],
+            "value": 470,
+            "label": "R3 = 470 Ω"
+          }
+        ],
+        "drawing": {
+          "width": 420,
+          "height": 160,
+          "symbols": [
+            {
+              "ref": "R1",
+              "from": [
+                30,
+                80
+              ],
+              "to": [
+                130,
+                80
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                160,
+                80
+              ],
+              "to": [
+                260,
+                80
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                290,
+                80
+              ],
+              "to": [
+                390,
+                80
+              ]
+            }
+          ],
+          "wires": [
+            [
+              130,
+              80,
+              160,
+              80
+            ],
+            [
+              260,
+              80,
+              290,
+              80
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                24,
+                64
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                140,
+                64
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                270,
+                64
+              ]
+            },
+            {
+              "text": "D",
+              "at": [
+                384,
+                64
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "req_th",
+          "prompt": "Résistance équivalente théorique",
+          "unit": "Ω",
+          "expected": {
+            "kind": "constant",
+            "value": 790
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "measure",
+          "id": "req",
+          "prompt": "Résistance équivalente mesurée entre A et D",
+          "quantity": {
+            "kind": "resistance-between",
+            "nodes": [
+              "A",
+              "D"
+            ]
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "qcm",
+          "id": "regle",
+          "prompt": "En série, la résistance équivalente…",
+          "choices": [
+            "est le produit des résistances",
+            "est plus petite que la plus petite résistance",
+            "est la somme des résistances"
+          ],
+          "answer": 2,
+          "explanation": "Req = R1 + R2 + R3."
+        }
+      ]
+    },
+    {
+      "id": "4b",
+      "title": "Résistances en parallèle",
+      "instructions": [
+        "Monte R1 = 1 kΩ et R2 = 2,2 kΩ en parallèle, sans source.",
+        "Mesure la résistance équivalente entre A et B."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 2200,
+            "label": "R2 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 380,
+          "height": 200,
+          "symbols": [
+            {
+              "ref": "R1",
+              "from": [
+                120,
+                60
+              ],
+              "to": [
+                260,
+                60
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                120,
+                150
+              ],
+              "to": [
+                260,
+                150
+              ]
+            }
+          ],
+          "wires": [
+            [
+              50,
+              105,
+              90,
+              105,
+              90,
+              60,
+              120,
+              60
+            ],
+            [
+              90,
+              105,
+              90,
+              150,
+              120,
+              150
+            ],
+            [
+              260,
+              60,
+              290,
+              60,
+              290,
+              105,
+              330,
+              105
+            ],
+            [
+              290,
+              105,
+              290,
+              150,
+              260,
+              150
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                40,
+                96
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                334,
+                96
+              ]
+            }
+          ],
+          "dots": [
+            [
+              90,
+              105
+            ],
+            [
+              290,
+              105
+            ]
+          ]
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "req_th",
+          "prompt": "Résistance équivalente théorique R1·R2/(R1 + R2)",
+          "unit": "Ω",
+          "expected": {
+            "kind": "constant",
+            "value": 687.5
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "measure",
+          "id": "req",
+          "prompt": "Résistance équivalente mesurée",
+          "quantity": {
+            "kind": "resistance-between",
+            "nodes": [
+              "A",
+              "B"
+            ]
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "qcm",
+          "id": "regle",
+          "prompt": "En parallèle, la résistance équivalente…",
+          "choices": [
+            "est plus petite que la plus petite des résistances",
+            "est la moyenne des résistances",
+            "est la somme des résistances"
+          ],
+          "answer": 0,
+          "explanation": "1/Req = 1/R1 + 1/R2."
+        }
+      ]
+    },
+    {
+      "id": "4c",
+      "title": "Diviseur de tension",
+      "instructions": [
+        "Monte le diviseur de tension : 10 V, R1 = 1 kΩ et R2 = 100 Ω en série.",
+        "Calcule U2 théorique, puis mesure U1 et U2."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 100,
+            "label": "R2 = 100 Ω"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 270,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                300,
+                45
+              ],
+              "to": [
+                300,
+                115
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                300,
+                150
+              ],
+              "to": [
+                300,
+                220
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              20,
+              300,
+              20,
+              300,
+              45
+            ],
+            [
+              300,
+              115,
+              300,
+              150
+            ],
+            [
+              300,
+              220,
+              300,
+              250,
+              60,
+              250,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                16
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                314,
+                136
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                264
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              132
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "u2_th",
+          "prompt": "U2 théorique = E·R2/(R1 + R2)",
+          "unit": "V",
+          "expected": {
+            "kind": "constant",
+            "value": 0.9090909090909091
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "measure",
+          "id": "u2",
+          "prompt": "U2 mesurée",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R2"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "measure",
+          "id": "u1",
+          "prompt": "U1 mesurée",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R1"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "qcm",
+          "id": "somme",
+          "prompt": "Que vaut U1 + U2 ?",
+          "choices": [
+            "0 V",
+            "E, la tension de la source",
+            "U2 × 2"
+          ],
+          "answer": 1,
+          "explanation": "Loi des mailles : les tensions se partagent la tension de la source."
+        }
+      ]
+    },
+    {
+      "id": "4d",
+      "title": "Diviseur de courant",
+      "instructions": [
+        "Monte R1 = 1 kΩ et R2 = 2,2 kΩ en parallèle sur la source (10 V).",
+        "Insère successivement l'ampèremètre en série dans la branche de la source, de R1, puis de R2."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 2200,
+            "label": "R2 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                200,
+                90
+              ],
+              "to": [
+                200,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              200,
+              50,
+              200,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              200,
+              170,
+              200,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              200,
+              50
+            ],
+            [
+              200,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "i1_th",
+          "prompt": "Courant théorique I1 dans R1",
+          "unit": "A",
+          "expected": {
+            "kind": "constant",
+            "value": 0.01
+          },
+          "tolerance": 0.01,
+          "hint": "Tu peux répondre en mA : « 10 mA »."
+        },
+        {
+          "type": "measure",
+          "id": "it",
+          "prompt": "Courant total I débité par la source",
+          "quantity": {
+            "kind": "current-through",
+            "component": "E"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "i1",
+          "prompt": "Courant I1 dans R1",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R1"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "i2",
+          "prompt": "Courant I2 dans R2",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R2"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "qcm",
+          "id": "noeuds",
+          "prompt": "Que vaut I1 + I2 ?",
+          "choices": [
+            "I, le courant total (loi des nœuds)",
+            "0",
+            "I/2"
+          ],
+          "answer": 0,
+          "explanation": "Ce qui entre dans un nœud en ressort."
+        }
+      ]
+    },
+    {
+      "id": "4e",
+      "title": "Circuit mixte 12 V",
+      "instructions": [
+        "Monte R1 = 100 Ω en série avec l'association parallèle R2 = 1 kΩ // R3 = 2,2 kΩ, sous 12 V.",
+        "Mesure le courant total et les tensions."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 12,
+            "label": "E = 12 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000,
+            "label": "R2 = 1 kΩ"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 2200,
+            "label": "R3 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                120,
+                50
+              ],
+              "to": [
+                220,
+                50
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                290,
+                90
+              ],
+              "to": [
+                290,
+                170
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                390,
+                90
+              ],
+              "to": [
+                390,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              120,
+              50
+            ],
+            [
+              220,
+              50,
+              390,
+              50,
+              390,
+              90
+            ],
+            [
+              290,
+              50,
+              290,
+              90
+            ],
+            [
+              390,
+              170,
+              390,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              290,
+              170,
+              290,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                240,
+                38
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              290,
+              50
+            ],
+            [
+              290,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "req_th",
+          "prompt": "Résistance équivalente théorique du circuit",
+          "unit": "Ω",
+          "expected": {
+            "kind": "constant",
+            "value": 787.5
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "measure",
+          "id": "i",
+          "prompt": "Courant total",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R1"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "u1",
+          "prompt": "Tension aux bornes de R1",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R1"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "measure",
+          "id": "u2",
+          "prompt": "Tension aux bornes de R2",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R2"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "qcm",
+          "id": "par",
+          "prompt": "Les tensions aux bornes de R2 et de R3 sont…",
+          "choices": [
+            "différentes",
+            "nulles",
+            "égales (dipôles en parallèle)"
+          ],
+          "answer": 2,
+          "explanation": "Deux dipôles en parallèle ont la même tension à leurs bornes."
+        }
+      ]
+    },
+    {
+      "id": "4f",
+      "title": "Ampoules en parallèle : en dévisser une",
+      "instructions": [
+        "Monte deux ampoules en parallèle sous 6 V, avec un ampèremètre en série avec la source.",
+        "Mesure le courant total, puis dévisse L2 et mesure-le à nouveau."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 6,
+            "label": "E = 6 V"
+          },
+          {
+            "id": "L1",
+            "type": "bulb",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "L1"
+          },
+          {
+            "id": "L2",
+            "type": "bulb",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "L2"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "L1",
+              "from": [
+                200,
+                90
+              ],
+              "to": [
+                200,
+                170
+              ]
+            },
+            {
+              "ref": "L2",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              200,
+              50,
+              200,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              200,
+              170,
+              200,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              200,
+              50
+            ],
+            [
+              200,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "i2",
+          "prompt": "Courant total, deux ampoules vissées",
+          "quantity": {
+            "kind": "current-through",
+            "component": "E"
+          },
+          "unit": "A",
+          "requires": {
+            "component": "L2",
+            "state": "screwed"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "i1",
+          "prompt": "Courant total, L2 dévissée",
+          "quantity": {
+            "kind": "current-through",
+            "component": "E"
+          },
+          "unit": "A",
+          "requires": {
+            "component": "L2",
+            "state": "unscrewed"
+          }
+        },
+        {
+          "type": "numeric",
+          "id": "rapport",
+          "prompt": "Rapport I(2 ampoules) / I(1 ampoule)",
+          "unit": "",
+          "expected": {
+            "kind": "quotient",
+            "numerator": "i2",
+            "denominator": "i1"
+          },
+          "tolerance": 0.03
+        },
+        {
+          "type": "qcm",
+          "id": "lum",
+          "prompt": "Quand on dévisse L2, L1…",
+          "choices": [
+            "brille plus fort",
+            "s'éteint",
+            "continue de briller de la même façon"
+          ],
+          "answer": 2,
+          "explanation": "L1 reste sous la même tension ; seul le courant total change."
+        }
+      ]
+    }
+  ]
+}

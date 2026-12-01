@@ -1,0 +1,767 @@
+{
+  "id": "labo-02",
+  "number": 2,
+  "title": "Prise de mesures",
+  "status": "playable",
+  "summary": "Connaître ses appareils, lire un code couleur, mesurer U, I et R et estimer la précision.",
+  "objectives": [
+    "Consulter la carte d'identité des appareils.",
+    "Lire le code couleur d'une résistance et la mesurer à l'ohmmètre.",
+    "Comparer une lecture analogique et une lecture digitale.",
+    "Écrire un résultat sous la forme X = (X̄ ± ΔX) unité et calculer ΔX/X̄."
+  ],
+  "equipment": [
+    "fluke",
+    "wavetek",
+    "avometer",
+    "analog-voltmeter",
+    "resistor",
+    "battery",
+    "pot55",
+    "topward",
+    "bulb"
+  ],
+  "manipulations": [
+    {
+      "id": "2a",
+      "title": "Cartes d'identité des appareils",
+      "instructions": [
+        "Ouvre la carte d'identité de chaque appareil de mesure (bouton ⓘ dans l'armoire).",
+        "Réponds aux questions à partir de ces cartes."
+      ],
+      "schema": {
+        "components": []
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "fluke_rv",
+          "prompt": "Quelle est la résistance interne du Fluke utilisé en voltmètre ?",
+          "choices": [
+            "20 kΩ/V",
+            "1 kΩ/V",
+            "0,01 Ω",
+            "10 MΩ"
+          ],
+          "answer": 3,
+          "explanation": "Un bon voltmètre a une très grande résistance interne : il ne dévie presque pas de courant."
+        },
+        {
+          "type": "qcm",
+          "id": "cutout",
+          "prompt": "Quel appareil possède un disjoncteur (cut-out) qu'il faut réarmer ?",
+          "choices": [
+            "L'Avometer",
+            "Le voltmètre analogique",
+            "Le Fluke",
+            "Le Wavetek"
+          ],
+          "answer": 0,
+          "explanation": "Les multimètres digitaux sont protégés par un fusible, l'Avometer par un disjoncteur."
+        },
+        {
+          "type": "qcm",
+          "id": "wavetek",
+          "prompt": "Sur le Wavetek, le calibre est…",
+          "choices": [
+            "fixe",
+            "automatique",
+            "à choisir manuellement"
+          ],
+          "answer": 2,
+          "explanation": "Le Fluke choisit son calibre tout seul ; avec le Wavetek, c'est toi qui le choisis."
+        },
+        {
+          "type": "qcm",
+          "id": "digit",
+          "prompt": "Le Fluke affiche « 14.420 » en mA. Que vaut ΔX ?",
+          "choices": [
+            "0,005 mA",
+            "1 % de la mesure",
+            "0,01 mA",
+            "0,001 mA"
+          ],
+          "answer": 3,
+          "explanation": "Pour un appareil digital, ΔX vaut 1 unité du dernier digit affiché."
+        },
+        {
+          "type": "qcm",
+          "id": "aiguille",
+          "prompt": "L'aiguille d'un voltmètre est entre les graduations 7,2 V et 7,4 V. On écrit :",
+          "choices": [
+            "U = (7,3 ± 0,1) V",
+            "U = (7,2 ± 0,2) V",
+            "U = (7,4 ± 0,1) V",
+            "U = (7,3 ± 0,2) V"
+          ],
+          "answer": 0,
+          "explanation": "X̄ = (Xmax + Xmin)/2 = 7,3 V et ΔX = (Xmax − Xmin)/2 = 0,1 V."
+        },
+        {
+          "type": "qcm",
+          "id": "vm_calibre",
+          "prompt": "Comment choisit-on le calibre du voltmètre analogique ?",
+          "choices": [
+            "Avec un bouton rotatif",
+            "En branchant le câble rouge sur la borne du calibre voulu (3, 15 ou 30 V)",
+            "Il est automatique"
+          ],
+          "answer": 1,
+          "explanation": "Chaque borne rouge correspond à un calibre ; la borne − (COM) est commune."
+        }
+      ]
+    },
+    {
+      "id": "2b",
+      "title": "Code couleur et ohmmètre",
+      "instructions": [
+        "Prends trois résistances : 100 Ω, 1 kΩ et 1 MΩ (repère-les à leur code couleur !).",
+        "Mesure chacune à l'ohmmètre (bornes VΩ et COM d'un multimètre digital en mode Ω). Aucune source ne doit être branchée.",
+        "Note chaque mesure avec son incertitude."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "C",
+              "D"
+            ],
+            "value": 1000,
+            "label": "R2 = 1 kΩ"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "E",
+              "F"
+            ],
+            "value": 1000000,
+            "label": "R3 = 1 MΩ"
+          }
+        ],
+        "drawing": {
+          "width": 360,
+          "height": 220,
+          "symbols": [
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                45
+              ],
+              "to": [
+                260,
+                45
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                100,
+                115
+              ],
+              "to": [
+                260,
+                115
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                100,
+                185
+              ],
+              "to": [
+                260,
+                185
+              ]
+            }
+          ],
+          "wires": []
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "couleurs1k",
+          "prompt": "Quelles sont les couleurs d'une résistance de 1 kΩ ?",
+          "choices": [
+            "marron – noir – marron – or",
+            "rouge – rouge – marron – or",
+            "marron – noir – orange – or",
+            "marron – noir – rouge – or"
+          ],
+          "answer": 3,
+          "explanation": "1 (marron), 0 (noir), ×100 (rouge) = 1000 Ω ; or = ±5 %."
+        },
+        {
+          "type": "qcm",
+          "id": "couleurs1M",
+          "prompt": "Et celles d'une résistance de 1 MΩ ?",
+          "choices": [
+            "marron – noir – jaune – or",
+            "vert – noir – marron – or",
+            "marron – noir – vert – or",
+            "marron – noir – bleu – or"
+          ],
+          "answer": 2,
+          "explanation": "1 (marron), 0 (noir), ×100 000 (vert) = 1 000 000 Ω."
+        },
+        {
+          "type": "measure",
+          "id": "r100",
+          "prompt": "Mesure R1 (100 Ω)",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "R1"
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "measure",
+          "id": "r1k",
+          "prompt": "Mesure R2 (1 kΩ)",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "R2"
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "measure",
+          "id": "r1M",
+          "prompt": "Mesure R3 (1 MΩ)",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "R3"
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "qcm",
+          "id": "tol",
+          "prompt": "Pourquoi la valeur mesurée diffère-t-elle un peu de la valeur nominale ?",
+          "choices": [
+            "Parce que la résistance chauffe",
+            "Parce que l'ohmmètre est défectueux",
+            "À cause de la tolérance de fabrication (anneau or : ±5 %)"
+          ],
+          "answer": 2,
+          "explanation": "Une résistance « 1 kΩ ±5 % » peut valoir entre 950 et 1050 Ω."
+        }
+      ]
+    },
+    {
+      "id": "2c",
+      "title": "Tension d'une pile : analogique vs digital",
+      "instructions": [
+        "Prends un bornier à pile LR20.",
+        "Mesure sa tension avec un appareil analogique (Avometer ou voltmètre analogique), puis avec un multimètre digital.",
+        "Choisis le calibre le plus adapté à chaque fois. Utilise le zoom du cadran pour lire l'aiguille."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "P",
+            "type": "battery",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1.5,
+            "label": "pile 1,5 V"
+          },
+          {
+            "id": "V",
+            "type": "voltmeter",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "V"
+          }
+        ],
+        "drawing": {
+          "width": 300,
+          "height": 240,
+          "symbols": [
+            {
+              "ref": "P",
+              "from": [
+                60,
+                80
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "V",
+              "from": [
+                220,
+                80
+              ],
+              "to": [
+                220,
+                160
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              80,
+              60,
+              40,
+              220,
+              40,
+              220,
+              80
+            ],
+            [
+              60,
+              160,
+              60,
+              200,
+              220,
+              200,
+              220,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                36
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                44,
+                214
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "u_ana",
+          "prompt": "Tension de la pile, appareil analogique",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "P"
+          },
+          "unit": "V",
+          "genre": "analog",
+          "hint": "Repère les deux graduations qui encadrent l'aiguille : X̄ = (Xmax + Xmin)/2, ΔX = (Xmax − Xmin)/2."
+        },
+        {
+          "type": "measure",
+          "id": "u_dig",
+          "prompt": "Tension de la pile, appareil digital",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "P"
+          },
+          "unit": "V",
+          "genre": "digital"
+        },
+        {
+          "type": "numeric",
+          "id": "prec_ana",
+          "prompt": "Précision relative de la mesure analogique ΔX/X̄",
+          "unit": "%",
+          "expected": {
+            "kind": "relative-precision",
+            "of": "u_ana"
+          },
+          "tolerance": 0.05,
+          "hint": "ΔX/X̄ × 100, avec tes valeurs."
+        },
+        {
+          "type": "numeric",
+          "id": "prec_dig",
+          "prompt": "Précision relative de la mesure digitale ΔX/X̄",
+          "unit": "%",
+          "expected": {
+            "kind": "relative-precision",
+            "of": "u_dig"
+          },
+          "tolerance": 0.05
+        },
+        {
+          "type": "qcm",
+          "id": "best",
+          "prompt": "Quel appareil donne ici la mesure la plus précise ?",
+          "choices": [
+            "Le multimètre digital",
+            "Ils sont équivalents",
+            "L'appareil analogique"
+          ],
+          "answer": 0,
+          "explanation": "La précision relative ΔX/X̄ est bien plus petite avec le digital."
+        }
+      ]
+    },
+    {
+      "id": "2d",
+      "title": "Régler le potentiomètre à 30 Ω",
+      "instructions": [
+        "Prends le potentiomètre 55 Ω, sans aucune source.",
+        "Branche un ohmmètre entre une extrémité et le curseur.",
+        "Règle le curseur pour lire 30 Ω (à ±1 Ω près) et note la mesure."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 55,
+            "label": "P 55 Ω"
+          }
+        ],
+        "drawing": {
+          "width": 320,
+          "height": 200,
+          "symbols": [
+            {
+              "ref": "P",
+              "from": [
+                80,
+                120
+              ],
+              "to": [
+                240,
+                120
+              ],
+              "wiper": [
+                160,
+                70
+              ]
+            }
+          ],
+          "wires": [
+            [
+              160,
+              70,
+              160,
+              40
+            ]
+          ],
+          "labels": [
+            {
+              "text": "a",
+              "at": [
+                66,
+                112
+              ]
+            },
+            {
+              "text": "c",
+              "at": [
+                168,
+                40
+              ]
+            },
+            {
+              "text": "b",
+              "at": [
+                246,
+                112
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "r30",
+          "prompt": "Résistance entre l'extrémité et le curseur, réglée à 30 Ω",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "P"
+          },
+          "unit": "Ω",
+          "target": {
+            "value": 30,
+            "tolerance": 1
+          }
+        },
+        {
+          "type": "qcm",
+          "id": "ab",
+          "prompt": "Que vaut la résistance entre les deux extrémités a et b ?",
+          "choices": [
+            "25 Ω",
+            "30 Ω",
+            "55 Ω, quelle que soit la position du curseur",
+            "0 Ω"
+          ],
+          "answer": 2,
+          "explanation": "Le curseur glisse sur la piste ; entre les extrémités on mesure toujours la piste entière."
+        }
+      ]
+    },
+    {
+      "id": "2e",
+      "title": "Courant et tension de l'ampoule",
+      "instructions": [
+        "Monte l'ampoule avec un ampèremètre en série et un voltmètre en parallèle.",
+        "Fais vérifier le montage, allume et règle la source sur 6 V.",
+        "Mesure I et U, puis calcule la précision de chaque mesure et la résistance de l'ampoule allumée."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 6,
+            "label": "E = 6 V"
+          },
+          {
+            "id": "A1",
+            "type": "ammeter",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "A"
+          },
+          {
+            "id": "L",
+            "type": "bulb",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "L"
+          },
+          {
+            "id": "V1",
+            "type": "voltmeter",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "V"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "A1",
+              "from": [
+                130,
+                50
+              ],
+              "to": [
+                230,
+                50
+              ]
+            },
+            {
+              "ref": "L",
+              "from": [
+                300,
+                90
+              ],
+              "to": [
+                300,
+                170
+              ]
+            },
+            {
+              "ref": "V1",
+              "from": [
+                390,
+                90
+              ],
+              "to": [
+                390,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              130,
+              50
+            ],
+            [
+              230,
+              50,
+              390,
+              50,
+              390,
+              90
+            ],
+            [
+              300,
+              50,
+              300,
+              90
+            ],
+            [
+              300,
+              170,
+              300,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              390,
+              170,
+              390,
+              210,
+              300,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                300,
+                38
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              50
+            ],
+            [
+              300,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "i",
+          "prompt": "Courant I dans l'ampoule",
+          "quantity": {
+            "kind": "current-through",
+            "component": "L"
+          },
+          "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "u",
+          "prompt": "Tension U aux bornes de l'ampoule",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "L"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "numeric",
+          "id": "prec_i",
+          "prompt": "Précision relative ΔI/I",
+          "unit": "%",
+          "expected": {
+            "kind": "relative-precision",
+            "of": "i"
+          },
+          "tolerance": 0.05
+        },
+        {
+          "type": "numeric",
+          "id": "prec_u",
+          "prompt": "Précision relative ΔU/U",
+          "unit": "%",
+          "expected": {
+            "kind": "relative-precision",
+            "of": "u"
+          },
+          "tolerance": 0.05
+        },
+        {
+          "type": "numeric",
+          "id": "r",
+          "prompt": "Résistance de l'ampoule allumée R = U/I",
+          "unit": "Ω",
+          "expected": {
+            "kind": "quotient",
+            "numerator": "u",
+            "denominator": "i"
+          },
+          "tolerance": 0.03
+        }
+      ]
+    }
+  ]
+}

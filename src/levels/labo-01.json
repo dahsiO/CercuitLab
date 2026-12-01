@@ -1,0 +1,929 @@
+{
+  "id": "labo-01",
+  "number": 1,
+  "title": "Premier circuit",
+  "status": "playable",
+  "summary": "Allumer une ampoule, régler sa luminosité, comparer séries et parallèles.",
+  "objectives": [
+    "Câbler un circuit simple à partir d'un schéma normalisé.",
+    "Utiliser un potentiomètre en rhéostat pour régler un courant.",
+    "Observer la différence entre un montage série et un montage parallèle.",
+    "Reconnaître les symboles normalisés."
+  ],
+  "equipment": [
+    "topward",
+    "pot55",
+    "bulb",
+    "bornier"
+  ],
+  "manipulations": [
+    {
+      "id": "1a",
+      "title": "Allumer une ampoule",
+      "instructions": [
+        "Prends l'alimentation Topward, le potentiomètre 55 Ω et une ampoule dans l'armoire.",
+        "Câble le circuit du schéma. Le potentiomètre est utilisé en rhéostat : une extrémité (a ou b) et le curseur c.",
+        "Fais vérifier le montage, puis allume la sortie et règle la source sur 6 V (jamais plus : c'est la tension max de l'ampoule).",
+        "Déplace le curseur du potentiomètre et observe l'ampoule."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 6,
+            "label": "E = 6 V"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 55,
+            "label": "P 55 Ω"
+          },
+          {
+            "id": "L",
+            "type": "bulb",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "L"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "P",
+              "from": [
+                120,
+                60
+              ],
+              "to": [
+                240,
+                60
+              ],
+              "wiper": [
+                180,
+                25
+              ]
+            },
+            {
+              "ref": "L",
+              "from": [
+                340,
+                100
+              ],
+              "to": [
+                340,
+                180
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              60,
+              120,
+              60
+            ],
+            [
+              180,
+              25,
+              340,
+              25,
+              340,
+              100
+            ],
+            [
+              340,
+              180,
+              340,
+              215,
+              60,
+              215,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                54
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                20
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                230
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "obs1",
+          "prompt": "Que se passe-t-il quand tu déplaces le curseur du potentiomètre ?",
+          "choices": [
+            "L'ampoule grille immédiatement",
+            "Rien ne change",
+            "La tension de la source change",
+            "La luminosité de l'ampoule varie"
+          ],
+          "answer": 3,
+          "explanation": "Le rhéostat modifie la résistance totale du circuit, donc le courant, donc la luminosité."
+        },
+        {
+          "type": "qcm",
+          "id": "obs2",
+          "prompt": "Pour quelle position du curseur l'ampoule brille-t-elle le plus ?",
+          "choices": [
+            "Quand cette résistance est maximale",
+            "La position n'a aucune influence",
+            "Quand la résistance entre l'extrémité utilisée et le curseur est minimale"
+          ],
+          "answer": 2,
+          "explanation": "Moins de résistance en série → plus de courant → filament plus chaud → plus de lumière."
+        }
+      ]
+    },
+    {
+      "id": "1b",
+      "title": "Inverser lampe et potentiomètre",
+      "instructions": [
+        "Permute l'ampoule et le potentiomètre : l'ampoule est maintenant directement reliée au + de la source.",
+        "Fais vérifier le montage puis rallume la source (6 V).",
+        "Compare la luminosité avec le montage précédent pour un même réglage du curseur."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 6,
+            "label": "E = 6 V"
+          },
+          {
+            "id": "L",
+            "type": "bulb",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "L"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "B",
+              "C",
+              null
+            ],
+            "value": 55,
+            "label": "P 55 Ω"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "L",
+              "from": [
+                150,
+                50
+              ],
+              "to": [
+                270,
+                50
+              ]
+            },
+            {
+              "ref": "P",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ],
+              "wiper": [
+                400,
+                130
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              150,
+              50
+            ],
+            [
+              270,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              400,
+              130,
+              420,
+              130,
+              420,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                44
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "perm",
+          "prompt": "En permutant la lampe et le potentiomètre (même réglage), la luminosité…",
+          "choices": [
+            "augmente",
+            "diminue",
+            "est identique"
+          ],
+          "answer": 2,
+          "explanation": "Dans un circuit série, le même courant traverse tous les dipôles : leur ordre n'a pas d'importance."
+        }
+      ]
+    },
+    {
+      "id": "1c",
+      "title": "Deux ampoules en série",
+      "instructions": [
+        "Monte deux ampoules en série avec la source (sans potentiomètre).",
+        "Fais vérifier, allume et règle la source sur 6 V.",
+        "Compare la luminosité à celle d'une ampoule seule sous 6 V, puis dévisse une ampoule."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 6,
+            "label": "E = 6 V"
+          },
+          {
+            "id": "L1",
+            "type": "bulb",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "L1"
+          },
+          {
+            "id": "L2",
+            "type": "bulb",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "label": "L2"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "L1",
+              "from": [
+                140,
+                50
+              ],
+              "to": [
+                260,
+                50
+              ]
+            },
+            {
+              "ref": "L2",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              140,
+              50
+            ],
+            [
+              260,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                44
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "lum",
+          "prompt": "Par rapport à une ampoule seule sous 6 V, chaque ampoule brille…",
+          "choices": [
+            "autant",
+            "moins fort",
+            "plus fort"
+          ],
+          "answer": 1,
+          "explanation": "La tension de la source se partage : chaque ampoule ne reçoit qu'environ 3 V."
+        },
+        {
+          "type": "qcm",
+          "id": "devis",
+          "prompt": "Si tu dévisses L1, que devient L2 ?",
+          "choices": [
+            "Elle s'éteint aussi",
+            "Elle brille plus fort",
+            "Elle ne change pas"
+          ],
+          "answer": 0,
+          "explanation": "Dévisser L1 ouvre le circuit série : plus aucun courant ne circule."
+        }
+      ]
+    },
+    {
+      "id": "1d",
+      "title": "Deux ampoules en parallèle",
+      "instructions": [
+        "Monte maintenant les deux ampoules en parallèle sur la source (utilise un bornier pour faire les nœuds si tu veux).",
+        "Fais vérifier, allume et règle la source sur 6 V.",
+        "Compare la luminosité, puis dévisse une des ampoules."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 6,
+            "label": "E = 6 V"
+          },
+          {
+            "id": "L1",
+            "type": "bulb",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "L1"
+          },
+          {
+            "id": "L2",
+            "type": "bulb",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "L2"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "L1",
+              "from": [
+                200,
+                90
+              ],
+              "to": [
+                200,
+                170
+              ]
+            },
+            {
+              "ref": "L2",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              200,
+              50,
+              200,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              200,
+              170,
+              200,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              200,
+              50
+            ],
+            [
+              200,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "lum",
+          "prompt": "Chaque ampoule brille…",
+          "choices": [
+            "moins fort",
+            "plus fort",
+            "autant qu'une ampoule seule sous 6 V"
+          ],
+          "answer": 2,
+          "explanation": "En parallèle, chaque ampoule est soumise à la tension complète de la source."
+        },
+        {
+          "type": "qcm",
+          "id": "devis",
+          "prompt": "Si tu dévisses L1, L2…",
+          "choices": [
+            "s'éteint",
+            "brille plus fort",
+            "reste allumée avec la même luminosité"
+          ],
+          "answer": 2,
+          "explanation": "Les branches parallèles sont indépendantes : L2 reste sous 6 V."
+        },
+        {
+          "type": "qcm",
+          "id": "courant",
+          "prompt": "Avec deux ampoules en parallèle, le courant débité par la source est, par rapport à une seule ampoule…",
+          "choices": [
+            "le même",
+            "deux fois plus petit",
+            "environ deux fois plus grand"
+          ],
+          "answer": 2,
+          "explanation": "Loi des nœuds : le courant de la source est la somme des courants des branches."
+        }
+      ]
+    },
+    {
+      "id": "1e",
+      "title": "Quiz : symboles normalisés",
+      "instructions": [
+        "Observe les symboles numérotés du schéma et identifie-les."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "S1",
+            "type": "ammeter",
+            "nodes": [
+              "n1",
+              "n2"
+            ],
+            "label": "1"
+          },
+          {
+            "id": "S2",
+            "type": "voltmeter",
+            "nodes": [
+              "n3",
+              "n4"
+            ],
+            "label": "2"
+          },
+          {
+            "id": "S3",
+            "type": "resistor",
+            "nodes": [
+              "n5",
+              "n6"
+            ],
+            "label": "3"
+          },
+          {
+            "id": "S4",
+            "type": "battery",
+            "nodes": [
+              "n7",
+              "n8"
+            ],
+            "label": "4"
+          },
+          {
+            "id": "S5",
+            "type": "bulb",
+            "nodes": [
+              "n9",
+              "n10"
+            ],
+            "label": "5"
+          },
+          {
+            "id": "S6",
+            "type": "switch",
+            "nodes": [
+              "n11",
+              "n12"
+            ],
+            "label": "6"
+          },
+          {
+            "id": "S7",
+            "type": "potentiometer",
+            "nodes": [
+              "n13",
+              "n14",
+              "n15"
+            ],
+            "label": "7"
+          },
+          {
+            "id": "S8",
+            "type": "dc-source",
+            "nodes": [
+              "n16",
+              "n17"
+            ],
+            "label": "8"
+          }
+        ],
+        "drawing": {
+          "width": 420,
+          "height": 230,
+          "symbols": [
+            {
+              "ref": "S1",
+              "from": [
+                35,
+                70
+              ],
+              "to": [
+                105,
+                70
+              ]
+            },
+            {
+              "ref": "S2",
+              "from": [
+                135,
+                70
+              ],
+              "to": [
+                205,
+                70
+              ]
+            },
+            {
+              "ref": "S3",
+              "from": [
+                235,
+                70
+              ],
+              "to": [
+                305,
+                70
+              ]
+            },
+            {
+              "ref": "S4",
+              "from": [
+                335,
+                70
+              ],
+              "to": [
+                405,
+                70
+              ]
+            },
+            {
+              "ref": "S5",
+              "from": [
+                35,
+                170
+              ],
+              "to": [
+                105,
+                170
+              ]
+            },
+            {
+              "ref": "S6",
+              "from": [
+                135,
+                170
+              ],
+              "to": [
+                205,
+                170
+              ]
+            },
+            {
+              "ref": "S7",
+              "from": [
+                235,
+                170
+              ],
+              "to": [
+                305,
+                170
+              ],
+              "wiper": [
+                270,
+                135
+              ]
+            },
+            {
+              "ref": "S8",
+              "from": [
+                335,
+                170
+              ],
+              "to": [
+                405,
+                170
+              ]
+            }
+          ],
+          "wires": []
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "s1",
+          "prompt": "Que représente le symbole 1 ?",
+          "choices": [
+            "Un ampèremètre",
+            "Une source",
+            "Une ampoule",
+            "Un voltmètre"
+          ],
+          "answer": 0,
+          "explanation": "Un cercle contenant la lettre A : l'ampèremètre, toujours en série."
+        },
+        {
+          "type": "qcm",
+          "id": "s2",
+          "prompt": "Que représente le symbole 2 ?",
+          "choices": [
+            "Un voltmètre",
+            "Une résistance",
+            "Un interrupteur",
+            "Un ampèremètre"
+          ],
+          "answer": 0,
+          "explanation": "Un cercle contenant la lettre V : le voltmètre, toujours en parallèle."
+        },
+        {
+          "type": "qcm",
+          "id": "s4",
+          "prompt": "Que représente le symbole 4 ?",
+          "choices": [
+            "Une résistance",
+            "Un condensateur",
+            "Une ampoule",
+            "Une pile"
+          ],
+          "answer": 3,
+          "explanation": "Le grand trait est la borne +, le petit trait épais la borne −."
+        },
+        {
+          "type": "qcm",
+          "id": "s5",
+          "prompt": "Que représente le symbole 5 ?",
+          "choices": [
+            "Un voltmètre",
+            "Une lampe (ampoule)",
+            "Un ampèremètre",
+            "Un moteur"
+          ],
+          "answer": 1,
+          "explanation": "Un cercle barré d'une croix : la lampe."
+        },
+        {
+          "type": "qcm",
+          "id": "s7",
+          "prompt": "Que représente le symbole 7 ?",
+          "choices": [
+            "Un interrupteur",
+            "Un potentiomètre",
+            "Un rhéostat de puissance ouvert",
+            "Une résistance simple"
+          ],
+          "answer": 1,
+          "explanation": "Une résistance avec une flèche (le curseur) : le potentiomètre."
+        }
+      ]
+    }
+  ]
+}

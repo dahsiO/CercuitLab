@@ -1,0 +1,243 @@
+{
+  "id": "labo-10",
+  "number": 10,
+  "title": "Théorème de Thévenin",
+  "status": "coming-soon",
+  "summary": "Trouver ETH et RTH d'un circuit, câbler l'équivalent et comparer.",
+  "objectives": [
+    "Mesurer la tension à vide ETH.",
+    "Déterminer RTH.",
+    "Vérifier l'équivalence avec une charge."
+  ],
+  "equipment": [
+    "topward",
+    "grey-supply",
+    "resistor",
+    "fluke"
+  ],
+  "manipulations": [
+    {
+      "id": "10a",
+      "title": "Générateur de Thévenin",
+      "instructions": [
+        "E1 = 9 V, E2 = 5 V, R1 = 1 kΩ, R2 = 390 Ω, R3 = 2,2 kΩ.",
+        "Mesure la tension à vide entre N et G (ETH)."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E1",
+            "type": "dc-source",
+            "nodes": [
+              "P1",
+              "G"
+            ],
+            "value": 9,
+            "label": "E1 = 9 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "P1",
+              "N"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 2200,
+            "label": "R3 = 2,2 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "P2"
+            ],
+            "value": 390,
+            "label": "R2 = 390 Ω"
+          },
+          {
+            "id": "E2",
+            "type": "dc-source",
+            "nodes": [
+              "P2",
+              "G"
+            ],
+            "value": 5,
+            "label": "E2 = 5 V"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                50
+              ],
+              "to": [
+                190,
+                50
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                220,
+                90
+              ],
+              "to": [
+                220,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                250,
+                50
+              ],
+              "to": [
+                340,
+                50
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
+                380,
+                100
+              ],
+              "to": [
+                380,
+                160
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              100,
+              50
+            ],
+            [
+              190,
+              50,
+              250,
+              50
+            ],
+            [
+              220,
+              50,
+              220,
+              90
+            ],
+            [
+              340,
+              50,
+              380,
+              50,
+              380,
+              100
+            ],
+            [
+              380,
+              160,
+              380,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              220,
+              170,
+              220,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "N",
+              "at": [
+                226,
+                40
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                226,
+                230
+              ]
+            }
+          ],
+          "dots": [
+            [
+              220,
+              50
+            ],
+            [
+              220,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "eth",
+          "prompt": "Tension à vide ETH entre N et G",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "N",
+              "G"
+            ]
+          },
+          "unit": "V"
+        },
+        {
+          "type": "qcm",
+          "id": "rth",
+          "prompt": "Pour trouver RTH, on…",
+          "choices": [
+            "éteint les sources (court-circuit) et mesure la résistance vue entre N et G",
+            "additionne toutes les résistances",
+            "mesure le courant de court-circuit seul"
+          ],
+          "answer": 0,
+          "explanation": "RTH est la résistance vue des bornes, sources éteintes."
+        }
+      ]
+    }
+  ]
+}

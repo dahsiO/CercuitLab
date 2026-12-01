@@ -1,0 +1,379 @@
+/**
+ * Expérience en cours : labo, manipulation, vérification du montage, incidents
+ * et correction des réponses du carnet.
+ */
+
+import { create } from 'zustand';
+import { computeExpectation, evaluateMeasure, type RecordedMeasure } from '../engine/evaluation';
+import type {
+  CompetenceId,
+  Lab,
+  Manipulation,
+  MeasureQuestion,
+  NumericQuestion,
+  QcmQuestion,
+  Quantity,
+  SeriesQuestion,
+} from '../engine/experiment';
+import { linearRegression } from '../engine/linalg';
+import { formatSI, parseNumber } from '../engine/notation';
+import { compareTopology } from '../engine/topology';
+import { LABS } from '../levels';
+import { useBenchStore } from './benchStore';
+import { useCompetenceStore } from './competenceStore';
+import { answerKey, useNotebookStore, type AnswerState } from './notebookStore';
+import { toast } from './toastStore';
+
+export type IncidentKind = 'fuse' | 'cutout' | 'bulb';
+export type Incidents = Record<IncidentKind, number>;
+
+interface ExperimentState {
+  view: 'menu' | 'lab';
+  labId: string | null;
+  manipIndex: number;
+  lastVerification: { ok: boolean; messages: string[] } | null;
+  verifiedSignature: string | null;
+  verifyAttempts: Record<string, number>;
+  incidents: Record<string, Incidents>;
+
+  openLab: (id: string) => void;
+  backToMenu: () => void;
+  setManip: (index: number) => void;
+  verify: () => void;
+  invalidateVerification: () => void;
+  recordIncident: (kind: IncidentKind) => void;
+
+  submitMeasure: (q: MeasureQuestion, input: string) => void;
+  submitQcm: (q: QcmQuestion, choice: number) => void;
+  submitNumeric: (q: NumericQuestion, input: string) => void;
+  addSeriesPoint: (q: SeriesQuestion, xText: string, yText: string) => void;
+  submitSlope: (q: SeriesQuestion, input: string) => void;
+}
+
+export function currentLab(): Lab | undefined {
+  const id = useExperimentStore.getState().labId;
+  return LABS.find((l) => l.id === id);
+}
+
+export function currentManip(): Manipulation | undefined {
+  const lab = currentLab();
+  return lab?.manipulations[useExperimentStore.getState().manipIndex];
+}
+
+const manipKey = (lab: Lab, manip: Manipulation) => `${lab.id}/${manip.id}`;
+const noIncidents = (): Incidents => ({ fuse: 0, cutout: 0, bulb: 0 });
+
+function competenceOf(q: Quantity): CompetenceId {
+  if (q.kind === 'current-through') return 'courant';
+  if (q.kind === 'resistance-of' || q.kind === 'resistance-between') return 'resistance';
+  return 'tension';
+}
+
+const COMPETENCE_LABEL: Record<CompetenceId, string> = {
+  courant: 'Mesurer un courant',
+  tension: 'Mesurer une tension',
+  resistance: 'Mesurer une résistance',
+  montage: 'Monter en autonomie',
+};
+
+/** Mesures validées de la manipulation (pour les calculs). */
+function recordedMeasures(lab: Lab, manip: Manipulation): Map<string, RecordedMeasure> {
+  const answers = useNotebookStore.getState().answers;
+  const out = new Map<string, RecordedMeasure>();
+  for (const q of manip.questions) {
+    const a = answers[answerKey(lab.id, manip.id, q.id)];
+    if (a?.status === 'correct' && a.recorded) out.set(q.id, a.recorded);
+  }
+  return out;
+}
+
+function seriesPoints(lab: Lab, manip: Manipulation): Map<string, { x: number; y: number }[]> {
+  const series = useNotebookStore.getState().series;
+  const out = new Map<string, { x: number; y: number }[]>();
+  for (const q of manip.questions) {
+    if (q.type !== 'series') continue;
+    const s = series[answerKey(lab.id, manip.id, q.id)];
+    out.set(q.id, (s?.points ?? []).map((p) => ({ x: p.x.value, y: p.y.value })));
+  }
+  return out;
+}
+
+/** Une question est-elle terminée ? */
+export function questionDone(lab: Lab, manip: Manipulation, qid: string): boolean {
+  const q = manip.questions.find((x) => x.id === qid);
+  if (!q) return false;
+  const key = answerKey(lab.id, manip.id, q.id);
+  const nb = useNotebookStore.getState();
+  if (q.type === 'series') {
+    const s = nb.series[key];
+    const enough = (s?.points.length ?? 0) >= q.minPoints;
+    return q.analysis === 'slope' ? enough && s?.slope?.status === 'correct' : enough;
+  }
+  return nb.answers[key]?.status === 'correct';
+}
+
+function checkCompletion(lab: Lab, manip: Manipulation): void {
+  if (manip.questions.length === 0) return;
+  if (manip.questions.every((q) => questionDone(lab, manip, q.id))) {
+    const already = useCompetenceStore.getState().labs[lab.id]?.completed.includes(manip.id);
+    useCompetenceStore.getState().markCompleted(lab.id, manip.id);
+    if (!already) toast('success', `Manipulation « ${manip.title} » terminée !`);
+  }
+}
+
+/** Vérifie la condition d'état imposée par une question (interrupteur ouvert…). */
+function requirementProblem(q: MeasureQuestion, manip: Manipulation): string | null {
+  if (!q.requires) return null;
+  const bench = useBenchStore.getState();
+  const topo = compareTopology(manip.schema, bench.graph);
+  const comp = manip.schema.components.find((c) => c.id === q.requires?.component);
+  const partId = topo.mapping?.components.get(q.requires.component);
+  const part =
+    bench.parts.find((p) => p.id === partId) ??
+    bench.parts.find((p) => (comp?.type === 'switch' && p.type === 'switch') || (comp?.type === 'bulb' && p.type === 'bulb'));
+  if (!part) return `Le composant ${q.requires.component} est introuvable sur la paillasse.`;
+  const label = comp?.label ?? q.requires.component;
+  switch (q.requires.state) {
+    case 'open':
+      return part.type === 'switch' && part.closed ? `Pour cette mesure, l’interrupteur ${label} doit être ouvert.` : null;
+    case 'closed':
+      return part.type === 'switch' && !part.closed ? `Pour cette mesure, l’interrupteur ${label} doit être fermé.` : null;
+    case 'unscrewed':
+      return part.type === 'bulb' && part.screwed ? `Pour cette mesure, l’ampoule ${label} doit être dévissée.` : null;
+    case 'screwed':
+      return part.type === 'bulb' && !part.screwed ? `Pour cette mesure, l’ampoule ${label} doit être vissée.` : null;
+  }
+}
+
+export const useExperimentStore = create<ExperimentState>()((set, get) => {
+  const context = () => {
+    const lab = currentLab();
+    const manip = currentManip();
+    return lab && manip ? { lab, manip } : null;
+  };
+
+  const runMeasure = (q: MeasureQuestion, input: string, manip: Manipulation) => {
+    const bench = useBenchStore.getState();
+    const topo = compareTopology(manip.schema, bench.graph);
+    return evaluateMeasure(q, input, manip.schema, topo.mapping ?? null, bench.graph, bench.sim.readings, bench.parts);
+  };
+
+  return {
+    view: 'menu',
+    labId: null,
+    manipIndex: 0,
+    lastVerification: null,
+    verifiedSignature: null,
+    verifyAttempts: {},
+    incidents: {},
+
+    openLab: (id) => {
+      set({ view: 'lab', labId: id, manipIndex: 0, lastVerification: null, verifiedSignature: null });
+      useBenchStore.getState().recompute();
+    },
+    backToMenu: () => set({ view: 'menu' }),
+    setManip: (index) => {
+      set({ manipIndex: index, lastVerification: null, verifiedSignature: null });
+      // Nouvelle manipulation : on coupe les sources par sécurité.
+      const bench = useBenchStore.getState();
+      for (const p of bench.parts) if ((p.type === 'topward' || p.type === 'grey-supply') && p.outputOn) bench.setOutput(p.id, false);
+      bench.recompute();
+    },
+
+    verify: () => {
+      const ctx = context();
+      if (!ctx) return;
+      const { lab, manip } = ctx;
+      const key = manipKey(lab, manip);
+      const attempts = (get().verifyAttempts[key] ?? 0) + 1;
+      const bench = useBenchStore.getState();
+      const res = compareTopology(manip.schema, bench.graph);
+      set((s) => ({
+        verifyAttempts: { ...s.verifyAttempts, [key]: attempts },
+        lastVerification: { ok: res.ok, messages: res.messages },
+        verifiedSignature: res.ok ? bench.signature : null,
+      }));
+      if (!res.ok) return;
+      const firstTry = attempts === 1;
+      const comp = useCompetenceStore.getState();
+      comp.markVerified(lab.id, manip.id, firstTry);
+      toast('success', firstTry ? 'Montage validé du premier coup !' : 'Montage validé.');
+      // Compétence 4 : tous les montages de la séance validés du premier coup.
+      const needed = lab.manipulations.filter((m) => m.requiresVerification).map((m) => m.id);
+      const done = useCompetenceStore.getState().labs[lab.id]?.verifiedFirstTry ?? [];
+      if (needed.length > 0 && needed.every((id) => done.includes(id))) {
+        if (comp.award('montage', `Tous les montages du labo ${lab.number} validés du premier coup`)) {
+          toast('success', `Compétence obtenue : ${COMPETENCE_LABEL.montage} !`);
+        }
+      }
+    },
+
+    invalidateVerification: () => set({ verifiedSignature: null, lastVerification: null }),
+
+    recordIncident: (kind) => {
+      const ctx = context();
+      if (!ctx) return;
+      const key = manipKey(ctx.lab, ctx.manip);
+      set((s) => {
+        const cur = s.incidents[key] ?? noIncidents();
+        return { incidents: { ...s.incidents, [key]: { ...cur, [kind]: cur[kind] + 1 } } };
+      });
+    },
+
+    submitMeasure: (q, input) => {
+      const ctx = context();
+      if (!ctx) return;
+      const { lab, manip } = ctx;
+      const key = answerKey(lab.id, manip.id, q.id);
+      const nb = useNotebookStore.getState();
+      const prev = nb.answers[key];
+      if (prev?.status === 'correct') return;
+      const req = requirementProblem(q, manip);
+      if (req) {
+        nb.setAnswer(key, { status: prev?.status ?? 'pending', attempts: prev?.attempts ?? 0, input, feedback: [req] });
+        return;
+      }
+      const ev = runMeasure(q, input, manip);
+      const attempts = (prev?.attempts ?? 0) + 1;
+      const answer: AnswerState = {
+        status: ev.ok ? 'correct' : 'wrong',
+        attempts,
+        input,
+        feedback: ev.messages,
+        recorded: ev.ok && ev.parsed ? { value: ev.parsed.value, uncertainty: ev.parsed.uncertainty } : undefined,
+      };
+      nb.setAnswer(key, answer);
+      if (!ev.ok) return;
+      const incidents = get().incidents[manipKey(lab, manip)] ?? noIncidents();
+      const clean = incidents.fuse + incidents.cutout + incidents.bulb === 0;
+      if (attempts === 1 && ev.adequateRange && clean) {
+        const c = competenceOf(q.quantity);
+        if (useCompetenceStore.getState().award(c, `${lab.title} — ${q.prompt}`)) {
+          toast('success', `Compétence obtenue : ${COMPETENCE_LABEL[c]} !`);
+        }
+      }
+      checkCompletion(lab, manip);
+    },
+
+    submitQcm: (q, choice) => {
+      const ctx = context();
+      if (!ctx) return;
+      const { lab, manip } = ctx;
+      const key = answerKey(lab.id, manip.id, q.id);
+      const nb = useNotebookStore.getState();
+      const prev = nb.answers[key];
+      if (prev?.status === 'correct') return;
+      const ok = choice === q.answer;
+      nb.setAnswer(key, {
+        status: ok ? 'correct' : 'wrong',
+        attempts: (prev?.attempts ?? 0) + 1,
+        input: String(choice),
+        choice,
+        feedback: ok ? ['Bonne réponse.', q.explanation] : ['Ce n’est pas la bonne réponse. Réfléchis encore (ou fais l’expérience !).'],
+      });
+      if (ok) checkCompletion(lab, manip);
+    },
+
+    submitNumeric: (q, input) => {
+      const ctx = context();
+      if (!ctx) return;
+      const { lab, manip } = ctx;
+      const key = answerKey(lab.id, manip.id, q.id);
+      const nb = useNotebookStore.getState();
+      const prev = nb.answers[key];
+      if (prev?.status === 'correct') return;
+      const expected = computeExpectation(q.expected, recordedMeasures(lab, manip), seriesPoints(lab, manip));
+      const parsed = parseNumber(input);
+      let feedback: string[];
+      let ok = false;
+      if (expected === null) {
+        feedback = ['Il faut d’abord valider les mesures nécessaires à ce calcul.'];
+      } else if (!parsed) {
+        feedback = [`Écris un nombre suivi de l’unité (${q.unit}).`];
+      } else {
+        const err = expected === 0 ? Math.abs(parsed.value) : Math.abs(parsed.value - expected) / Math.abs(expected);
+        ok = err <= q.tolerance;
+        feedback = ok
+          ? ['Calcul correct.', ...(q.explanation ? [q.explanation] : [])]
+          : [`Valeur incorrecte (écart de ${(err * 100).toFixed(1)} %, tolérance ${(q.tolerance * 100).toFixed(0)} %). Vérifie ton calcul et tes unités.`];
+      }
+      nb.setAnswer(key, {
+        status: expected === null ? (prev?.status ?? 'pending') : ok ? 'correct' : 'wrong',
+        attempts: (prev?.attempts ?? 0) + (expected === null ? 0 : 1),
+        input,
+        feedback,
+        recorded: ok && parsed ? { value: parsed.value, uncertainty: 0 } : undefined,
+      });
+      if (ok) checkCompletion(lab, manip);
+    },
+
+    addSeriesPoint: (q, xText, yText) => {
+      const ctx = context();
+      if (!ctx) return;
+      const { lab, manip } = ctx;
+      const key = answerKey(lab.id, manip.id, q.id);
+      const nb = useNotebookStore.getState();
+      const asQuestion = (axis: SeriesQuestion['x']): MeasureQuestion => ({
+        type: 'measure',
+        id: `${q.id}:${axis.symbol}`,
+        prompt: axis.label,
+        quantity: axis.quantity,
+        unit: axis.unit,
+      });
+      const ex = runMeasure(asQuestion(q.x), xText, manip);
+      const ey = runMeasure(asQuestion(q.y), yText, manip);
+      if (!ex.ok || !ey.ok || !ex.parsed || !ey.parsed) {
+        nb.setSeriesFeedback(key, [
+          ...(ex.ok ? [] : ex.messages.map((m) => `${q.x.symbol} : ${m}`)),
+          ...(ey.ok ? [] : ey.messages.map((m) => `${q.y.symbol} : ${m}`)),
+        ]);
+        return;
+      }
+      const points = nb.series[key]?.points ?? [];
+      const x = ex.parsed;
+      if (points.some((p) => Math.abs(p.x.value - x.value) <= Math.max(p.x.uncertainty, x.uncertainty))) {
+        nb.setSeriesFeedback(key, ['Ce point est déjà dans le tableau : modifie le réglage (potentiomètre, tension…) avant de noter un nouveau point.']);
+        return;
+      }
+      nb.addPoint(key, {
+        x: { value: x.value, uncertainty: x.uncertainty },
+        y: { value: ey.parsed.value, uncertainty: ey.parsed.uncertainty },
+        xText,
+        yText,
+      });
+      nb.setSeriesFeedback(key, [`Point ajouté (${points.length + 1}/${q.minPoints}).`]);
+      checkCompletion(lab, manip);
+    },
+
+    submitSlope: (q, input) => {
+      const ctx = context();
+      if (!ctx) return;
+      const { lab, manip } = ctx;
+      const key = answerKey(lab.id, manip.id, q.id);
+      const nb = useNotebookStore.getState();
+      const pts = (nb.series[key]?.points ?? []).map((p) => ({ x: p.x.value, y: p.y.value }));
+      const prev = nb.series[key]?.slope;
+      if (pts.length < q.minPoints) {
+        nb.setSlope(key, { status: 'pending', attempts: prev?.attempts ?? 0, input, feedback: [`Il faut au moins ${q.minPoints} points.`] });
+        return;
+      }
+      const reg = linearRegression(pts);
+      const parsed = parseNumber(input);
+      if (!reg || !parsed) {
+        nb.setSlope(key, { status: 'wrong', attempts: (prev?.attempts ?? 0) + 1, input, feedback: [`Écris la pente avec son unité (${q.slopeUnit ?? ''}).`] });
+        return;
+      }
+      const err = Math.abs(parsed.value - reg.slope) / Math.abs(reg.slope);
+      const ok = err <= 0.03;
+      nb.setSlope(key, {
+        status: ok ? 'correct' : 'wrong',
+        attempts: (prev?.attempts ?? 0) + 1,
+        input,
+        feedback: ok
+          ? [`Pente correcte : la régression donne ${formatSI(reg.slope, q.slopeUnit ?? '')} (r² = ${reg.r2.toFixed(4)}).`]
+          : ['Ce n’est pas la pente de la droite de régression de tes points. Pente = ΔY/ΔX, attention aux unités (mA → A).'],
+      });
+      if (ok) checkCompletion(lab, manip);
+    },
+  };
+});

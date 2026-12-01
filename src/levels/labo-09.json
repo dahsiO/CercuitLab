@@ -1,0 +1,190 @@
+{
+  "id": "labo-09",
+  "number": 9,
+  "title": "Adaptation d'impédance",
+  "status": "coming-soon",
+  "summary": "Puissance transférée à une charge X : maximum pour X = r.",
+  "objectives": [
+    "Tracer P(X) en échelle logarithmique.",
+    "Calculer le rendement η.",
+    "Utiliser la méthode U = E/2."
+  ],
+  "equipment": [
+    "topward",
+    "resistor",
+    "pot2k2",
+    "fluke"
+  ],
+  "manipulations": [
+    {
+      "id": "9a",
+      "title": "Courbe P(X)",
+      "instructions": [
+        "E = 10 V avec r = 100 Ω en série (résistance interne simulée).",
+        "Charge X : potentiomètre 2,2 kΩ en rhéostat, de 0 à 1500 Ω."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "r",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 100,
+            "label": "r = 100 Ω"
+          },
+          {
+            "id": "X",
+            "type": "potentiometer",
+            "nodes": [
+              "B",
+              "C",
+              null
+            ],
+            "value": 2200,
+            "label": "X"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "r",
+              "from": [
+                140,
+                50
+              ],
+              "to": [
+                260,
+                50
+              ]
+            },
+            {
+              "ref": "X",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              140,
+              50
+            ],
+            [
+              260,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                352,
+                44
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "xmax",
+          "prompt": "Pour quelle valeur de X la puissance est-elle maximale ?",
+          "unit": "Ω",
+          "expected": {
+            "kind": "constant",
+            "value": 100
+          },
+          "tolerance": 0.05
+        },
+        {
+          "type": "numeric",
+          "id": "pmax",
+          "prompt": "Puissance maximale",
+          "unit": "W",
+          "expected": {
+            "kind": "constant",
+            "value": 0.25
+          },
+          "tolerance": 0.03
+        },
+        {
+          "type": "qcm",
+          "id": "rend",
+          "prompt": "Quel est le rendement η quand X = r ?",
+          "choices": [
+            "25 %",
+            "100 %",
+            "50 %"
+          ],
+          "answer": 2,
+          "explanation": "La moitié de la puissance est perdue dans r."
+        }
+      ]
+    }
+  ]
+}

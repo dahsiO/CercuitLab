@@ -1,0 +1,226 @@
+{
+  "id": "labo-08",
+  "number": 8,
+  "title": "Résistance interne d'une pile",
+  "status": "coming-soon",
+  "summary": "Pile LR20 à vide et en charge, piles en série, droite caractéristique U(I).",
+  "objectives": [
+    "Mesurer la f.é.m. d'une pile à vide.",
+    "Déterminer sa résistance interne à partir de la droite U(I)."
+  ],
+  "equipment": [
+    "battery",
+    "rheostat",
+    "resistor",
+    "fluke",
+    "wavetek"
+  ],
+  "manipulations": [
+    {
+      "id": "8a",
+      "title": "Caractéristique U(I) de la pile",
+      "instructions": [
+        "Branche la pile sur le rhéostat 10 Ω avec un ampèremètre en série.",
+        "Relève U et I pour plusieurs réglages du rhéostat."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "P",
+            "type": "battery",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 1.5,
+            "label": "pile"
+          },
+          {
+            "id": "A1",
+            "type": "ammeter",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "label": "A"
+          },
+          {
+            "id": "Rh",
+            "type": "potentiometer",
+            "nodes": [
+              "B",
+              "C",
+              null
+            ],
+            "value": 10,
+            "label": "Rh 10 Ω"
+          },
+          {
+            "id": "V1",
+            "type": "voltmeter",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "label": "V"
+          }
+        ],
+        "drawing": {
+          "width": 440,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "P",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "A1",
+              "from": [
+                130,
+                50
+              ],
+              "to": [
+                230,
+                50
+              ]
+            },
+            {
+              "ref": "Rh",
+              "from": [
+                300,
+                90
+              ],
+              "to": [
+                300,
+                170
+              ]
+            },
+            {
+              "ref": "V1",
+              "from": [
+                390,
+                90
+              ],
+              "to": [
+                390,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              130,
+              50
+            ],
+            [
+              230,
+              50,
+              390,
+              50,
+              390,
+              90
+            ],
+            [
+              300,
+              50,
+              300,
+              90
+            ],
+            [
+              300,
+              170,
+              300,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              390,
+              170,
+              390,
+              210,
+              300,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                300,
+                38
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              50
+            ],
+            [
+              300,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "series",
+          "id": "ui",
+          "prompt": "Caractéristique U(I) de la pile",
+          "x": {
+            "label": "Courant",
+            "symbol": "I",
+            "quantity": {
+              "kind": "current-through",
+              "component": "P"
+            },
+            "unit": "A"
+          },
+          "y": {
+            "label": "Tension",
+            "symbol": "U",
+            "quantity": {
+              "kind": "voltage-across",
+              "component": "P"
+            },
+            "unit": "V"
+          },
+          "minPoints": 5,
+          "analysis": "slope",
+          "slopeUnit": "Ω",
+          "slopePrompt": "Pente de la droite U(I) (elle vaut −r)"
+        }
+      ]
+    }
+  ]
+}
