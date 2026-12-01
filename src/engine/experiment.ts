@@ -44,6 +44,11 @@ export interface SchemaSymbol {
   to: Point;
   /** Point où arrive le curseur d'un potentiomètre. */
   wiper?: Point;
+  /** Position imposée de l'étiquette (sinon placement automatique). */
+  labelAt?: Point;
+  labelAnchor?: 'start' | 'middle' | 'end';
+  /** Rotation de l'étiquette en degrés (composant en diagonale). */
+  labelRotate?: number;
 }
 
 export interface SchemaDrawing {
@@ -55,9 +60,12 @@ export interface SchemaDrawing {
   /** Points de jonction (nœuds) dessinés en gros points. */
   dots?: Point[];
   labels?: { text: string; at: Point }[];
-  grounds?: Point[];
-  /** Flèches de courant (sens conventionnel choisi par l'énoncé). */
-  arrows?: { at: Point; dir: 'up' | 'down' | 'left' | 'right'; label: string }[];
+  /** Symboles de masse : [x, y] (vers le bas) ou [x, y, angle en degrés]. */
+  grounds?: (Point | [number, number, number])[];
+  /** Flèches de courant (sens conventionnel choisi par l'énoncé) ; `dir` peut être un angle en degrés (0 = vers la droite). */
+  arrows?: { at: Point; dir: 'up' | 'down' | 'left' | 'right' | number; label: string; labelAt?: Point }[];
+  /** 'cours' : dessin des figures du cours (étiquettes = valeurs seules). */
+  style?: 'cours';
 }
 
 export interface Schema {

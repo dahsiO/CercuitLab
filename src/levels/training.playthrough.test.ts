@@ -10,7 +10,12 @@ import type { MeasureQuestion } from '../engine/experiment';
 import { buildBenchGraph, compareTopology } from '../engine/topology';
 import { play, wire } from './playthroughKit';
 
-const circuits = [SYLLABUS[0].circuit, SYLLABUS[1].circuit, ...[11, 22, 33].map((s) => generateCircuit(s, 'difficile', { twoSourcesOnly: true }))];
+// Les 28 exercices de l'annexe (5 dispositions) et des circuits aléatoires, y compris à 3 sources.
+const circuits = [
+  ...SYLLABUS.map((x) => x.circuit),
+  ...[11, 22, 33, 44].map((s) => generateCircuit(s, 'difficile', { twoSourcesOnly: true })),
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((s) => generateCircuit(s, 'difficile')).filter((c) => c.common.e !== 0),
+];
 
 describe('Entraînement au labo', () => {
   for (const c of circuits) {

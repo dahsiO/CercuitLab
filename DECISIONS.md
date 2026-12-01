@@ -117,21 +117,27 @@ Journal des choix faits en autonomie, avec leur justification.
   traiter. J'ai corrigé les défauts trouvés par mes propres tests dans le navigateur (voir RAPPORT-iteration-2.md).
 
 ## Mode entraînement
-- **Topologie à deux nœuds** (N en haut, G en bas, trois branches) : source + résistance à gauche (i1),
-  source + résistance à droite (i2), branche commune (i3), avec une source facultative dans la branche commune
-  (3 sources). **Flèches fixes** : i1 entre dans N, i2 en sort vers la droite, i3 descend ; donc toujours
-  i1 = i2 + i3, et un courant négatif circule à contre-flèche, comme dans l'annexe.
-- **Exercices du syllabus** : A.1, A.5, A.12 et A.13 se reproduisent directement (E1 « + en haut », E2 « + en bas »).
-  Pour **A.18 et A.28**, l'énoncé résumé (« 390 Ω + 10 V (i2), 120 Ω + 6 V (i3) ») ne donne pas les réponses
-  officielles. Une recherche exhaustive (toutes les positions et polarités des deux sources, tous les sens de
-  flèches, sur un circuit à deux nœuds) montre qu'**une seule configuration** les reproduit : la grande source
-  (10 V, resp. 12 V) en série avec la résistance de i1 (470 Ω, resp. 5,6 kΩ), la petite (6 V, resp. 3 V) avec
-  celle de i2 (390 Ω, resp. 6,8 kΩ), la branche commune sans source (120 Ω, resp. 150 Ω). C'est cette topologie
-  qui est codée ; les six exercices donnent les réponses officielles à 1 µA près (tests).
-- **Difficultés** : *facile* = valeurs rondes (100, 220, 470 Ω, 1 ; 2,2 ; 3,3 ; 4,7 kΩ ; 2 à 12 V), sources qui
-  font tourner le courant dans le même sens dans la maille extérieure (comme A.1) ; *moyen* = toute la série E12
-  de 100 Ω à 8,2 kΩ, sources de 2 à 12 V entières ; *difficile* = sources opposées dans la maille extérieure ou
-  3 sources (une chance sur deux).
+- **Schémas fidèles au cours (révisé après retour, d'après `annex.pdf`)** : les 28 figures de l'annexe A
+  utilisent **cinq dispositions** : « échelle » (A.1, 5, 6, 8, 12, 13), « diagonale » (A.3, 7, 9, 18, 24, 26, 28),
+  « pont » (A.4, 10, 11, 16, 17, 19, 20, 21), « triangle » (A.2, 15, 23, 25, 27) et « trois sources » (A.14, A.22).
+  Chacune est redessinée d'après le PDF (`trainingLab.ts`), dans le style du cours : résistances en zigzag,
+  « + / − » dans le cercle des sources, symbole de masse, petites flèches pleines sur les fils, étiquettes
+  limitées aux valeurs. Les circuits aléatoires utilisent aussi ces dispositions.
+- **Modèle électrique commun** : toutes ces figures sont des circuits à **deux nœuds N et M** reliés par trois
+  branches (Rk + éventuellement une source). Chaque disposition fixe le sens des flèches (vers N ou depuis N), la
+  branche de chaque source et la polarité dessinée. Exemple : dans « triangle », la source de gauche est en série
+  avec la résistance de i2 (M est le coin haut-gauche, N le coin bas-droit). Les polarités ont été vérifiées par
+  calcul : pour chacun des 28 exercices, **une seule** combinaison reproduit les réponses officielles, et c'est
+  celle dessinée dans le PDF (tests : 28 exercices × solveur × 3 méthodes, et mesure au labo).
+- **Correction d'une erreur de l'itération 2** : j'avais conclu que A.18 et A.28 étaient « ambigus ». En réalité
+  la figure est claire (10 V, resp. 12 V, à gauche avec la résistance de i1) ; c'est l'ordre du texte extrait de
+  l'énoncé qui trompait.
+- **Difficultés** : *facile* = valeurs rondes (100, 220, 470 Ω, 1 ; 2,2 ; 3,3 ; 4,7 kΩ ; 2 à 12 V) et polarités
+  du cours ; *moyen* = toute la série E12 de 100 Ω à 8,2 kΩ, sources de 2 à 12 V entières, polarités du cours ;
+  *difficile* = une source retournée par rapport au cours, ou la disposition à trois sources (4 fois sur 10).
+- **Style des schémas des labos** : le nouveau style (zigzag, + / − dans les sources) s'applique aussi aux schémas
+  des labos 1 à 10, pour rester cohérent avec le cours ; ces schémas gardent leurs étiquettes « R1 = 100 Ω » et
+  leurs lettres de nœuds.
 - **Circuits jouables seulement** (tirage avec rejet, graine fixe) : chaque |i| entre 0,05 mA et 50 mA et
   chaque résistance dissipe moins de ¼ W. Un circuit à résistances positives est toujours soluble.
 - **Réponses** en mA, tolérance 1 % (au moins 0,0015 mA pour les très petits courants). Une valeur juste au
@@ -143,8 +149,8 @@ Journal des choix faits en autonomie, avec leur justification.
 - **Statistiques** : un circuit réussi compte pour la méthode choisie ; la méthode est verrouillée après le
   premier essai (sinon on pourrait la choisir après coup). Les circuits du sous-mode labo sont comptés à part.
 - **Sous-mode labo** : le circuit devient un « labo » construit à la volée (`trainingLab`). Il n'y a que deux
-  alimentations dans l'armoire (Topward et grise) : en labo, « difficile » ne produit que des sources opposées,
-  jamais 3 sources.
+  alimentations dans l'armoire (Topward et grise) : en labo, « difficile » ne produit jamais la disposition à
+  trois sources.
 
 ## Mesures signées
 - Nouvelle option `signed` des questions de mesure : le joueur donne la valeur **avec le signe du schéma**

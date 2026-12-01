@@ -118,6 +118,22 @@ droit des schémas (y compris un défaut de l'itération 1 au labo 3), polarité
 
 À la fin, j'ai effacé du `localStorage` de Chrome les données créées par mes tests.
 
+## Après ton retour : schémas fidèles au cours
+
+Tu as signalé que les schémas de l'entraînement n'étaient pas ceux du cours et ajouté `annex.pdf`.
+- Les 28 figures de l'annexe utilisent **5 dispositions** (échelle, diagonale, pont, triangle, trois sources) ;
+  chacune est redessinée d'après le PDF, dans le style du cours (résistances en zigzag, + / − dans les sources,
+  masse, flèches sur les fils, valeurs seules en étiquette).
+- **Les 28 exercices** sont maintenant disponibles (au lieu de 6). Pour chacun, une seule polarité des sources
+  reproduit les réponses officielles, et c'est celle dessinée dans le PDF.
+- Les circuits aléatoires sont dessinés dans ces mêmes dispositions ; les corrections détaillées suivent les
+  flèches de chaque disposition.
+- Le même style de symboles s'applique aux schémas des labos.
+- Vérifié : 369 tests au vert (les 28 exercices × solveur × 3 méthodes, et leur mesure signée au labo) et
+  comparaison visuelle des 5 dispositions avec le PDF dans le navigateur.
+- J'avais conclu à tort que A.18 et A.28 étaient ambigus : la figure est claire, c'était l'ordre du texte qui
+  trompait. Corrigé dans DECISIONS.md.
+
 ## Ce qui reste à faire
 Détail dans [TODO.md](TODO.md). Principalement :
 - la vérification ne distingue pas les montages amont et aval (labo 7c/7d) ;

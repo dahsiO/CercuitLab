@@ -5,6 +5,7 @@ import {
   correction,
   generateCircuit,
   isPlayable,
+  LAYOUTS,
   METHODS,
   parseMilliamps,
   solveTraining,
@@ -25,6 +26,9 @@ function solverCurrents(c: TrainingCircuit) {
 }
 
 describe('Exercices de l’annexe du syllabus', () => {
+  it('les 28 exercices de l’annexe A sont encodés', () => {
+    expect(SYLLABUS.map((x) => x.ref)).toEqual(Array.from({ length: 28 }, (_, k) => `A.${k + 1}`));
+  });
   for (const ex of SYLLABUS) {
     it(`${ex.ref} donne les réponses officielles (solveur et trois méthodes)`, () => {
       const s = solverCurrents(ex.circuit);
@@ -55,6 +59,7 @@ describe('Générateur de circuits', () => {
     it(`${d} : 100 circuits jouables, corrections conformes au solveur (graine fixe)`, () => {
       let threeSources = 0;
       let opposed = 0;
+      const layouts = new Set<string>();
       for (let seed = 1; seed <= 100; seed++) {
         const c = generateCircuit(seed * 7919, d);
         expect(isPlayable(c)).toBe(true);
@@ -64,8 +69,10 @@ describe('Générateur de circuits', () => {
           expect(b.r).toBeGreaterThanOrEqual(100);
           expect(b.r).toBeLessThanOrEqual(8200);
         }
+        layouts.add(c.layout);
         if (c.common.e !== 0) threeSources++;
-        if (c.common.e === 0 && c.right.polarity === 1) opposed++;
+        const course = LAYOUTS[c.layout].coursePolarity;
+        if (c.common.e === 0 && (c.left.polarity !== course[0] || c.right.polarity !== course[1])) opposed++;
         const s = solverCurrents(c);
         for (const m of METHODS) {
           const r = correction(c, m).result;
@@ -75,11 +82,14 @@ describe('Générateur de circuits', () => {
         }
         expect(correction(c, 'kirchhoff').steps.length).toBeGreaterThan(3);
       }
+      // Les circuits sont dessinés dans les dispositions du cours.
+      for (const l of ['echelle', 'diagonale', 'pont', 'triangle']) expect(layouts.has(l)).toBe(true);
       if (d === 'difficile') {
         expect(threeSources).toBeGreaterThan(20);
         expect(opposed).toBeGreaterThan(20);
       } else {
         expect(threeSources).toBe(0);
+        expect(opposed).toBe(0);
       }
     });
   }
@@ -93,7 +103,8 @@ describe('Générateur de circuits', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const c = generateCircuit(seed, 'facile');
       expect([100, 220, 470, 1000, 2200, 3300, 4700]).toContain(c.left.r);
-      expect(c.right.polarity).toBe(-1);
+      // Polarités dessinées comme dans le cours.
+      expect([c.left.polarity, c.right.polarity]).toEqual(LAYOUTS[c.layout].coursePolarity.slice(0, 2));
     }
   });
 });

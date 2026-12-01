@@ -221,7 +221,7 @@ export function Entrainement() {
             </h3>
             <Schema schema={schema} />
             <p className="muted" style={{ fontSize: 12.5 }}>
-              Le + de chaque source est repéré en rouge. Les flèches bleues fixent le sens positif de i1, i2 et i3.
+              Schéma dessiné comme les figures de l’annexe A du cours. Les flèches fixent le sens positif de i1, i2 et i3.
             </p>
           </div>
           <Stats />

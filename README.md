@@ -10,7 +10,7 @@ Le joueur prend son matériel dans une **armoire**, le câble sur une **paillass
   Kirchhoff, puissance et appareils réels, résistance interne d'une pile, adaptation d'impédance, Thévenin.
 - **Mode entraînement** : circuits à deux (ou trois) sources générés aléatoirement, à **calculer** (i1, i2, i3
   avec correction détaillée par Kirchhoff, superposition ou Thévenin) ou à **câbler et mesurer** au labo.
-  Les exercices A.1, A.5, A.12, A.13, A.18 et A.28 du syllabus sont disponibles.
+  Les 28 exercices de l'annexe A du cours (A.1 à A.28) sont disponibles, dessinés comme dans le cours (`annex.pdf`).
 - Paillasse sauvegardée par manipulation, reprise au rechargement, annuler / rétablir (Ctrl+Z / Ctrl+Y).
 
 Stack : React 18 + TypeScript (strict) + Vite, Zustand, SVG, Recharts, Vitest. Pas de backend :
@@ -56,8 +56,8 @@ src/
     notation.ts      Lecture de « (X̄ ± ΔX) unité » et validation par rapport à l'appareil
     evaluation.ts    Quel appareil mesure quoi ? Signe selon le schéma, calculs, séries (maximum, puissance)
     experiment.ts    Types d'un labo (schéma, dessin, questions)
-    training.ts      Mode entraînement : générateur, solution, corrections détaillées, exercices du syllabus
-    trainingLab.ts   Schéma d'un circuit d'entraînement et « labo » à câbler
+    training.ts      Mode entraînement : 5 dispositions du cours, générateur, solution, corrections, exercices A.1 à A.28
+    trainingLab.ts   Dessin des 5 dispositions (relevé sur annex.pdf) et « labo » à câbler
   store/         Stores Zustand : paillasse (+ annuler, sauvegarde), expérience, carnet, compétences,
                  entraînement, confirmation, interface
   components/    Armoire, CarteIdentite, CodeCouleur, Paillasse, Multimetre, CadranAnalogique,
