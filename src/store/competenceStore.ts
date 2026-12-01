@@ -21,7 +21,7 @@ export const COMPETENCES: { id: CompetenceId; title: string; description: string
   { id: 'courant', title: 'Mesurer un courant', description: 'Mesurer adéquatement le courant dans une branche donnée.' },
   { id: 'tension', title: 'Mesurer une tension', description: 'Mesurer adéquatement la tension aux bornes d’un dipôle donné.' },
   { id: 'resistance', title: 'Mesurer une résistance', description: 'Établir et mesurer adéquatement une résistance donnée.' },
-  { id: 'montage', title: 'Monter en autonomie', description: 'Monter tous les circuits d’une séance, validés du premier coup.' },
+  { id: 'montage', title: 'Monter en autonomie', description: 'Faire valider du premier coup au moins 3 montages, dans des manipulations différentes.' },
 ];
 
 interface CompetenceState {

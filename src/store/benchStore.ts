@@ -22,6 +22,7 @@ import { buildBenchGraph, topologySignature, type BenchGraph } from '../engine/t
 import { useCompetenceStore } from './competenceStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
 import { toast } from './toastStore';
+import { loadBench, maxIdNumber, saveBench, type BenchSnapshot } from './benchPersistence';
 
 /** Omit distributif : conserve les propriétés propres à chaque type de pièce. */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -60,6 +61,17 @@ interface BenchState {
   resetProtection: (id: string) => void;
   replaceBulb: (id: string) => void;
   clear: () => void;
+  /** Historique (annuler / rétablir). */
+  past: BenchSnapshot[];
+  future: BenchSnapshot[];
+  /** Mémorise l'état actuel avant une modification (pour Ctrl+Z). */
+  checkpoint: () => void;
+  undo: () => void;
+  redo: () => void;
+  /** Charge la paillasse sauvegardée pour cette clé (labo/manipulation), si elle existe. */
+  restore: (key: string) => boolean;
+  /** Vide la paillasse et sa sauvegarde. */
+  resetFor: (key: string) => void;
   /** Enclenche une résistance posée sur deux bornes de la plaque expérimentale. */
   snapPart: (id: string) => void;
   recompute: () => void;
@@ -68,6 +80,33 @@ interface BenchState {
 const SESSION_SEED = Date.now().toString(36);
 let counter = 0;
 const newId = (type: string) => `${type}-${++counter}`;
+const HISTORY_LIMIT = 50;
+
+/** Clé de sauvegarde de la manipulation en cours. */
+export function benchKey(): string | null {
+  const lab = currentLab();
+  const manip = currentManip();
+  return lab && manip ? `${lab.id}/${manip.id}` : null;
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let saveKey: string | null = null;
+/** Sauvegarde différée (le curseur d'un rhéostat déclenche beaucoup de modifications). */
+function scheduleSave(): void {
+  saveKey = benchKey();
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushBenchSave, 300);
+}
+
+/** Enregistre immédiatement la sauvegarde en attente (changement de manipulation, fermeture). */
+export function flushBenchSave(): void {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!saveKey) return;
+  const { parts, cables } = useBenchStore.getState();
+  saveBench(saveKey, { parts, cables });
+  saveKey = null;
+}
 
 export function isRealistic(): boolean {
   return useCompetenceStore.getState().realistic || currentLab()?.forceRealistic === true || currentManip()?.forceRealistic === true;
@@ -106,6 +145,19 @@ const overheated = new Set<string>();
 export const RHEOSTAT_MAX_CURRENT = 2;
 const PLATE_SNAP = 22;
 
+/**
+ * État restauré par annuler / rétablir : les alimentations gardent leur état
+ * actuel (une alimentation qui réapparaît revient éteinte).
+ */
+function applySnapshot(snap: BenchSnapshot, current: readonly BenchPart[]): Pick<BenchState, 'parts' | 'cables'> {
+  const parts = snap.parts.map((p) => {
+    if (p.type !== 'topward' && p.type !== 'grey-supply') return p;
+    const now = current.find((c) => c.id === p.id);
+    return { ...p, outputOn: now && (now.type === 'topward' || now.type === 'grey-supply') ? now.outputOn : false };
+  });
+  return { parts, cables: snap.cables };
+}
+
 const emptyGraph = buildBenchGraph([], []);
 const emptySim = simulate({ elements: [], instruments: [], realistic: false });
 
@@ -126,7 +178,50 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     graph: emptyGraph,
     signature: '',
 
+    past: [],
+    future: [],
+    checkpoint: () =>
+      set((s) => ({ past: [...s.past, { parts: s.parts, cables: s.cables }].slice(-HISTORY_LIMIT), future: [] })),
+    undo: () => {
+      const { past, parts, cables } = get();
+      const prev = past[past.length - 1];
+      if (!prev) return;
+      mutate((s) => ({
+        past: past.slice(0, -1),
+        future: [...s.future, { parts, cables }],
+        ...applySnapshot(prev, parts),
+        selection: null,
+        pending: null,
+      }));
+    },
+    redo: () => {
+      const { future, parts, cables } = get();
+      const next = future[future.length - 1];
+      if (!next) return;
+      mutate((s) => ({
+        future: future.slice(0, -1),
+        past: [...s.past, { parts, cables }],
+        ...applySnapshot(next, parts),
+        selection: null,
+        pending: null,
+      }));
+    },
+    restore: (key) => {
+      const snap = loadBench(key);
+      if (!snap) return false;
+      counter = Math.max(counter, maxIdNumber(snap));
+      set({ parts: snap.parts, cables: snap.cables, past: [], future: [], selection: null, pending: null });
+      get().recompute();
+      return true;
+    },
+    resetFor: (key) => {
+      saveBench(key, { parts: [], cables: [] });
+      set({ parts: [], cables: [], past: [], future: [], selection: null, pending: null });
+      get().recompute();
+    },
+
     addPart: (type, x, y, opts = {}) => {
+      get().checkpoint();
       const id = newId(type);
       mutate((s) => ({ parts: [...s.parts, defaultPart(type, id, x, y, opts)], selection: { kind: 'part', id } }));
       return id;
@@ -134,19 +229,29 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     movePart: (id, x, y) => {
       // Déplacer une pièce ne change pas le circuit : pas de recalcul.
       set((s) => ({ parts: s.parts.map((p) => (p.id === id ? { ...p, x, y } : p)) }));
+      scheduleSave();
     },
-    rotatePart: (id) =>
+    rotatePart: (id) => {
+      get().checkpoint();
       set((s) => ({
         parts: s.parts.map((p) => (p.id === id ? { ...p, rotation: (((p.rotation + 90) % 360) as Rotation) } : p)),
-      })),
-    removePart: (id) =>
+      }));
+      get().snapPart(id);
+      scheduleSave();
+    },
+    removePart: (id) => {
+      get().checkpoint();
       mutate((s) => ({
         parts: s.parts.filter((p) => p.id !== id),
         cables: s.cables.filter((c) => c.from.partId !== id && c.to.partId !== id),
         selection: null,
         pending: s.pending?.partId === id ? null : s.pending,
-      })),
-    removeCable: (id) => mutate((s) => ({ cables: s.cables.filter((c) => c.id !== id), selection: null })),
+      }));
+    },
+    removeCable: (id) => {
+      get().checkpoint();
+      mutate((s) => ({ cables: s.cables.filter((c) => c.id !== id), selection: null }));
+    },
     removeSelected: () => {
       const sel = get().selection;
       if (!sel) return;
@@ -164,6 +269,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
         set({ pending: null });
         return;
       }
+      get().checkpoint();
       const id = newId('cable');
       mutate((s) => ({
         cables: [...s.cables, { id, from: pending, to: ref, color: cableColor }],
@@ -207,7 +313,10 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       })),
     replaceBulb: (id) =>
       mutate((s) => ({ parts: s.parts.map((p) => (p.id === id && p.type === 'bulb' ? { ...p, burned: false, screwed: true } : p)) })),
-    clear: () => mutate(() => ({ parts: [], cables: [], selection: null, pending: null })),
+    clear: () => {
+      get().checkpoint();
+      mutate(() => ({ parts: [], cables: [], selection: null, pending: null }));
+    },
 
     snapPart: (id) => {
       const { parts, cables } = get();
@@ -303,6 +412,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
         } else if (i <= RHEOSTAT_MAX_CURRENT) overheated.delete(p.id);
       }
       set({ parts, sim, graph, signature });
+      scheduleSave();
     },
   };
 });

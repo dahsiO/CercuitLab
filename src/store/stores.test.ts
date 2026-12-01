@@ -1,0 +1,125 @@
+/**
+ * Stores : annuler / rétablir, plaque expérimentale, sauvegarde de la paillasse
+ * par manipulation, compétence « montage ».
+ */
+
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+// localStorage en mémoire (Vitest tourne sous Node).
+const memory = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+  getItem: (k: string) => memory.get(k) ?? null,
+  setItem: (k: string, v: string) => void memory.set(k, v),
+  removeItem: (k: string) => void memory.delete(k),
+  clear: () => memory.clear(),
+  key: (i: number) => [...memory.keys()][i] ?? null,
+  get length() {
+    return memory.size;
+  },
+});
+
+type Stores = {
+  bench: typeof import('./benchStore');
+  exp: typeof import('./experimentStore');
+  comp: typeof import('./competenceStore');
+};
+let S: Stores;
+
+beforeAll(async () => {
+  S = {
+    bench: await import('./benchStore'),
+    exp: await import('./experimentStore'),
+    comp: await import('./competenceStore'),
+  };
+});
+
+describe('Annuler / rétablir', () => {
+  it('Ctrl+Z annule l’ajout d’un câble puis d’une pièce, Ctrl+Y rétablit', () => {
+    const b = () => S.bench.useBenchStore.getState();
+    b().clear();
+    const r = b().addPart('resistor', 200, 200, { nominal: 100 });
+    const e = b().addPart('topward', 400, 200);
+    b().clickTerminal({ partId: r, terminal: 'a' });
+    b().clickTerminal({ partId: e, terminal: '+' });
+    expect(b().cables).toHaveLength(1);
+    b().undo();
+    expect(b().cables).toHaveLength(0);
+    expect(b().parts).toHaveLength(2);
+    b().undo();
+    expect(b().parts).toHaveLength(1);
+    b().redo();
+    b().redo();
+    expect(b().parts).toHaveLength(2);
+    expect(b().cables).toHaveLength(1);
+  });
+
+  it('une alimentation réapparue par Ctrl+Z revient éteinte', () => {
+    const b = () => S.bench.useBenchStore.getState();
+    b().clear();
+    const e = b().addPart('topward', 400, 200);
+    S.bench.useBenchStore.setState({ parts: b().parts.map((p) => (p.id === e && p.type === 'topward' ? { ...p, outputOn: true } : p)) });
+    b().removePart(e);
+    b().undo();
+    const t = b().parts.find((p) => p.id === e);
+    expect(t?.type === 'topward' && t.outputOn).toBe(false);
+  });
+});
+
+describe('Plaque expérimentale', () => {
+  it('une résistance posée près de deux bornes s’y enclenche, puis se détache quand on l’éloigne', () => {
+    const b = () => S.bench.useBenchStore.getState();
+    b().clear();
+    b().addPart('plaque', 300, 330);
+    const r = b().addPart('resistor', 292, 285, { nominal: 1000 });
+    b().snapPart(r);
+    const contacts = b().cables.filter((c) => c.contact);
+    expect(contacts.map((c) => c.to.terminal).sort()).toEqual(['p2', 'p3']);
+    expect(b().parts.find((p) => p.id === r)).toMatchObject({ x: 300, y: 280 });
+    b().movePart(r, 700, 700);
+    b().snapPart(r);
+    expect(b().cables.filter((c) => c.contact)).toHaveLength(0);
+  });
+});
+
+describe('Sauvegarde de la paillasse par manipulation', () => {
+  it('chaque manipulation retrouve sa paillasse ; « Recommencer » la vide', async () => {
+    const b = () => S.bench.useBenchStore.getState();
+    const x = () => S.exp.useExperimentStore.getState();
+    x().openLab('labo-04');
+    b().clear();
+    b().addPart('resistor', 100, 100, { nominal: 100 });
+    x().setManip(1);
+    // Pas de sauvegarde pour 4b : on garde le montage en cours, puis on le modifie.
+    b().addPart('resistor', 300, 100, { nominal: 220 });
+    x().setManip(0);
+    expect(b().parts).toHaveLength(1);
+    x().setManip(1);
+    expect(b().parts).toHaveLength(2);
+    S.bench.flushBenchSave();
+    // Rechargement simulé : la session et la paillasse sont restaurées.
+    const saved = JSON.parse(memory.get('circuitlab-session') ?? '{}') as { view: string; labId: string; manipIndex: number };
+    expect(saved).toMatchObject({ view: 'lab', labId: 'labo-04', manipIndex: 1 });
+    S.bench.useBenchStore.setState({ parts: [], cables: [] });
+    S.exp.restoreSession();
+    expect(x().view).toBe('lab');
+    expect(x().labId).toBe('labo-04');
+    expect(x().manipIndex).toBe(1);
+    expect(b().parts).toHaveLength(2);
+    x().restartManip();
+    expect(b().parts).toHaveLength(0);
+  });
+});
+
+describe('Compétence « Monter en autonomie »', () => {
+  it('exige 3 montages validés du premier coup dans des manipulations différentes', () => {
+    const c = () => S.comp.useCompetenceStore.getState();
+    c().resetProgress();
+    c().markVerified('labo-01', '1a', true);
+    c().markVerified('labo-01', '1a', true);
+    c().markVerified('labo-02', '2e', false);
+    expect(S.exp.countFirstTryMontages()).toBe(1);
+    c().markVerified('labo-03', '3a', true);
+    c().markVerified('labo-04', '4c', true);
+    expect(S.exp.countFirstTryMontages()).toBeGreaterThanOrEqual(S.exp.MONTAGE_REQUIRED);
+  });
+});

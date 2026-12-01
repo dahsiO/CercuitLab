@@ -38,6 +38,8 @@ interface NotebookState {
   setAnswer: (key: string, a: AnswerState) => void;
   addPoint: (key: string, p: SeriesPoint) => void;
   removePoint: (key: string, index: number) => void;
+  /** Efface les réponses et séries d'une manipulation. */
+  clearManip: (labId: string, manipId: string) => void;
   setSeriesFeedback: (key: string, feedback: string[]) => void;
   setSlope: (key: string, a: AnswerState) => void;
   clearLab: (labId: string) => void;
@@ -66,6 +68,14 @@ export const useNotebookStore = create<NotebookState>()(
       setSeriesFeedback: (key, feedback) =>
         set((s) => ({ series: { ...s.series, [key]: { ...(s.series[key] ?? emptySeries()), feedback } } })),
       setSlope: (key, a) => set((s) => ({ series: { ...s.series, [key]: { ...(s.series[key] ?? emptySeries()), slope: a } } })),
+      clearManip: (labId, manipId) =>
+        set((s) => {
+          const prefix = `${labId}/${manipId}/`;
+          return {
+            answers: Object.fromEntries(Object.entries(s.answers).filter(([k]) => !k.startsWith(prefix))),
+            series: Object.fromEntries(Object.entries(s.series).filter(([k]) => !k.startsWith(prefix))),
+          };
+        }),
       clearLab: (labId) =>
         set((s) => ({
           answers: Object.fromEntries(Object.entries(s.answers).filter(([k]) => !k.startsWith(`${labId}/`))),

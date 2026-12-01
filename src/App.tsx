@@ -2,6 +2,7 @@ import { Armoire } from './components/Armoire';
 import { ZoomCadran } from './components/AppareilAnalogique';
 import { CarteIdentite } from './components/CarteIdentite';
 import { CodeCouleur } from './components/CodeCouleur';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { Dock } from './components/Dock';
 import { Entrainement } from './components/Entrainement';
 import { ExperiencePanel } from './components/ExperiencePanel';
@@ -84,6 +85,7 @@ export function App() {
       )}
       <CarteIdentite />
       <CodeCouleur />
+      <ConfirmDialog />
       <ZoomCadran />
       <Toasts />
     </div>

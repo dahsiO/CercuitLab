@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerE
 import { terminalPosition, type BenchPart, type Cable, type CableColor, type TerminalRef } from '../engine/bench';
 import { PART_SPECS, type PartType, type TerminalDef } from '../engine/catalog';
 import { isRealistic, useBenchStore } from '../store/benchStore';
+import { confirmDialog } from '../store/confirmStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
 import { Inspector } from './Inspector';
 import { PartGraphic, SLIDER_MAX, SLIDER_MIN } from './PartGraphic';
@@ -55,6 +56,8 @@ export function Paillasse() {
   const pending = useBenchStore((s) => s.pending);
   const sim = useBenchStore((s) => s.sim);
   const cableColor = useBenchStore((s) => s.cableColor);
+  const past = useBenchStore((s) => s.past.length);
+  const future = useBenchStore((s) => s.future.length);
   const actions = useBenchStore.getState();
 
   const svgRef = useRef<SVGSVGElement>(null);
@@ -91,6 +94,18 @@ export function Paillasse() {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
       const st = useBenchStore.getState();
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
+        st.undo();
+        e.preventDefault();
+        return;
+      }
+      if (mod && (e.key === 'y' || e.key === 'Y' || ((e.key === 'z' || e.key === 'Z') && e.shiftKey))) {
+        st.redo();
+        e.preventDefault();
+        return;
+      }
+      if (mod) return;
       if ((e.key === 'r' || e.key === 'R') && st.selection?.kind === 'part') {
         st.rotatePart(st.selection.id);
         e.preventDefault();
@@ -149,6 +164,7 @@ export function Paillasse() {
   const startDrag = (e: RPointerEvent, part: BenchPart) => {
     e.stopPropagation();
     actions.select({ kind: 'part', id: part.id });
+    actions.checkpoint();
     const p = toLocal(e.clientX, e.clientY);
     setDrag({ id: part.id, dx: p.x - part.x, dy: p.y - part.y });
     svgRef.current?.setPointerCapture(e.pointerId);
@@ -215,6 +231,7 @@ export function Paillasse() {
                   onSliderDown={(e) => {
                     e.stopPropagation();
                     actions.select({ kind: 'part', id: p.id });
+                    actions.checkpoint();
                     setSlider(p.id);
                     svgRef.current?.setPointerCapture(e.pointerId);
                   }}
@@ -307,7 +324,8 @@ export function Paillasse() {
           ))}
         </span>
         <span className="pill muted">
-          <span className="kbd">R</span> rotation · <span className="kbd">Suppr</span> ranger · <span className="kbd">Échap</span> annuler
+          <span className="kbd">R</span> rotation · <span className="kbd">Suppr</span> ranger · <span className="kbd">Échap</span> annuler ·{' '}
+          <span className="kbd">Ctrl+Z</span> / <span className="kbd">Ctrl+Y</span>
         </span>
         {pending && <span className="pill warn">Clique sur une seconde borne pour terminer le câble</span>}
         {realistic && <span className="pill warn">Mode réaliste : résistances internes des appareils actives</span>}
@@ -324,10 +342,21 @@ export function Paillasse() {
             +
           </button>
         </span>
+        <button className="small" onClick={actions.undo} disabled={past === 0} title="Annuler (Ctrl+Z)" aria-label="Annuler">
+          ↶
+        </button>
+        <button className="small" onClick={actions.redo} disabled={future === 0} title="Rétablir (Ctrl+Y)" aria-label="Rétablir">
+          ↷
+        </button>
         <button
           className="small"
           onClick={() => {
-            if (parts.length === 0 || window.confirm('Ranger tout le matériel de la paillasse ?')) actions.clear();
+            if (parts.length === 0) return;
+            void confirmDialog({
+              title: 'Tout ranger ?',
+              message: 'Tout le matériel et les câbles retournent dans l’armoire (Ctrl+Z pour annuler).',
+              confirmLabel: 'Tout ranger',
+            }).then((ok) => ok && actions.clear());
           }}
         >
           Tout ranger

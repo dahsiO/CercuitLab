@@ -1,6 +1,7 @@
 import { useBenchStore } from '../store/benchStore';
 import { useCompetenceStore } from '../store/competenceStore';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
+import { confirmDialog } from '../store/confirmStore';
 import { useUiStore } from '../store/uiStore';
 import { CarnetLabo } from './CarnetLabo';
 import { Competences } from './Competences';
@@ -10,6 +11,7 @@ function Enonce() {
   const manipIndex = useExperimentStore((s) => s.manipIndex);
   const setManip = useExperimentStore((s) => s.setManip);
   const verify = useExperimentStore((s) => s.verify);
+  const restartManip = useExperimentStore((s) => s.restartManip);
   const lastVerification = useExperimentStore((s) => s.lastVerification);
   const verifiedSignature = useExperimentStore((s) => s.verifiedSignature);
   const signature = useBenchStore((s) => s.signature);
@@ -90,6 +92,20 @@ function Enonce() {
               Pas de vérification nécessaire pour cette manipulation (pas de source à allumer, ou une simple pile).
             </div>
           )}
+          <button
+            className="small"
+            style={{ width: '100%', marginBottom: 8 }}
+            onClick={() =>
+              void confirmDialog({
+                title: 'Recommencer la manipulation ?',
+                message: 'La paillasse sera vidée et les réponses de cette manipulation effacées du carnet. Les compétences déjà obtenues sont conservées.',
+                confirmLabel: 'Recommencer',
+                danger: true,
+              }).then((ok) => ok && restartManip())
+            }
+          >
+            ↺ Recommencer la manipulation
+          </button>
           {manip.questions.length > 0 && (
             <button onClick={() => setTab('carnet')} style={{ width: '100%' }}>
               Ouvrir le carnet de labo ({manip.questions.length} question{manip.questions.length > 1 ? 's' : ''}) →

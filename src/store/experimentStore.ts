@@ -27,7 +27,8 @@ import { formatSI, parseNumber } from '../engine/notation';
 import { compareTopology } from '../engine/topology';
 import { TRAINING_LAB_ID } from '../engine/trainingLab';
 import { LABS } from '../levels';
-import { useBenchStore } from './benchStore';
+import { benchKey, flushBenchSave, useBenchStore } from './benchStore';
+import { loadSession, saveSession } from './benchPersistence';
 import { useCompetenceStore } from './competenceStore';
 import { answerKey, useNotebookStore, type AnswerState } from './notebookStore';
 import { toast } from './toastStore';
@@ -51,6 +52,8 @@ interface ExperimentState {
   openDynamicLab: (lab: Lab) => void;
   openTraining: () => void;
   backToMenu: () => void;
+  /** Recommencer la manipulation : paillasse vide, réponses et vérification effacées. */
+  restartManip: () => void;
   setManip: (index: number) => void;
   verify: () => void;
   invalidateVerification: () => void;
@@ -75,6 +78,37 @@ export function currentManip(): Manipulation | undefined {
 }
 
 const manipKey = (lab: Lab, manip: Manipulation) => `${lab.id}/${manip.id}`;
+
+/** Nombre de montages validés du premier coup exigés pour la compétence « montage ». */
+export const MONTAGE_REQUIRED = 3;
+
+/** Montages validés du premier coup, tous labos confondus (une manipulation compte une fois). */
+export function countFirstTryMontages(): number {
+  return Object.values(useCompetenceStore.getState().labs).reduce((n, l) => n + l.verifiedFirstTry.length, 0);
+}
+
+/** Recharge la paillasse sauvegardée de la manipulation courante. */
+function restoreBench(): boolean {
+  const key = benchKey();
+  const bench = useBenchStore.getState();
+  if (key && bench.restore(key)) return true;
+  bench.recompute();
+  return false;
+}
+
+/** Restaure la position du joueur et sa paillasse au chargement de la page. */
+export function restoreSession(): void {
+  const s = loadSession();
+  if (!s) return;
+  const labExists = s.dynamicLab?.id === s.labId || LABS.some((l) => l.id === s.labId);
+  if (s.view === 'lab' && s.labId && labExists) {
+    useExperimentStore.setState({ view: 'lab', labId: s.labId, dynamicLab: s.dynamicLab, manipIndex: s.manipIndex });
+    if (!currentManip()) useExperimentStore.setState({ manipIndex: 0 });
+    restoreBench();
+  } else if (s.view === 'training') {
+    useExperimentStore.setState({ view: 'training', dynamicLab: s.dynamicLab });
+  }
+}
 const noIncidents = (): Incidents => ({ fuse: 0, cutout: 0, bulb: 0 });
 
 function competenceOf(q: Quantity): CompetenceId {
@@ -188,21 +222,35 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
     incidents: {},
 
     openLab: (id) => {
+      flushBenchSave();
       set({ view: 'lab', labId: id, manipIndex: 0, lastVerification: null, verifiedSignature: null });
-      useBenchStore.getState().recompute();
+      restoreBench();
     },
     openDynamicLab: (lab) => {
+      flushBenchSave();
       set({ view: 'lab', labId: lab.id, dynamicLab: lab, manipIndex: 0, lastVerification: null, verifiedSignature: null });
-      useBenchStore.getState().recompute();
+      restoreBench();
+    },
+    restartManip: () => {
+      const ctx = context();
+      const key = benchKey();
+      if (!ctx || !key) return;
+      useBenchStore.getState().resetFor(key);
+      useNotebookStore.getState().clearManip(ctx.lab.id, ctx.manip.id);
+      set({ lastVerification: null, verifiedSignature: null });
     },
     openTraining: () => set({ view: 'training' }),
     backToMenu: () => set((s) => ({ view: s.view === 'lab' && s.labId === TRAINING_LAB_ID ? 'training' : 'menu' })),
     setManip: (index) => {
+      flushBenchSave();
       set({ manipIndex: index, lastVerification: null, verifiedSignature: null });
-      // Nouvelle manipulation : on coupe les sources par sécurité.
-      const bench = useBenchStore.getState();
-      for (const p of bench.parts) if ((p.type === 'topward' || p.type === 'grey-supply') && p.outputOn) bench.setOutput(p.id, false);
-      bench.recompute();
+      // Paillasse sauvegardée de cette manipulation, sinon on garde le montage en cours.
+      if (!restoreBench()) {
+        // Nouvelle manipulation : on coupe les sources par sécurité.
+        const bench = useBenchStore.getState();
+        for (const p of bench.parts) if ((p.type === 'topward' || p.type === 'grey-supply') && p.outputOn) bench.setOutput(p.id, false);
+        bench.recompute();
+      }
     },
 
     verify: () => {
@@ -223,11 +271,13 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const comp = useCompetenceStore.getState();
       comp.markVerified(lab.id, manip.id, firstTry);
       toast('success', firstTry ? 'Montage validé du premier coup !' : 'Montage validé.');
-      // Compétence 4 : tous les montages de la séance validés du premier coup.
-      const needed = lab.manipulations.filter((m) => m.requiresVerification).map((m) => m.id);
-      const done = useCompetenceStore.getState().labs[lab.id]?.verifiedFirstTry ?? [];
-      if (needed.length > 0 && needed.every((id) => done.includes(id))) {
-        if (comp.award('montage', `Tous les montages du labo ${lab.number} validés du premier coup`)) {
+      // Compétence 4 : au moins 3 montages validés du premier coup, dans des manipulations différentes.
+      const firstTries = countFirstTryMontages();
+      if (firstTry && firstTries < MONTAGE_REQUIRED) {
+        toast('info', `Montages validés du premier coup : ${firstTries}/${MONTAGE_REQUIRED} pour la compétence « ${COMPETENCE_LABEL.montage} ».`);
+      }
+      if (firstTries >= MONTAGE_REQUIRED) {
+        if (comp.award('montage', `${firstTries} montages validés du premier coup (manipulations différentes)`)) {
           toast('success', `Compétence obtenue : ${COMPETENCE_LABEL.montage} !`);
         }
       }
@@ -447,4 +497,10 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       if (ok) checkCompletion(lab, manip);
     },
   };
+});
+
+// Position du joueur sauvegardée à chaque changement (restaurée au rechargement).
+useExperimentStore.subscribe((s, prev) => {
+  if (s.view === prev.view && s.labId === prev.labId && s.manipIndex === prev.manipIndex && s.dynamicLab === prev.dynamicLab) return;
+  saveSession({ view: s.view, labId: s.labId, manipIndex: s.manipIndex, dynamicLab: s.dynamicLab });
 });

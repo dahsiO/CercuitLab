@@ -1,3 +1,4 @@
+import { confirmDialog } from '../store/confirmStore';
 import { COMPETENCES, useCompetenceStore } from '../store/competenceStore';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
 
@@ -65,7 +66,12 @@ export function Competences() {
       <button
         className="danger small"
         onClick={() => {
-          if (window.confirm('Effacer toute la progression (compétences et labos terminés) ?')) reset();
+          void confirmDialog({
+            title: 'Réinitialiser la progression ?',
+            message: 'Les compétences obtenues et les manipulations terminées seront effacées. Cette action est définitive.',
+            confirmLabel: 'Tout effacer',
+            danger: true,
+          }).then((ok) => ok && reset());
         }}
       >
         Réinitialiser la progression
