@@ -4,7 +4,7 @@
  */
 
 import { create } from 'zustand';
-import { computeExpectation, evaluateMeasure, type RecordedMeasure } from '../engine/evaluation';
+import { computeExpectation, evaluateMeasure, expectationAbsoluteTolerance, type RecordedMeasure } from '../engine/evaluation';
 import type {
   CompetenceId,
   Lab,
@@ -83,13 +83,17 @@ const COMPETENCE_LABEL: Record<CompetenceId, string> = {
   montage: 'Monter en autonomie',
 };
 
-/** Mesures validées de la manipulation (pour les calculs). */
+/** Mesures validées du labo (pour les calculs) : `qid` (manipulation courante) et `manip/qid`. */
 function recordedMeasures(lab: Lab, manip: Manipulation): Map<string, RecordedMeasure> {
   const answers = useNotebookStore.getState().answers;
   const out = new Map<string, RecordedMeasure>();
-  for (const q of manip.questions) {
-    const a = answers[answerKey(lab.id, manip.id, q.id)];
-    if (a?.status === 'correct' && a.recorded) out.set(q.id, a.recorded);
+  for (const m of lab.manipulations) {
+    for (const q of m.questions) {
+      const a = answers[answerKey(lab.id, m.id, q.id)];
+      if (a?.status !== 'correct' || !a.recorded) continue;
+      out.set(`${m.id}/${q.id}`, a.recorded);
+      if (m.id === manip.id) out.set(q.id, a.recorded);
+    }
   }
   return out;
 }
@@ -296,7 +300,9 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const nb = useNotebookStore.getState();
       const prev = nb.answers[key];
       if (prev?.status === 'correct') return;
-      const expected = computeExpectation(q.expected, recordedMeasures(lab, manip), seriesPoints(lab, manip));
+      const measures = recordedMeasures(lab, manip);
+      const expected = computeExpectation(q.expected, measures, seriesPoints(lab, manip));
+      const absTol = expectationAbsoluteTolerance(q.expected, measures);
       const parsed = parseNumber(input);
       let feedback: string[];
       let ok = false;
@@ -305,11 +311,31 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       } else if (!parsed) {
         feedback = [`Écris un nombre suivi de l’unité (${q.unit}).`];
       } else {
-        const err = expected === 0 ? Math.abs(parsed.value) : Math.abs(parsed.value - expected) / Math.abs(expected);
-        ok = err <= q.tolerance;
-        feedback = ok
-          ? ['Calcul correct.', ...(q.explanation ? [q.explanation] : [])]
-          : [`Valeur incorrecte (écart de ${(err * 100).toFixed(1)} %, tolérance ${(q.tolerance * 100).toFixed(0)} %). Vérifie ton calcul et tes unités.`];
+        if (absTol !== null) {
+          // Somme algébrique : l'écart toléré est la somme des incertitudes des termes.
+          const tol = Math.max(absTol, 1e-12) + Math.abs(expected) * q.tolerance;
+          ok = Math.abs(parsed.value - expected) <= tol;
+          const zero = q.expected.kind === 'sum' && q.expected.zero;
+          feedback = ok
+            ? [
+                'Calcul correct.',
+                ...(zero
+                  ? [
+                      Math.abs(expected) <= absTol
+                        ? `|Σ| = ${formatSI(Math.abs(expected), q.unit)} ≤ ΣΔX = ${formatSI(absTol, q.unit)} : la somme est nulle aux erreurs de mesure près.`
+                        : `|Σ| = ${formatSI(Math.abs(expected), q.unit)} dépasse ΣΔX = ${formatSI(absTol, q.unit)} : vérifie les signes de tes mesures.`,
+                    ]
+                  : []),
+                ...(q.explanation ? [q.explanation] : []),
+              ]
+            : [`Ce n’est pas la somme algébrique de tes mesures (attention aux signes et aux unités).`];
+        } else {
+          const err = expected === 0 ? Math.abs(parsed.value) : Math.abs(parsed.value - expected) / Math.abs(expected);
+          ok = err <= q.tolerance;
+          feedback = ok
+            ? ['Calcul correct.', ...(q.explanation ? [q.explanation] : [])]
+            : [`Valeur incorrecte (écart de ${(err * 100).toFixed(1)} %, tolérance ${(q.tolerance * 100).toFixed(0)} %). Vérifie ton calcul et tes unités.`];
+        }
       }
       nb.setAnswer(key, {
         status: expected === null ? (prev?.status ?? 'pending') : ok ? 'correct' : 'wrong',

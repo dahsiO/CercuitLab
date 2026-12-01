@@ -1,0 +1,703 @@
+# -*- coding: utf-8 -*-
+"""Génère les fichiers JSON des labos de CircuitLab (outil d'écriture)."""
+import json, random, sys, os
+
+OUT = sys.argv[1]
+rng = random.Random(42)
+
+# ---------------------------------------------------------------- helpers
+def C(id, type, nodes, value=None, label=None):
+    d = {"id": id, "type": type, "nodes": nodes}
+    if value is not None: d["value"] = value
+    if label is not None: d["label"] = label
+    return d
+
+def S(ref, f, t, w=None):
+    d = {"ref": ref, "from": list(f), "to": list(t)}
+    if w: d["wiper"] = list(w)
+    return d
+
+def D(w, h, symbols, wires, labels=(), dots=(), grounds=(), arrows=()):
+    d = {"width": w, "height": h, "symbols": symbols, "wires": [list(x) for x in wires]}
+    if arrows: d["arrows"] = [{"at": list(p), "dir": dr, "label": t} for p, dr, t in arrows]
+    if labels: d["labels"] = [{"text": t, "at": list(p)} for t, p in labels]
+    if dots: d["dots"] = [list(p) for p in dots]
+    if grounds: d["grounds"] = [list(p) for p in grounds]
+    return d
+
+def qcm(id, prompt, choices, expl, hint=None):
+    """La première proposition est la bonne ; elles sont ensuite mélangées."""
+    idx = list(range(len(choices)))
+    rng.shuffle(idx)
+    shuffled = [choices[i] for i in idx]
+    q = {"type": "qcm", "id": id, "prompt": prompt, "choices": shuffled, "answer": idx.index(0), "explanation": expl}
+    if hint: q["hint"] = hint
+    return q
+
+def meas(id, prompt, qty, unit, **kw):
+    q = {"type": "measure", "id": id, "prompt": prompt, "quantity": qty, "unit": unit}
+    q.update(kw)
+    return q
+
+def num(id, prompt, unit, expected, tol, expl=None, hint=None):
+    q = {"type": "numeric", "id": id, "prompt": prompt, "unit": unit, "expected": expected, "tolerance": tol}
+    if expl: q["explanation"] = expl
+    if hint: q["hint"] = hint
+    return q
+
+def series(id, prompt, x, y, minPoints, analysis, slopeUnit=None, slopePrompt=None, hint=None):
+    q = {"type": "series", "id": id, "prompt": prompt, "x": x, "y": y, "minPoints": minPoints, "analysis": analysis}
+    if slopeUnit: q["slopeUnit"] = slopeUnit
+    if slopePrompt: q["slopePrompt"] = slopePrompt
+    if hint: q["hint"] = hint
+    return q
+
+def axis(label, symbol, qty, unit):
+    return {"label": label, "symbol": symbol, "quantity": qty, "unit": unit}
+
+across = lambda c: {"kind": "voltage-across", "component": c}
+between = lambda a, b: {"kind": "voltage-between", "nodes": [a, b]}
+through = lambda c: {"kind": "current-through", "component": c}
+res_of = lambda c: {"kind": "resistance-of", "component": c}
+res_between = lambda a, b: {"kind": "resistance-between", "nodes": [a, b]}
+const = lambda v: {"kind": "constant", "value": v}
+precision = lambda q: {"kind": "relative-precision", "of": q}
+quotient = lambda a, b: {"kind": "quotient", "numerator": a, "denominator": b}
+product = lambda a, b: {"kind": "product", "a": a, "b": b}
+measured = lambda q: {"kind": "measured", "of": q}
+def ssum(*terms, zero=False):
+    """ssum(("u1", 1), ("u2", -1)) : somme algébrique de mesures."""
+    d = {"kind": "sum", "terms": [{"of": t, "sign": g} for t, g in terms]}
+    if zero: d["zero"] = True
+    return d
+
+def manip(id, title, instructions, components, drawing, questions, verify=True, notes=None, aliases=None, realistic=False):
+    schema = {"components": components}
+    if aliases: schema["aliases"] = aliases
+    if drawing: schema["drawing"] = drawing
+    m = {"id": id, "title": title, "instructions": instructions, "schema": schema,
+         "requiresVerification": verify, "questions": questions}
+    if notes: m["notes"] = notes
+    if realistic: m["forceRealistic"] = True
+    return m
+
+def lab(number, title, status, summary, objectives, equipment, manipulations, forceRealistic=False):
+    d = {"id": f"labo-{number:02d}", "number": number, "title": title, "status": status, "summary": summary,
+         "objectives": objectives, "equipment": equipment, "manipulations": manipulations}
+    if forceRealistic: d["forceRealistic"] = True
+    return d
+
+# ---------------------------------------------------------------- dessins types
+def d_series2(E, X, Y, lab=("A", "B", "C")):
+    return D(400, 250, [S(E, (60, 100), (60, 160)), S(X, (140, 50), (260, 50)), S(Y, (340, 90), (340, 170))],
+             [(60, 100, 60, 50, 140, 50), (260, 50, 340, 50, 340, 90), (340, 170, 340, 210, 60, 210, 60, 160)],
+             labels=[(lab[0], (44, 44)), (lab[1], (352, 44)), (lab[2], (44, 226))])
+
+def d_rheostat(E, P, Y):
+    """Source, potentiomètre en rhéostat (extrémité a + curseur) en haut, dipôle à droite."""
+    return D(400, 250, [S(E, (60, 110), (60, 170)), S(P, (120, 60), (240, 60), (180, 25)), S(Y, (340, 100), (340, 180))],
+             [(60, 110, 60, 60, 120, 60), (180, 25, 340, 25, 340, 100), (340, 180, 340, 215, 60, 215, 60, 170)],
+             labels=[("A", (44, 54)), ("B", (352, 20)), ("C", (44, 230))])
+
+def d_series3(E, X, Y, Z):
+    return D(400, 250, [S(E, (60, 100), (60, 160)), S(X, (130, 50), (250, 50)), S(Y, (340, 90), (340, 170)), S(Z, (250, 210), (130, 210))],
+             [(60, 100, 60, 50, 130, 50), (250, 50, 340, 50, 340, 90), (340, 170, 340, 210, 250, 210), (130, 210, 60, 210, 60, 160)],
+             labels=[("A", (44, 44)), ("B", (352, 44)), ("C", (352, 226)), ("D", (44, 226))])
+
+def d_parallel2(E, X, Y):
+    return D(400, 250, [S(E, (60, 100), (60, 160)), S(X, (200, 90), (200, 170)), S(Y, (340, 90), (340, 170))],
+             [(60, 100, 60, 50, 340, 50, 340, 90), (200, 50, 200, 90), (340, 170, 340, 210, 60, 210, 60, 160), (200, 170, 200, 210)],
+             labels=[("A", (44, 44)), ("B", (44, 226))], dots=[(200, 50), (200, 210)])
+
+def d_meter_loop(E, AM, X, V):
+    """Source, ampèremètre en haut, dipôle à droite, voltmètre en parallèle sur le dipôle."""
+    return D(440, 250, [S(E, (60, 100), (60, 160)), S(AM, (130, 50), (230, 50)), S(X, (300, 90), (300, 170)), S(V, (390, 90), (390, 170))],
+             [(60, 100, 60, 50, 130, 50), (230, 50, 390, 50, 390, 90), (300, 50, 300, 90), (300, 170, 300, 210, 60, 210, 60, 160),
+              (390, 170, 390, 210, 300, 210)],
+             labels=[("A", (44, 44)), ("B", (300, 38)), ("C", (44, 226))], dots=[(300, 50), (300, 210)])
+
+def d_divider(E, R1, R2):
+    return D(400, 270, [S(E, (60, 110), (60, 170)), S(R1, (300, 45), (300, 115)), S(R2, (300, 150), (300, 220))],
+             [(60, 110, 60, 20, 300, 20, 300, 45), (300, 115, 300, 150), (300, 220, 300, 250, 60, 250, 60, 170)],
+             labels=[("A", (44, 16)), ("B", (314, 136)), ("C", (44, 264))], dots=[(300, 132)])
+
+def d_mixed(E, R1, R2, R3):
+    return D(440, 250, [S(E, (60, 100), (60, 160)), S(R1, (120, 50), (220, 50)), S(R2, (290, 90), (290, 170)), S(R3, (390, 90), (390, 170))],
+             [(60, 100, 60, 50, 120, 50), (220, 50, 390, 50, 390, 90), (290, 50, 290, 90), (390, 170, 390, 210, 60, 210, 60, 160),
+              (290, 170, 290, 210)],
+             labels=[("A", (44, 44)), ("B", (240, 38)), ("C", (44, 226))], dots=[(290, 50), (290, 210)])
+
+def d_two_sources(E1, R1, R3, R2, E2, e2_reversed=False):
+    """Deux sources et une branche commune (nœud N en haut, masse G en bas)."""
+    e2 = S(E2, (380, 160), (380, 100)) if e2_reversed else S(E2, (380, 100), (380, 160))
+    return D(440, 250, [S(E1, (60, 100), (60, 160)), S(R1, (100, 50), (190, 50)), S(R3, (220, 90), (220, 170)),
+                        S(R2, (250, 50), (340, 50)), e2],
+             [(60, 100, 60, 50, 100, 50), (190, 50, 250, 50), (220, 50, 220, 90), (340, 50, 380, 50, 380, 100),
+              (380, 160, 380, 210, 60, 210, 60, 160), (220, 170, 220, 210)],
+             labels=[("N", (226, 40)), ("G", (226, 230))], dots=[(220, 50), (220, 210)])
+
+def d_two(E1="E1", R1="R1", R3="R3", R2="R2", E2="E2", e1=True, e2=True, r3=True, arrows=True, labels=None):
+    """Deux sources et une branche commune, avec variantes : source remplacée par un fil, charge retirée."""
+    sy = [S(R1, (100, 50), (190, 50)), S(R2, (250, 50), (340, 50))]
+    if e1: sy.append(S(E1, (60, 100), (60, 160)))
+    if e2: sy.append(S(E2, (380, 100), (380, 160)))
+    if r3: sy.append(S(R3, (220, 90), (220, 170)))
+    w = [(60, 100 if e1 else 210, 60, 50, 100, 50), (190, 50, 250, 50), (340, 50, 380, 50, 380, 100 if e2 else 210),
+         (380, 160 if e2 else 210, 380, 210, 60, 210, 60, 160 if e1 else 210)]
+    if r3: w += [(220, 50, 220, 90), (220, 170, 220, 210)]
+    ar = [((80, 50), "right", "i1"), ((360, 50), "right", "i2")] + ([((220, 72), "down", "i3")] if r3 else [])
+    return D(470, 250, sy, w, labels=labels or [("N", (226, 36)), ("G", (226, 230))],
+             dots=[(220, 50), (220, 210)] if r3 else [], arrows=ar if arrows else ())
+
+# ================================================================ LABO 1
+L1 = lab(1, "Premier circuit", "playable",
+  "Allumer une ampoule, régler sa luminosité, comparer séries et parallèles.",
+  ["Câbler un circuit simple à partir d'un schéma normalisé.",
+   "Utiliser un potentiomètre en rhéostat pour régler un courant.",
+   "Observer la différence entre un montage série et un montage parallèle.",
+   "Reconnaître les symboles normalisés."],
+  ["topward", "pot55", "bulb", "bornier"],
+  [
+    manip("1a", "Allumer une ampoule",
+      ["Prends l'alimentation Topward, le potentiomètre 55 Ω et une ampoule dans l'armoire.",
+       "Câble le circuit du schéma. Le potentiomètre est utilisé en rhéostat : une extrémité (a ou b) et le curseur c.",
+       "Fais vérifier le montage, puis allume la sortie et règle la source sur 6 V (jamais plus : c'est la tension max de l'ampoule).",
+       "Déplace le curseur du potentiomètre et observe l'ampoule."],
+      [C("E", "dc-source", ["A", "C"], 6, "E = 6 V"), C("P", "potentiometer", ["A", "B", None], 55, "P 55 Ω"), C("L", "bulb", ["B", "C"], label="L")],
+      d_rheostat("E", "P", "L"),
+      [qcm("obs1", "Que se passe-t-il quand tu déplaces le curseur du potentiomètre ?",
+           ["La luminosité de l'ampoule varie", "Rien ne change", "L'ampoule grille immédiatement", "La tension de la source change"],
+           "Le rhéostat modifie la résistance totale du circuit, donc le courant, donc la luminosité."),
+       qcm("obs2", "Pour quelle position du curseur l'ampoule brille-t-elle le plus ?",
+           ["Quand la résistance entre l'extrémité utilisée et le curseur est minimale", "Quand cette résistance est maximale", "La position n'a aucune influence"],
+           "Moins de résistance en série → plus de courant → filament plus chaud → plus de lumière.")]),
+    manip("1b", "Inverser lampe et potentiomètre",
+      ["Permute l'ampoule et le potentiomètre : l'ampoule est maintenant directement reliée au + de la source.",
+       "Fais vérifier le montage puis rallume la source (6 V).",
+       "Compare la luminosité avec le montage précédent pour un même réglage du curseur."],
+      [C("E", "dc-source", ["A", "C"], 6, "E = 6 V"), C("L", "bulb", ["A", "B"], label="L"), C("P", "potentiometer", ["B", "C", None], 55, "P 55 Ω")],
+      D(440, 250, [S("E", (60, 100), (60, 160)), S("L", (150, 50), (270, 50)), S("P", (340, 90), (340, 170), (400, 130))],
+        [(60, 100, 60, 50, 150, 50), (270, 50, 340, 50, 340, 90), (400, 130, 420, 130, 420, 210, 60, 210, 60, 160)],
+        labels=[("A", (44, 44)), ("B", (352, 44)), ("C", (44, 226))]),
+      [qcm("perm", "En permutant la lampe et le potentiomètre (même réglage), la luminosité…",
+           ["est identique", "augmente", "diminue"],
+           "Dans un circuit série, le même courant traverse tous les dipôles : leur ordre n'a pas d'importance.")]),
+    manip("1c", "Deux ampoules en série",
+      ["Monte deux ampoules en série avec la source (sans potentiomètre).",
+       "Fais vérifier, allume et règle la source sur 6 V.",
+       "Compare la luminosité à celle d'une ampoule seule sous 6 V, puis dévisse une ampoule."],
+      [C("E", "dc-source", ["A", "C"], 6, "E = 6 V"), C("L1", "bulb", ["A", "B"], label="L1"), C("L2", "bulb", ["B", "C"], label="L2")],
+      d_series2("E", "L1", "L2"),
+      [qcm("lum", "Par rapport à une ampoule seule sous 6 V, chaque ampoule brille…",
+           ["moins fort", "autant", "plus fort"],
+           "La tension de la source se partage : chaque ampoule ne reçoit qu'environ 3 V."),
+       qcm("devis", "Si tu dévisses L1, que devient L2 ?",
+           ["Elle s'éteint aussi", "Elle brille plus fort", "Elle ne change pas"],
+           "Dévisser L1 ouvre le circuit série : plus aucun courant ne circule.")]),
+    manip("1d", "Deux ampoules en parallèle",
+      ["Monte maintenant les deux ampoules en parallèle sur la source (utilise un bornier pour faire les nœuds si tu veux).",
+       "Fais vérifier, allume et règle la source sur 6 V.",
+       "Compare la luminosité, puis dévisse une des ampoules."],
+      [C("E", "dc-source", ["A", "B"], 6, "E = 6 V"), C("L1", "bulb", ["A", "B"], label="L1"), C("L2", "bulb", ["A", "B"], label="L2")],
+      d_parallel2("E", "L1", "L2"),
+      [qcm("lum", "Chaque ampoule brille…", ["autant qu'une ampoule seule sous 6 V", "moins fort", "plus fort"],
+           "En parallèle, chaque ampoule est soumise à la tension complète de la source."),
+       qcm("devis", "Si tu dévisses L1, L2…", ["reste allumée avec la même luminosité", "s'éteint", "brille plus fort"],
+           "Les branches parallèles sont indépendantes : L2 reste sous 6 V."),
+       qcm("courant", "Avec deux ampoules en parallèle, le courant débité par la source est, par rapport à une seule ampoule…",
+           ["environ deux fois plus grand", "le même", "deux fois plus petit"],
+           "Loi des nœuds : le courant de la source est la somme des courants des branches.")]),
+    manip("1e", "Quiz : symboles normalisés",
+      ["Observe les symboles numérotés du schéma et identifie-les."],
+      [C("S1", "ammeter", ["n1", "n2"], label="1"), C("S2", "voltmeter", ["n3", "n4"], label="2"), C("S3", "resistor", ["n5", "n6"], label="3"),
+       C("S4", "battery", ["n7", "n8"], label="4"), C("S5", "bulb", ["n9", "n10"], label="5"), C("S6", "switch", ["n11", "n12"], label="6"),
+       C("S7", "potentiometer", ["n13", "n14", "n15"], label="7"), C("S8", "dc-source", ["n16", "n17"], label="8")],
+      D(420, 230, [S("S1", (35, 70), (105, 70)), S("S2", (135, 70), (205, 70)), S("S3", (235, 70), (305, 70)), S("S4", (335, 70), (405, 70)),
+                   S("S5", (35, 170), (105, 170)), S("S6", (135, 170), (205, 170)), S("S7", (235, 170), (305, 170), (270, 135)), S("S8", (335, 170), (405, 170))],
+        []),
+      [qcm("s1", "Que représente le symbole 1 ?", ["Un ampèremètre", "Un voltmètre", "Une ampoule", "Une source"], "Un cercle contenant la lettre A : l'ampèremètre, toujours en série."),
+       qcm("s2", "Que représente le symbole 2 ?", ["Un voltmètre", "Un ampèremètre", "Une résistance", "Un interrupteur"], "Un cercle contenant la lettre V : le voltmètre, toujours en parallèle."),
+       qcm("s4", "Que représente le symbole 4 ?", ["Une pile", "Un condensateur", "Une résistance", "Une ampoule"], "Le grand trait est la borne +, le petit trait épais la borne −."),
+       qcm("s5", "Que représente le symbole 5 ?", ["Une lampe (ampoule)", "Un ampèremètre", "Un moteur", "Un voltmètre"], "Un cercle barré d'une croix : la lampe."),
+       qcm("s7", "Que représente le symbole 7 ?", ["Un potentiomètre", "Une résistance simple", "Un interrupteur", "Un rhéostat de puissance ouvert"], "Une résistance avec une flèche (le curseur) : le potentiomètre.")],
+      verify=False),
+  ])
+
+# ================================================================ LABO 2
+L2 = lab(2, "Prise de mesures", "playable",
+  "Connaître ses appareils, lire un code couleur, mesurer U, I et R et estimer la précision.",
+  ["Consulter la carte d'identité des appareils.", "Lire le code couleur d'une résistance et la mesurer à l'ohmmètre.",
+   "Comparer une lecture analogique et une lecture digitale.", "Écrire un résultat sous la forme X = (X̄ ± ΔX) unité et calculer ΔX/X̄."],
+  ["fluke", "wavetek", "avometer", "analog-voltmeter", "resistor", "battery", "pot55", "topward", "bulb"],
+  [
+    manip("2a", "Cartes d'identité des appareils",
+      ["Ouvre la carte d'identité de chaque appareil de mesure (bouton ⓘ dans l'armoire).",
+       "Réponds aux questions à partir de ces cartes."],
+      [], None,
+      [qcm("fluke_rv", "Quelle est la résistance interne du Fluke utilisé en voltmètre ?", ["10 MΩ", "0,01 Ω", "20 kΩ/V", "1 kΩ/V"],
+           "Un bon voltmètre a une très grande résistance interne : il ne dévie presque pas de courant."),
+       qcm("cutout", "Quel appareil possède un disjoncteur (cut-out) qu'il faut réarmer ?", ["L'Avometer", "Le Fluke", "Le Wavetek", "Le voltmètre analogique"],
+           "Les multimètres digitaux sont protégés par un fusible, l'Avometer par un disjoncteur."),
+       qcm("wavetek", "Sur le Wavetek, le calibre est…", ["à choisir manuellement", "automatique", "fixe"],
+           "Le Fluke choisit son calibre tout seul ; avec le Wavetek, c'est toi qui le choisis."),
+       qcm("digit", "Le Fluke affiche « 14.420 » en mA. Que vaut ΔX ?", ["0,001 mA", "0,01 mA", "0,005 mA", "1 % de la mesure"],
+           "Pour un appareil digital, ΔX vaut 1 unité du dernier digit affiché."),
+       qcm("aiguille", "L'aiguille d'un voltmètre est entre les graduations 7,2 V et 7,4 V. On écrit :",
+           ["U = (7,3 ± 0,1) V", "U = (7,2 ± 0,2) V", "U = (7,3 ± 0,2) V", "U = (7,4 ± 0,1) V"],
+           "X̄ = (Xmax + Xmin)/2 = 7,3 V et ΔX = (Xmax − Xmin)/2 = 0,1 V."),
+       qcm("vm_calibre", "Comment choisit-on le calibre du voltmètre analogique ?",
+           ["En branchant le câble rouge sur la borne du calibre voulu (3, 15 ou 30 V)", "Avec un bouton rotatif", "Il est automatique"],
+           "Chaque borne rouge correspond à un calibre ; la borne − (COM) est commune.")],
+      verify=False),
+    manip("2b", "Code couleur et ohmmètre",
+      ["Prends trois résistances : 100 Ω, 1 kΩ et 1 MΩ (repère-les à leur code couleur !).",
+       "Mesure chacune à l'ohmmètre (bornes VΩ et COM d'un multimètre digital en mode Ω). Aucune source ne doit être branchée.",
+       "Note chaque mesure avec son incertitude."],
+      [C("R1", "resistor", ["A", "B"], 100, "R1 = 100 Ω"), C("R2", "resistor", ["C", "D"], 1000, "R2 = 1 kΩ"), C("R3", "resistor", ["E", "F"], 1000000, "R3 = 1 MΩ")],
+      D(360, 220, [S("R1", (100, 45), (260, 45)), S("R2", (100, 115), (260, 115)), S("R3", (100, 185), (260, 185))], []),
+      [qcm("couleurs1k", "Quelles sont les couleurs d'une résistance de 1 kΩ ?",
+           ["marron – noir – rouge – or", "marron – noir – marron – or", "rouge – rouge – marron – or", "marron – noir – orange – or"],
+           "1 (marron), 0 (noir), ×100 (rouge) = 1000 Ω ; or = ±5 %."),
+       qcm("couleurs1M", "Et celles d'une résistance de 1 MΩ ?",
+           ["marron – noir – vert – or", "marron – noir – jaune – or", "marron – noir – bleu – or", "vert – noir – marron – or"],
+           "1 (marron), 0 (noir), ×100 000 (vert) = 1 000 000 Ω."),
+       meas("r100", "Mesure R1 (100 Ω)", res_of("R1"), "Ω"),
+       meas("r1k", "Mesure R2 (1 kΩ)", res_of("R2"), "Ω"),
+       meas("r1M", "Mesure R3 (1 MΩ)", res_of("R3"), "Ω"),
+       qcm("tol", "Pourquoi la valeur mesurée diffère-t-elle un peu de la valeur nominale ?",
+           ["À cause de la tolérance de fabrication (anneau or : ±5 %)", "Parce que l'ohmmètre est défectueux", "Parce que la résistance chauffe"],
+           "Une résistance « 1 kΩ ±5 % » peut valoir entre 950 et 1050 Ω.")],
+      verify=False),
+    manip("2c", "Tension d'une pile : analogique vs digital",
+      ["Prends un bornier à pile LR20.",
+       "Mesure sa tension avec un appareil analogique (Avometer ou voltmètre analogique), puis avec un multimètre digital.",
+       "Choisis le calibre le plus adapté à chaque fois. Utilise le zoom du cadran pour lire l'aiguille."],
+      [C("P", "battery", ["A", "B"], 1.5, "pile 1,5 V"), C("V", "voltmeter", ["A", "B"], label="V")],
+      D(300, 240, [S("P", (60, 80), (60, 160)), S("V", (220, 80), (220, 160))],
+        [(60, 80, 60, 40, 220, 40, 220, 80), (60, 160, 60, 200, 220, 200, 220, 160)], labels=[("A", (44, 36)), ("B", (44, 214))]),
+      [meas("u_ana", "Tension de la pile, appareil analogique", across("P"), "V", genre="analog",
+            hint="Repère les deux graduations qui encadrent l'aiguille : X̄ = (Xmax + Xmin)/2, ΔX = (Xmax − Xmin)/2."),
+       meas("u_dig", "Tension de la pile, appareil digital", across("P"), "V", genre="digital"),
+       num("prec_ana", "Précision relative de la mesure analogique ΔX/X̄", "%", precision("u_ana"), 0.05,
+           hint="ΔX/X̄ × 100, avec tes valeurs."),
+       num("prec_dig", "Précision relative de la mesure digitale ΔX/X̄", "%", precision("u_dig"), 0.05),
+       qcm("best", "Quel appareil donne ici la mesure la plus précise ?", ["Le multimètre digital", "L'appareil analogique", "Ils sont équivalents"],
+           "La précision relative ΔX/X̄ est bien plus petite avec le digital.")],
+      verify=False),
+    manip("2d", "Régler le potentiomètre à 30 Ω",
+      ["Prends le potentiomètre 55 Ω, sans aucune source.",
+       "Branche un ohmmètre entre une extrémité et le curseur.",
+       "Règle le curseur pour lire 30 Ω (à ±1 Ω près) et note la mesure."],
+      [C("P", "potentiometer", ["A", "B", None], 55, "P 55 Ω")],
+      D(320, 200, [S("P", (80, 120), (240, 120), (160, 70))], [(160, 70, 160, 40)], labels=[("a", (66, 112)), ("c", (168, 40)), ("b", (246, 112))]),
+      [meas("r30", "Résistance entre l'extrémité et le curseur, réglée à 30 Ω", res_of("P"), "Ω", target={"value": 30, "tolerance": 1}),
+       qcm("ab", "Que vaut la résistance entre les deux extrémités a et b ?", ["55 Ω, quelle que soit la position du curseur", "30 Ω", "0 Ω", "25 Ω"],
+           "Le curseur glisse sur la piste ; entre les extrémités on mesure toujours la piste entière.")],
+      verify=False),
+    manip("2e", "Courant et tension de l'ampoule",
+      ["Monte l'ampoule avec un ampèremètre en série et un voltmètre en parallèle.",
+       "Fais vérifier le montage, allume et règle la source sur 6 V.",
+       "Mesure I et U, puis calcule la précision de chaque mesure et la résistance de l'ampoule allumée."],
+      [C("E", "dc-source", ["A", "C"], 6, "E = 6 V"), C("A1", "ammeter", ["A", "B"], label="A"), C("L", "bulb", ["B", "C"], label="L"), C("V1", "voltmeter", ["B", "C"], label="V")],
+      d_meter_loop("E", "A1", "L", "V1"),
+      [meas("i", "Courant I dans l'ampoule", through("L"), "A"),
+       meas("u", "Tension U aux bornes de l'ampoule", across("L"), "V"),
+       num("prec_i", "Précision relative ΔI/I", "%", precision("i"), 0.05),
+       num("prec_u", "Précision relative ΔU/U", "%", precision("u"), 0.05),
+       num("r", "Résistance de l'ampoule allumée R = U/I", "Ω", quotient("u", "i"), 0.03)]),
+  ])
+
+# ================================================================ LABO 3
+L3 = lab(3, "Loi d'Ohm", "playable",
+  "Tensions dans un circuit simple, interrupteur, caractéristiques U(I) d'une résistance et d'une ampoule.",
+  ["Mesurer les tensions entre différents points d'un circuit.", "Comprendre le rôle d'un interrupteur ouvert ou fermé.",
+   "Tracer la caractéristique U(I) d'une résistance et en déduire R.", "Montrer que l'ampoule n'est pas un dipôle linéaire."],
+  ["topward", "resistor", "switch", "pot2k2", "bulb", "fluke", "wavetek"],
+  [
+    manip("3a", "Circuit mono-résistif",
+      ["Monte la résistance de 1 kΩ sur la source réglée à 10 V.",
+       "Mesure les tensions UAB, UBC, UCD, UDA (borne + du voltmètre sur la première lettre, COM sur la seconde) et le courant I.",
+       "A et B sont reliés par un simple câble, de même que C et D."],
+      [C("E", "dc-source", ["A", "D"], 10, "E = 10 V"), C("R", "resistor", ["B", "C"], 1000, "R = 1 kΩ")],
+      D(400, 250, [S("E", (60, 100), (60, 160)), S("R", (340, 90), (340, 170))],
+        [(60, 100, 60, 50, 340, 50, 340, 90), (340, 170, 340, 210, 60, 210, 60, 160)],
+        labels=[("A", (44, 44)), ("B", (352, 44)), ("C", (352, 226)), ("D", (44, 226))]),
+      [meas("uab", "UAB", between("A", "B"), "V"), meas("ubc", "UBC", between("B", "C"), "V"),
+       meas("ucd", "UCD", between("C", "D"), "V"), meas("uda", "UDA", between("D", "A"), "V"),
+       meas("i", "Courant I", through("R"), "A"),
+       qcm("nulles", "Pourquoi UAB et UCD sont-elles (quasi) nulles ?",
+           ["Entre A et B il n'y a qu'un câble de résistance quasi nulle : U = R·I ≈ 0", "Parce qu'aucun courant ne circule dans le câble", "Parce que le voltmètre est mal branché"],
+           "Le courant circule bien dans le câble, mais sa résistance est quasi nulle."),
+       qcm("maille", "Que vaut UAB + UBC + UCD + UDA ?", ["0 V (loi des mailles)", "10 V", "20 V"],
+           "En parcourant une maille, la somme algébrique des tensions est nulle."),
+       num("r", "Calcule R = UBC / I", "Ω", quotient("ubc", "i"), 0.03)],
+      aliases={"B": "A", "C": "D"}),
+    manip("3b", "Deux résistances et un interrupteur",
+      ["Monte en série : la source (10 V), l'interrupteur K, R1 = 1 kΩ et R2 = 2,2 kΩ.",
+       "Interrupteur fermé : mesure I et la tension aux bornes de R2.",
+       "Interrupteur ouvert : mesure la tension aux bornes de K et aux bornes de R1."],
+      [C("E", "dc-source", ["A", "D"], 10, "E = 10 V"), C("K", "switch", ["A", "B"], label="K"), C("R1", "resistor", ["B", "C"], 1000, "R1 = 1 kΩ"),
+       C("R2", "resistor", ["C", "D"], 2200, "R2 = 2,2 kΩ")],
+      d_series3("E", "K", "R1", "R2"),
+      [meas("i_f", "K fermé : courant I", through("R1"), "A", requires={"component": "K", "state": "closed"}),
+       meas("u2_f", "K fermé : tension aux bornes de R2", across("R2"), "V", requires={"component": "K", "state": "closed"}),
+       meas("uk_o", "K ouvert : tension aux bornes de K", across("K"), "V", requires={"component": "K", "state": "open"}),
+       meas("u1_o", "K ouvert : tension aux bornes de R1", across("R1"), "V", requires={"component": "K", "state": "open"}),
+       qcm("why", "Interrupteur ouvert, pourquoi toute la tension de la source se retrouve-t-elle aux bornes de K ?",
+           ["Aucun courant ne circule : U = R·I = 0 dans les résistances, donc UK = E (loi des mailles)", "Parce que K a une très petite résistance", "Parce que la source débite plus de courant"],
+           "Circuit ouvert → I = 0 → pas de chute de tension dans R1 et R2.")]),
+    manip("3c", "Caractéristique U(I) d'une résistance de 1 kΩ",
+      ["Monte la résistance de 1 kΩ en série avec le potentiomètre 2,2 kΩ (en rhéostat) et un ampèremètre, sous 10 V.",
+       "Place un voltmètre aux bornes de la résistance.",
+       "Pour au moins 5 positions du curseur, note I et U dans le tableau.",
+       "Trace U(I) et donne la pente de la droite."],
+      [C("E", "dc-source", ["A", "D"], 10, "E = 10 V"), C("P", "potentiometer", ["A", "B", None], 2200, "P 2,2 kΩ"), C("R", "resistor", ["B", "C"], 1000, "R = 1 kΩ"),
+       C("A1", "ammeter", ["C", "D"], label="A"), C("V1", "voltmeter", ["B", "C"], label="V")],
+      D(460, 250, [S("E", (60, 100), (60, 160)), S("P", (110, 50), (210, 50), (160, 20)), S("R", (340, 90), (340, 170)), S("V1", (420, 90), (420, 170)),
+                   S("A1", (300, 210), (180, 210))],
+        [(60, 100, 60, 50, 110, 50), (160, 20, 420, 20, 420, 90), (340, 20, 340, 90), (340, 170, 340, 210, 300, 210), (420, 170, 420, 210, 340, 210),
+         (180, 210, 60, 210, 60, 160)],
+        labels=[("A", (44, 44)), ("B", (346, 14)), ("C", (352, 226)), ("D", (44, 226))], dots=[(340, 20), (340, 210)]),
+      [series("ui", "Caractéristique U(I) de la résistance", axis("Courant", "I", through("R"), "A"), axis("Tension", "U", across("R"), "V"), 5, "slope", "Ω",
+              "Pente de la droite U(I) (avec son unité)"),
+       qcm("pente", "Que représente la pente de la droite U(I) ?", ["La résistance R", "La puissance dissipée", "La tension de la source"],
+           "U = R·I : la caractéristique est une droite passant par l'origine, de pente R.")]),
+    manip("3d", "Caractéristique de l'ampoule",
+      ["Monte l'ampoule avec un ampèremètre en série et un voltmètre en parallèle.",
+       "Fais varier la tension de la source de 0,5 V à 6 V et relève au moins 6 points (I ; U).",
+       "Mesure U et I à 6 V, puis la résistance à froid R0 de l'ampoule (source éteinte !).",
+       "Déduis-en la température du filament : T = T0 + (R/R0 − 1)/α, avec α = 0,0047 /°C et T0 = 20 °C."],
+      [C("E", "dc-source", ["A", "C"], 6, "E ≤ 6 V"), C("A1", "ammeter", ["A", "B"], label="A"), C("L", "bulb", ["B", "C"], label="L"), C("V1", "voltmeter", ["B", "C"], label="V")],
+      d_meter_loop("E", "A1", "L", "V1"),
+      [series("uil", "Caractéristique U(I) de l'ampoule", axis("Courant", "I", through("L"), "A"), axis("Tension", "U", across("L"), "V"), 6, "none"),
+       qcm("droite", "La caractéristique U(I) de l'ampoule est-elle une droite ?",
+           ["Non : sa pente (la résistance) augmente avec le courant", "Oui, comme pour une résistance", "Non : la pente diminue avec le courant"],
+           "Le filament chauffe, et la résistance du tungstène augmente avec la température."),
+       meas("u6", "À 6 V : tension U aux bornes de l'ampoule", across("L"), "V"),
+       meas("i6", "À 6 V : courant I dans l'ampoule", through("L"), "A"),
+       meas("r0", "Source éteinte : résistance à froid R0 de l'ampoule", res_of("L"), "Ω"),
+       num("t", "Température du filament à 6 V", "°C",
+           {"kind": "filament-temperature", "voltage": "u6", "current": "i6", "coldResistance": "r0"}, 0.05,
+           "T = T0 + (R/R0 − 1)/α : le filament dépasse les 2000 °C !")]),
+  ])
+
+# ================================================================ LABO 4
+L4 = lab(4, "Circuits de base", "playable",
+  "Associations série et parallèle, diviseurs de tension et de courant, circuit mixte.",
+  ["Mesurer et calculer une résistance équivalente.", "Vérifier les formules des diviseurs de tension et de courant.",
+   "Analyser un circuit mixte.", "Observer des ampoules en parallèle."],
+  ["topward", "resistor", "bornier", "bulb", "fluke", "wavetek"],
+  [
+    manip("4a", "Résistances en série",
+      ["Monte en série R1 = 100 Ω, R2 = 220 Ω et R3 = 470 Ω, sans source.",
+       "Mesure à l'ohmmètre la résistance équivalente entre A et D."],
+      [C("R1", "resistor", ["A", "B"], 100, "R1 = 100 Ω"), C("R2", "resistor", ["B", "C"], 220, "R2 = 220 Ω"), C("R3", "resistor", ["C", "D"], 470, "R3 = 470 Ω")],
+      D(420, 160, [S("R1", (30, 80), (130, 80)), S("R2", (160, 80), (260, 80)), S("R3", (290, 80), (390, 80))],
+        [(130, 80, 160, 80), (260, 80, 290, 80)], labels=[("A", (24, 64)), ("B", (140, 64)), ("C", (270, 64)), ("D", (384, 64))]),
+      [num("req_th", "Résistance équivalente théorique", "Ω", const(790), 0.01),
+       meas("req", "Résistance équivalente mesurée entre A et D", res_between("A", "D"), "Ω"),
+       qcm("regle", "En série, la résistance équivalente…", ["est la somme des résistances", "est plus petite que la plus petite résistance", "est le produit des résistances"],
+           "Req = R1 + R2 + R3.")],
+      verify=False),
+    manip("4b", "Résistances en parallèle",
+      ["Monte R1 = 1 kΩ et R2 = 2,2 kΩ en parallèle, sans source.", "Mesure la résistance équivalente entre A et B."],
+      [C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["A", "B"], 2200, "R2 = 2,2 kΩ")],
+      D(380, 200, [S("R1", (120, 60), (260, 60)), S("R2", (120, 150), (260, 150))],
+        [(50, 105, 90, 105, 90, 60, 120, 60), (90, 105, 90, 150, 120, 150), (260, 60, 290, 60, 290, 105, 330, 105), (290, 105, 290, 150, 260, 150)],
+        labels=[("A", (40, 96)), ("B", (334, 96))], dots=[(90, 105), (290, 105)]),
+      [num("req_th", "Résistance équivalente théorique R1·R2/(R1 + R2)", "Ω", const(687.5), 0.01),
+       meas("req", "Résistance équivalente mesurée", res_between("A", "B"), "Ω"),
+       qcm("regle", "En parallèle, la résistance équivalente…", ["est plus petite que la plus petite des résistances", "est la somme des résistances", "est la moyenne des résistances"],
+           "1/Req = 1/R1 + 1/R2.")],
+      verify=False),
+    manip("4c", "Diviseur de tension",
+      ["Monte le diviseur de tension : 10 V, R1 = 1 kΩ et R2 = 100 Ω en série.",
+       "Calcule U2 théorique, puis mesure U1 et U2."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["B", "C"], 100, "R2 = 100 Ω")],
+      d_divider("E", "R1", "R2"),
+      [num("u2_th", "U2 théorique = E·R2/(R1 + R2)", "V", const(10 * 100 / 1100), 0.01),
+       meas("u2", "U2 mesurée", across("R2"), "V"), meas("u1", "U1 mesurée", across("R1"), "V"),
+       qcm("somme", "Que vaut U1 + U2 ?", ["E, la tension de la source", "0 V", "U2 × 2"], "Loi des mailles : les tensions se partagent la tension de la source.")]),
+    manip("4d", "Diviseur de courant",
+      ["Monte R1 = 1 kΩ et R2 = 2,2 kΩ en parallèle sur la source (10 V).",
+       "Insère successivement l'ampèremètre en série dans la branche de la source, de R1, puis de R2."],
+      [C("E", "dc-source", ["A", "B"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["A", "B"], 2200, "R2 = 2,2 kΩ")],
+      d_parallel2("E", "R1", "R2"),
+      [num("i1_th", "Courant théorique I1 dans R1", "A", const(0.01), 0.01, hint="Tu peux répondre en mA : « 10 mA »."),
+       meas("it", "Courant total I débité par la source", through("E"), "A"),
+       meas("i1", "Courant I1 dans R1", through("R1"), "A"), meas("i2", "Courant I2 dans R2", through("R2"), "A"),
+       qcm("noeuds", "Que vaut I1 + I2 ?", ["I, le courant total (loi des nœuds)", "0", "I/2"], "Ce qui entre dans un nœud en ressort.")]),
+    manip("4e", "Circuit mixte 12 V",
+      ["Monte R1 = 100 Ω en série avec l'association parallèle R2 = 1 kΩ // R3 = 2,2 kΩ, sous 12 V.",
+       "Mesure le courant total et les tensions."],
+      [C("E", "dc-source", ["A", "C"], 12, "E = 12 V"), C("R1", "resistor", ["A", "B"], 100, "R1 = 100 Ω"), C("R2", "resistor", ["B", "C"], 1000, "R2 = 1 kΩ"),
+       C("R3", "resistor", ["B", "C"], 2200, "R3 = 2,2 kΩ")],
+      d_mixed("E", "R1", "R2", "R3"),
+      [num("req_th", "Résistance équivalente théorique du circuit", "Ω", const(787.5), 0.01),
+       meas("i", "Courant total", through("R1"), "A"), meas("u1", "Tension aux bornes de R1", across("R1"), "V"),
+       meas("u2", "Tension aux bornes de R2", across("R2"), "V"),
+       qcm("par", "Les tensions aux bornes de R2 et de R3 sont…", ["égales (dipôles en parallèle)", "différentes", "nulles"],
+           "Deux dipôles en parallèle ont la même tension à leurs bornes.")]),
+    manip("4f", "Ampoules en parallèle : en dévisser une",
+      ["Monte deux ampoules en parallèle sous 6 V, avec un ampèremètre en série avec la source.",
+       "Mesure le courant total, puis dévisse L2 et mesure-le à nouveau."],
+      [C("E", "dc-source", ["A", "B"], 6, "E = 6 V"), C("L1", "bulb", ["A", "B"], label="L1"), C("L2", "bulb", ["A", "B"], label="L2")],
+      d_parallel2("E", "L1", "L2"),
+      [meas("i2", "Courant total, deux ampoules vissées", through("E"), "A", requires={"component": "L2", "state": "screwed"}),
+       meas("i1", "Courant total, L2 dévissée", through("E"), "A", requires={"component": "L2", "state": "unscrewed"}),
+       num("rapport", "Rapport I(2 ampoules) / I(1 ampoule)", "", quotient("i2", "i1"), 0.03),
+       qcm("lum", "Quand on dévisse L2, L1…", ["continue de briller de la même façon", "s'éteint", "brille plus fort"],
+           "L1 reste sous la même tension ; seul le courant total change.")]),
+  ])
+
+# ================================================================ LABOS 5 à 10 (à venir)
+L5 = lab(5, "Théorème de superposition", "playable",
+  "Circuit à deux sources : superposition, court-circuit d'une source, influence de l'ampèremètre.",
+  ["Vérifier le théorème de superposition.", "Remplacer une source par un court-circuit (un fil).",
+   "Additionner algébriquement des courants (le signe compte).",
+   "Montrer que la résistance interne de l'ampèremètre fausse la mesure, puis mesurer indirectement le courant."],
+  ["topward", "grey-supply", "resistor", "bornier", "fluke", "wavetek"],
+  [
+    manip("5a", "Les deux sources",
+      ["E1 = 10 V (Topward) avec R1 = 100 Ω, E2 = 5 V (alimentation grise) avec R2 = 20 Ω, branche commune R3 = 10 Ω.",
+       "Les deux sources ont leur borne + en haut du schéma.",
+       "Mesure les courants i1, i2 et i3 avec leur signe : positif dans le sens de la flèche, négatif sinon."],
+      [C("E1", "dc-source", ["P1", "G"], 10, "E1 = 10 V"), C("R1", "resistor", ["P1", "N"], 100, "R1 = 100 Ω"), C("R3", "resistor", ["N", "G"], 10, "R3 = 10 Ω"),
+       C("R2", "resistor", ["N", "P2"], 20, "R2 = 20 Ω"), C("E2", "dc-source", ["P2", "G"], 5, "E2 = 5 V")],
+      d_two(),
+      [meas("i1", "Courant i1", through("R1"), "A", signed=True), meas("i2", "Courant i2", through("R2"), "A", signed=True),
+       meas("i3", "Courant i3", through("R3"), "A", signed=True),
+       qcm("neg", "i2 est négatif. Qu'est-ce que cela signifie ?",
+           ["Le courant circule dans R2 en sens inverse de la flèche du schéma", "L'ampèremètre est en panne", "La source E2 ne débite pas"],
+           "Le sens de la flèche est un choix arbitraire ; le signe du résultat donne le sens réel.")]),
+    manip("5b", "E1 seule : E2 remplacée par un fil",
+      ["Coupe et retire l'alimentation E2 et remplace-la par un câble (court-circuit).",
+       "Ne court-circuite jamais une alimentation allumée : on enlève la source, puis on met le fil à sa place.",
+       "Mesure à nouveau i1', i2' et i3', toujours signés selon les flèches."],
+      [C("E1", "dc-source", ["P1", "G"], 10, "E1 = 10 V"), C("R1", "resistor", ["P1", "N"], 100, "R1 = 100 Ω"), C("R3", "resistor", ["N", "G"], 10, "R3 = 10 Ω"),
+       C("R2", "resistor", ["N", "G"], 20, "R2 = 20 Ω")],
+      d_two(e2=False),
+      [meas("i1", "Courant i1'", through("R1"), "A", signed=True), meas("i2", "Courant i2'", through("R2"), "A", signed=True),
+       meas("i3", "Courant i3'", through("R3"), "A", signed=True)]),
+    manip("5c", "E2 seule : E1 remplacée par un fil, puis superposition",
+      ["Remets E2, retire E1 et remplace-la par un câble.", "Mesure i1'', i2'' et i3''.",
+       "Additionne algébriquement les courants partiels et compare aux courants mesurés avec les deux sources (5a)."],
+      [C("R1", "resistor", ["G", "N"], 100, "R1 = 100 Ω"), C("R3", "resistor", ["N", "G"], 10, "R3 = 10 Ω"),
+       C("R2", "resistor", ["N", "P2"], 20, "R2 = 20 Ω"), C("E2", "dc-source", ["P2", "G"], 5, "E2 = 5 V")],
+      d_two(e1=False),
+      [meas("i1", "Courant i1''", through("R1"), "A", signed=True), meas("i2", "Courant i2''", through("R2"), "A", signed=True),
+       meas("i3", "Courant i3''", through("R3"), "A", signed=True),
+       num("s1", "i1' + i1'' (avec les signes)", "A", ssum(("5b/i1", 1), ("5c/i1", 1)), 0.0, hint="Réponds par exemple « 78,1 mA »."),
+       num("s2", "i2' + i2''", "A", ssum(("5b/i2", 1), ("5c/i2", 1)), 0.0),
+       num("s3", "i3' + i3''", "A", ssum(("5b/i3", 1), ("5c/i3", 1)), 0.0),
+       qcm("superpo", "Compare ces sommes aux courants i1, i2, i3 mesurés en 5a.",
+           ["Elles sont égales aux erreurs de mesure près : c'est le théorème de superposition",
+            "Elles sont deux fois plus grandes", "Elles n'ont aucun rapport"],
+           "Dans un circuit linéaire, chaque courant est la somme algébrique des courants dus à chaque source seule.")]),
+    manip("5d", "L'ampèremètre perturbe la mesure (mode réaliste)",
+      ["Mode réaliste imposé : la résistance interne des appareils est prise en compte.",
+       "Remonte le circuit complet (5a). Mesure i3 à l'ampèremètre : sa résistance (quelques dixièmes d'ohm) n'est pas négligeable devant R3 = 10 Ω.",
+       "Retire l'ampèremètre, mesure la tension U3 aux bornes de R3 au voltmètre, puis la valeur exacte de R3 à l'ohmmètre (sources coupées).",
+       "Calcule I3 = U3 / R3 et compare."],
+      [C("E1", "dc-source", ["P1", "G"], 10, "E1 = 10 V"), C("R1", "resistor", ["P1", "N"], 100, "R1 = 100 Ω"), C("R3", "resistor", ["N", "G"], 10, "R3 = 10 Ω"),
+       C("R2", "resistor", ["N", "P2"], 20, "R2 = 20 Ω"), C("E2", "dc-source", ["P2", "G"], 5, "E2 = 5 V")],
+      d_two(),
+      [meas("i3a", "i3 mesuré à l'ampèremètre", through("R3"), "A", signed=True),
+       meas("u3", "Tension U3 aux bornes de R3 (sans ampèremètre)", across("R3"), "V", signed=True),
+       meas("r3", "Résistance R3 (ohmmètre, sources coupées)", res_of("R3"), "Ω"),
+       num("i3i", "Courant I3 = U3 / R3 (mesure indirecte)", "A", quotient("u3", "r3"), 0.01),
+       qcm("perturb", "Pourquoi i3 mesuré à l'ampèremètre est-il plus petit que U3/R3 ?",
+           ["La résistance interne de l'ampèremètre s'ajoute à R3 dans la branche et diminue le courant",
+            "L'ampèremètre est mal étalonné", "Le voltmètre consomme tout le courant"],
+           "Un ampèremètre réel n'est pas un fil parfait : il faut que sa résistance soit très petite devant celle de la branche.")],
+      realistic=True),
+  ])
+
+L6 = lab(6, "Lois de Kirchhoff", "playable",
+  "Loi d'Ohm généralisée dans une maille, lois des mailles et des nœuds.",
+  ["Appliquer la loi d'Ohm généralisée.", "Vérifier la loi des mailles : la somme algébrique des tensions est nulle.",
+   "Vérifier la loi des nœuds : la somme des courants entrants égale celle des courants sortants.",
+   "Juger si une somme est nulle « aux erreurs de mesure près »."],
+  ["topward", "grey-supply", "resistor", "bornier", "fluke", "wavetek"],
+  [
+    manip("6a", "Une maille, deux sources en opposition",
+      ["Une seule maille : E1 = 12 V, E2 = 8 V (en opposition), R1 = 100 Ω, R2 = 220 Ω, R3 = 390 Ω.",
+       "Mesure le courant I (sens de la flèche), puis les tensions UAB, UBC, UCE, UED et UDA, avec leur signe.",
+       "Pour UAB : borne VΩ du voltmètre en A, COM en B."],
+      [C("E1", "dc-source", ["A", "D"], 12, "E1 = 12 V"), C("R1", "resistor", ["A", "B"], 100, "R1 = 100 Ω"), C("R2", "resistor", ["B", "C"], 220, "R2 = 220 Ω"),
+       C("E2", "dc-source", ["C", "E"], 8, "E2 = 8 V"), C("R3", "resistor", ["E", "D"], 390, "R3 = 390 Ω")],
+      D(450, 250, [S("E1", (60, 100), (60, 160)), S("R1", (110, 50), (200, 50)), S("R2", (230, 50), (320, 50)), S("E2", (360, 90), (360, 170)),
+                   S("R3", (260, 210), (150, 210))],
+        [(60, 100, 60, 50, 110, 50), (200, 50, 230, 50), (320, 50, 360, 50, 360, 90), (360, 170, 360, 210, 260, 210), (150, 210, 60, 210, 60, 160)],
+        labels=[("A", (44, 44)), ("B", (215, 36)), ("C", (370, 44)), ("E", (370, 226)), ("D", (44, 226))],
+        arrows=[((85, 50), "right", "I")]),
+      [num("i_th", "Courant théorique I = (E1 − E2)/(R1 + R2 + R3)", "A", const(4 / 710), 0.02),
+       meas("i", "Courant I", through("R1"), "A", signed=True),
+       meas("uab", "UAB", between("A", "B"), "V", signed=True), meas("ubc", "UBC", between("B", "C"), "V", signed=True),
+       meas("uce", "UCE", between("C", "E"), "V", signed=True), meas("ued", "UED", between("E", "D"), "V", signed=True),
+       meas("uda", "UDA", between("D", "A"), "V", signed=True),
+       num("maille", "Somme UAB + UBC + UCE + UED + UDA", "V",
+           ssum(("uab", 1), ("ubc", 1), ("uce", 1), ("ued", 1), ("uda", 1), zero=True), 0.0,
+           "Loi des mailles : en faisant le tour d'une maille, la somme algébrique des tensions est nulle."),
+       qcm("ohmgen", "Pourquoi I = (E1 − E2)/(R1 + R2 + R3) ?",
+           ["Les deux f.é.m. sont en opposition : leurs effets se soustraient, et les résistances en série s'additionnent",
+            "Parce que E2 est plus petite", "Parce que le courant se partage entre les résistances"],
+           "Loi d'Ohm généralisée : ΣE (avec leur signe) = ΣR · I.")]),
+    manip("6b", "Deux mailles : lois des nœuds et des mailles",
+      ["E1 = 10 V et E2 = 8 V (+ en haut), R1 = 1 kΩ, R2 = 2,2 kΩ, branche commune R3 = 470 Ω.",
+       "Mesure les trois courants (signés selon les flèches) et vérifie la loi des nœuds en N.",
+       "Mesure les tensions aux bornes de chaque élément (VΩ sur le premier nœud indiqué, COM sur le second) et vérifie la loi des mailles."],
+      [C("E1", "dc-source", ["P1", "G"], 10, "E1 = 10 V"), C("R1", "resistor", ["P1", "N"], 1000, "R1 = 1 kΩ"), C("R3", "resistor", ["N", "G"], 470, "R3 = 470 Ω"),
+       C("R2", "resistor", ["N", "P2"], 2200, "R2 = 2,2 kΩ"), C("E2", "dc-source", ["P2", "G"], 8, "E2 = 8 V")],
+      d_two(),
+      [meas("i1", "Courant i1", through("R1"), "A", signed=True), meas("i2", "Courant i2", through("R2"), "A", signed=True),
+       meas("i3", "Courant i3", through("R3"), "A", signed=True),
+       num("noeud", "Loi des nœuds en N : i1 − i2 − i3", "A", ssum(("i1", 1), ("i2", -1), ("i3", -1), zero=True), 0.0,
+           "Ce qui entre dans un nœud en ressort : i1 = i2 + i3."),
+       meas("ue1", "Tension aux bornes de E1 (+ vers −)", across("E1"), "V", signed=True),
+       meas("u1", "Tension aux bornes de R1 (côté E1 vers N)", across("R1"), "V", signed=True),
+       meas("u3", "Tension aux bornes de R3 (N vers G)", across("R3"), "V", signed=True),
+       num("m1", "Maille de gauche : UE1 − UR1 − UR3", "V", ssum(("ue1", 1), ("u1", -1), ("u3", -1), zero=True), 0.0),
+       meas("u2", "Tension aux bornes de R2 (N vers E2)", across("R2"), "V", signed=True),
+       meas("ue2", "Tension aux bornes de E2 (+ vers −)", across("E2"), "V", signed=True),
+       num("m2", "Maille de droite : UR3 − UR2 − UE2", "V", ssum(("u3", 1), ("u2", -1), ("ue2", -1), zero=True), 0.0),
+       qcm("zero", "La somme mesurée n'est pas exactement 0. Pourquoi la loi est-elle quand même vérifiée ?",
+           ["L'écart est plus petit que la somme des incertitudes ΔX des mesures", "Parce que la loi n'est qu'approximative", "Parce que les sources ne sont pas idéales"],
+           "Une loi est vérifiée expérimentalement si l'écart est compatible avec les incertitudes de mesure.")]),
+  ])
+
+L7 = lab(7, "Puissance et appareils réels", "coming-soon",
+  "Bilan de puissance, résistance interne des appareils selon le calibre, montages amont et aval.",
+  ["Établir un bilan de puissance.", "Mesurer la résistance interne d'un appareil selon son calibre.", "Choisir entre montage amont et aval."],
+  ["topward", "resistor", "fluke", "wavetek", "avometer", "analog-voltmeter"],
+  [
+    manip("7a", "Bilan de puissance",
+      ["E = 10 V, R1 = 100 Ω et R2 = 220 Ω en série.", "Mesure U et I pour chaque élément et calcule les puissances."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 100, "R1 = 100 Ω"), C("R2", "resistor", ["B", "C"], 220, "R2 = 220 Ω")],
+      d_series2("E", "R1", "R2"),
+      [meas("i", "Courant", through("R1"), "A"), meas("u1", "Tension aux bornes de R1", across("R1"), "V"),
+       num("p1", "Puissance dissipée dans R1", "W", product("u1", "i"), 0.03)]),
+    manip("7b", "Montages amont et aval",
+      ["Mesure une résistance de 1 MΩ puis de 5 Ω par la méthode voltampèremétrique, en montage amont puis aval (mode réaliste).",
+       "Compare U/I à la valeur de la résistance."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("A1", "ammeter", ["A", "B"], label="A"), C("R", "resistor", ["B", "C"], 1000000, "R = 1 MΩ"),
+       C("V1", "voltmeter", ["B", "C"], label="V")],
+      d_meter_loop("E", "A1", "R", "V1"),
+      [qcm("aval", "Pour mesurer une grande résistance (1 MΩ), quel montage choisir ?",
+           ["Amont : le voltmètre englobe l'ampèremètre", "Aval : le voltmètre est directement aux bornes de R", "Peu importe"],
+           "En aval, le courant du voltmètre (10 MΩ) n'est plus négligeable devant celui de R.")]),
+  ], forceRealistic=True)
+
+L8 = lab(8, "Résistance interne d'une pile", "coming-soon",
+  "Pile LR20 à vide et en charge, piles en série, droite caractéristique U(I).",
+  ["Mesurer la f.é.m. d'une pile à vide.", "Déterminer sa résistance interne à partir de la droite U(I)."],
+  ["battery", "rheostat", "resistor", "fluke", "wavetek"],
+  [
+    manip("8a", "Caractéristique U(I) de la pile",
+      ["Branche la pile sur le rhéostat 10 Ω avec un ampèremètre en série.", "Relève U et I pour plusieurs réglages du rhéostat."],
+      [C("P", "battery", ["A", "C"], 1.5, "pile"), C("A1", "ammeter", ["A", "B"], label="A"), C("Rh", "potentiometer", ["B", "C", None], 10, "Rh 10 Ω"),
+       C("V1", "voltmeter", ["A", "C"], label="V")],
+      d_meter_loop("P", "A1", "Rh", "V1"),
+      [series("ui", "Caractéristique U(I) de la pile", axis("Courant", "I", through("P"), "A"), axis("Tension", "U", across("P"), "V"), 5, "slope", "Ω",
+              "Pente de la droite U(I) (elle vaut −r)")]),
+  ])
+
+L9 = lab(9, "Adaptation d'impédance", "coming-soon",
+  "Puissance transférée à une charge X : maximum pour X = r.",
+  ["Tracer P(X) en échelle logarithmique.", "Calculer le rendement η.", "Utiliser la méthode U = E/2."],
+  ["topward", "resistor", "pot2k2", "fluke"],
+  [
+    manip("9a", "Courbe P(X)",
+      ["E = 10 V avec r = 100 Ω en série (résistance interne simulée).", "Charge X : potentiomètre 2,2 kΩ en rhéostat, de 0 à 1500 Ω."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("r", "resistor", ["A", "B"], 100, "r = 100 Ω"), C("X", "potentiometer", ["B", "C", None], 2200, "X")],
+      d_series2("E", "r", "X"),
+      [num("xmax", "Pour quelle valeur de X la puissance est-elle maximale ?", "Ω", const(100), 0.05),
+       num("pmax", "Puissance maximale", "W", const(0.25), 0.03),
+       qcm("rend", "Quel est le rendement η quand X = r ?", ["50 %", "100 %", "25 %"], "La moitié de la puissance est perdue dans r.")]),
+  ])
+
+ETH10 = (9 / 1000 + 5 / 390) / (1 / 1000 + 1 / 390)
+RTH10 = 1000 * 390 / 1390
+L10 = lab(10, "Théorème de Thévenin", "playable",
+  "Trouver ETH et RTH d'un circuit, câbler l'équivalent et comparer ; transfert maximal de puissance ; diviseur en charge.",
+  ["Mesurer la tension à vide ETH.", "Mesurer RTH, sources remplacées par des fils.", "Vérifier l'équivalence avec une charge.",
+   "Choisir la charge qui reçoit la puissance maximale.", "Prévoir la tension d'un diviseur de tension en charge (expérience 10.3)."],
+  ["topward", "grey-supply", "resistor", "pot2k2", "switch", "bornier", "fluke", "wavetek"],
+  [
+    manip("10a", "Le circuit et sa charge",
+      ["E1 = 9 V, R1 = 1 kΩ, E2 = 5 V, R2 = 390 Ω ; la charge est R3 = 2,2 kΩ entre N et G.",
+       "Mesure la tension UNG aux bornes de la charge et le courant i3 qui la traverse."],
+      [C("E1", "dc-source", ["P1", "G"], 9, "E1 = 9 V"), C("R1", "resistor", ["P1", "N"], 1000, "R1 = 1 kΩ"), C("R3", "resistor", ["N", "G"], 2200, "R3 = 2,2 kΩ"),
+       C("R2", "resistor", ["N", "P2"], 390, "R2 = 390 Ω"), C("E2", "dc-source", ["P2", "G"], 5, "E2 = 5 V")],
+      d_two(),
+      [meas("u", "Tension UNG aux bornes de la charge", between("N", "G"), "V", signed=True),
+       meas("i3", "Courant i3 dans la charge", through("R3"), "A", signed=True)]),
+    manip("10b", "ETH : tension à vide",
+      ["Retire la charge R3.", "Mesure la tension à vide entre N et G : c'est ETH."],
+      [C("E1", "dc-source", ["P1", "G"], 9, "E1 = 9 V"), C("R1", "resistor", ["P1", "N"], 1000, "R1 = 1 kΩ"),
+       C("R2", "resistor", ["N", "P2"], 390, "R2 = 390 Ω"), C("E2", "dc-source", ["P2", "G"], 5, "E2 = 5 V")],
+      d_two(r3=False, labels=[("N", (220, 36)), ("G", (220, 226))]),
+      [num("eth_th", "ETH théorique (Millman : (E1/R1 + E2/R2)/(1/R1 + 1/R2))", "V", const(ETH10), 0.02),
+       meas("eth", "ETH mesurée entre N et G", between("N", "G"), "V", signed=True)]),
+    manip("10c", "RTH : sources remplacées par des fils",
+      ["Retire les deux alimentations et remplace chacune par un câble.",
+       "Mesure à l'ohmmètre la résistance vue entre N et G : c'est RTH."],
+      [C("R1", "resistor", ["G", "N"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["N", "G"], 390, "R2 = 390 Ω")],
+      d_two(e1=False, e2=False, r3=False, arrows=False, labels=[("N", (220, 36)), ("G", (220, 226))]),
+      [num("rth_th", "RTH théorique (R1 // R2)", "Ω", const(RTH10), 0.02),
+       meas("rth", "RTH mesurée entre N et G", res_between("N", "G"), "Ω")],
+      verify=False),
+    manip("10d", "Le générateur équivalent",
+      ["Règle la Topward sur ETH.", "Règle le potentiomètre 2,2 kΩ (en rhéostat) sur RTH en le mesurant à l'ohmmètre (source coupée).",
+       "Branche la charge R3 = 2,2 kΩ et mesure UNG : elle doit être la même qu'en 10a."],
+      [C("E", "dc-source", ["A", "G"], round(ETH10, 2), "ETH"), C("P", "potentiometer", ["A", "N", None], 2200, "RTH"),
+       C("R3", "resistor", ["N", "G"], 2200, "R3 = 2,2 kΩ")],
+      D(400, 250, [S("E", (60, 110), (60, 170)), S("P", (120, 60), (240, 60), (180, 25)), S("R3", (340, 100), (340, 180))],
+        [(60, 110, 60, 60, 120, 60), (180, 25, 340, 25, 340, 100), (340, 180, 340, 215, 60, 215, 60, 170)],
+        labels=[("A", (44, 54)), ("N", (352, 20)), ("G", (44, 230))]),
+      [meas("rp", "Résistance du potentiomètre réglée sur RTH", res_of("P"), "Ω", target={"value": round(RTH10, 1), "tolerance": 8}),
+       meas("u", "UNG avec la charge, générateur équivalent", between("N", "G"), "V", signed=True),
+       num("rapport", "Rapport UNG (équivalent) / UNG (circuit d'origine, 10a)", "", quotient("u", "10a/u"), 0.01),
+       qcm("thev", "Que montre ce rapport proche de 1 ?",
+           ["Vu de la charge, le circuit se comporte comme ETH en série avec RTH", "Que les deux sources sont identiques", "Que R3 ne consomme rien"],
+           "Théorème de Thévenin : tout circuit linéaire vu de deux bornes équivaut à une source ETH en série avec RTH.")]),
+    manip("10e", "Transfert maximal de puissance",
+      ["Sur le générateur équivalent, la puissance reçue par une charge X vaut P = ETH²·X/(RTH + X)².",
+       "Réponds à partir de tes mesures de ETH et RTH."],
+      [C("E", "dc-source", ["A", "G"], round(ETH10, 2), "ETH"), C("P", "potentiometer", ["A", "N", None], 2200, "RTH"),
+       C("X", "potentiometer", ["N", "G", None], 2200, "X")],
+      D(400, 250, [S("E", (60, 110), (60, 170)), S("P", (120, 60), (240, 60), (180, 25)), S("X", (340, 100), (340, 180), (370, 140))],
+        [(60, 110, 60, 60, 120, 60), (180, 25, 340, 25, 340, 100), (340, 180, 340, 215, 60, 215, 60, 170)],
+        labels=[("A", (44, 54)), ("N", (352, 20)), ("G", (44, 230))]),
+      [num("xopt", "Valeur de la charge X qui reçoit la puissance maximale", "Ω", measured("10c/rth"), 0.05,
+           "La puissance est maximale quand la charge est égale à la résistance interne : X = RTH."),
+       num("pmax", "Puissance maximale ETH²/(4·RTH)", "W", const(ETH10 ** 2 / (4 * RTH10)), 0.05),
+       qcm("rend", "Quel est alors le rendement η = P(charge)/P(source équivalente) ?", ["50 %", "100 %", "25 %"],
+           "Autant de puissance est dissipée dans RTH que dans la charge.")],
+      verify=False),
+    manip("10f", "Diviseur de tension en charge (expérience 10.3)",
+      ["Diviseur : E = 10 V, R1 = R2 = 1 kΩ. Une charge RL = 1 kΩ se branche sur R2 par l'interrupteur K.",
+       "K ouvert : mesure U2 (à vide). K fermé : mesure U2 en charge.",
+       "Explique la chute de tension avec le générateur de Thévenin du diviseur."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["B", "C"], 1000, "R2 = 1 kΩ"),
+       C("K", "switch", ["B", "D"], label="K"), C("RL", "resistor", ["D", "C"], 1000, "RL = 1 kΩ")],
+      D(500, 270, [S("E", (60, 110), (60, 170)), S("R1", (300, 45), (300, 115)), S("R2", (300, 150), (300, 220)), S("K", (330, 132), (390, 132)),
+                   S("RL", (430, 150), (430, 220))],
+        [(60, 110, 60, 20, 300, 20, 300, 45), (300, 115, 300, 150), (300, 132, 330, 132), (390, 132, 430, 132, 430, 150),
+         (430, 220, 430, 250, 300, 250), (300, 220, 300, 250, 60, 250, 60, 170)],
+        labels=[("A", (44, 16)), ("B", (286, 132)), ("D", (444, 120)), ("C", (44, 264))], dots=[(300, 132), (300, 250)]),
+      [meas("u0", "U2 à vide (K ouvert)", across("R2"), "V", signed=True, requires={"component": "K", "state": "open"}),
+       meas("uc", "U2 en charge (K fermé)", across("R2"), "V", signed=True, requires={"component": "K", "state": "closed"}),
+       num("eth", "ETH du diviseur vu de R2 : E·R2/(R1 + R2)", "V", const(5), 0.01),
+       num("rth", "RTH du diviseur : R1 // R2", "Ω", const(500), 0.01),
+       num("uc_th", "U2 en charge prévue : ETH·RL/(RTH + RL)", "V", const(10 / 3), 0.02),
+       qcm("chute", "Pourquoi U2 baisse-t-elle quand on branche la charge ?",
+           ["La charge forme un diviseur avec RTH : une partie de ETH est perdue dans RTH", "La source fournit moins de tension", "R2 chauffe"],
+           "Un diviseur de tension n'est fiable que si la charge est grande devant RTH.")]),
+  ])
+
+for L in [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10]:
+    path = os.path.join(OUT, f"{L['id']}.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(L, f, ensure_ascii=False, indent=2)
+    print("écrit", path)

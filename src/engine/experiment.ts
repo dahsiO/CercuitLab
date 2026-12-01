@@ -132,6 +132,10 @@ export interface QcmQuestion extends QuestionBase {
   explanation: string;
 }
 
+/**
+ * Les identifiants de mesures (`of`, `numerator`…) désignent une question de la
+ * même manipulation (`u1`) ou d'une autre manipulation du labo (`5a/i1`).
+ */
 export type NumericExpectation =
   | { kind: 'constant'; value: number }
   /** Précision relative ΔX/X̄ (en %) d'une mesure saisie. */
@@ -142,6 +146,13 @@ export type NumericExpectation =
   | { kind: 'product'; a: string; b: string }
   /** Pente de la régression d'une série. */
   | { kind: 'slope'; of: string }
+  /**
+   * Somme algébrique de mesures (lois de Kirchhoff, superposition). Tolérance
+   * absolue = somme des ΔX. `zero` : la somme doit être compatible avec 0.
+   */
+  | { kind: 'sum'; terms: { of: string; sign: 1 | -1 }[]; zero?: boolean }
+  /** Reprend une mesure déjà validée (ex. RTH pour la charge optimale). */
+  | { kind: 'measured'; of: string }
   /** Température du filament à partir de U, I (chaud) et R0 (à froid). */
   | { kind: 'filament-temperature'; voltage: string; current: string; coldResistance: string };
 
@@ -166,6 +177,8 @@ export interface Manipulation {
   requiresVerification: boolean;
   questions: Question[];
   notes?: string[];
+  /** Mode réaliste imposé pour cette manipulation. */
+  forceRealistic?: boolean;
 }
 
 export interface Lab {

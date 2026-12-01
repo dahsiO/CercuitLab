@@ -5,7 +5,7 @@
  */
 
 import { benchToNetlist, type BenchPart, type Cable, type TerminalRef } from '../engine/bench';
-import { actualResistance, type PartType } from '../engine/catalog';
+import { actualResistance, POT_RESISTANCE, type PartType } from '../engine/catalog';
 import { evaluateMeasure } from '../engine/evaluation';
 import type { Manipulation, MeasureQuestion, Quantity, SchemaComponent } from '../engine/experiment';
 import { bestRangeIndex, defaultInstrumentState, INSTRUMENTS, type Reading } from '../engine/instruments';
@@ -127,9 +127,11 @@ export function play(m: Manipulation, q: MeasureQuestion, opts: PlayOptions = {}
     if (p?.type === 'switch') p.closed = q.requires.state === 'closed';
     if (p?.type === 'bulb') p.screwed = q.requires.state !== 'unscrewed';
   }
-  if (q.target && 'component' in q.quantity) {
-    const p = parts.find((x) => x.id === `p-${(q.quantity as { component: string }).component}`);
-    if (p && 'position' in p) p.position = q.target.value / 55;
+  // Réglages demandés dans la manipulation (curseur sur une valeur cible).
+  for (const other of m.questions) {
+    if (other.type !== 'measure' || !other.target || !('component' in other.quantity)) continue;
+    const p = parts.find((x) => x.id === `p-${(other.quantity as { component: string }).component}`);
+    if (p && 'position' in p) p.position = other.target.value / POT_RESISTANCE[p.type as keyof typeof POT_RESISTANCE];
   }
 
   // Appareil de mesure en parallèle.

@@ -67,7 +67,7 @@ let counter = 0;
 const newId = (type: string) => `${type}-${++counter}`;
 
 export function isRealistic(): boolean {
-  return useCompetenceStore.getState().realistic || currentLab()?.forceRealistic === true;
+  return useCompetenceStore.getState().realistic || currentLab()?.forceRealistic === true || currentManip()?.forceRealistic === true;
 }
 
 function defaultPart(type: PartType, id: string, x: number, y: number, opts: NewPartOptions): BenchPart {

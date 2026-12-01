@@ -177,8 +177,8 @@
           "id": "rend",
           "prompt": "Quel est le rendement η quand X = r ?",
           "choices": [
-            "25 %",
             "100 %",
+            "25 %",
             "50 %"
           ],
           "answer": 2,

@@ -2,27 +2,30 @@
   "id": "labo-05",
   "number": 5,
   "title": "Théorème de superposition",
-  "status": "coming-soon",
+  "status": "playable",
   "summary": "Circuit à deux sources : superposition, court-circuit d'une source, influence de l'ampèremètre.",
   "objectives": [
     "Vérifier le théorème de superposition.",
-    "Remplacer une source par un court-circuit.",
+    "Remplacer une source par un court-circuit (un fil).",
+    "Additionner algébriquement des courants (le signe compte).",
     "Montrer que la résistance interne de l'ampèremètre fausse la mesure, puis mesurer indirectement le courant."
   ],
   "equipment": [
     "topward",
     "grey-supply",
     "resistor",
+    "bornier",
     "fluke",
     "wavetek"
   ],
   "manipulations": [
     {
       "id": "5a",
-      "title": "Deux sources",
+      "title": "Les deux sources",
       "instructions": [
-        "E1 = 10 V avec R1 = 100 Ω, E2 = 5 V avec R2 = 20 Ω, branche commune R3 = 10 Ω.",
-        "Mesure les courants dans les trois branches."
+        "E1 = 10 V (Topward) avec R1 = 100 Ω, E2 = 5 V (alimentation grise) avec R2 = 20 Ω, branche commune R3 = 10 Ω.",
+        "Les deux sources ont leur borne + en haut du schéma.",
+        "Mesure les courants i1, i2 et i3 avec leur signe : positif dans le sens de la flèche, négatif sinon."
       ],
       "schema": {
         "components": [
@@ -78,20 +81,9 @@
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 470,
           "height": 250,
           "symbols": [
-            {
-              "ref": "E1",
-              "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
-              ]
-            },
             {
               "ref": "R1",
               "from": [
@@ -101,17 +93,6 @@
               "to": [
                 190,
                 50
-              ]
-            },
-            {
-              "ref": "R3",
-              "from": [
-                220,
-                90
-              ],
-              "to": [
-                220,
-                170
               ]
             },
             {
@@ -126,6 +107,17 @@
               ]
             },
             {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
               "ref": "E2",
               "from": [
                 380,
@@ -134,6 +126,17 @@
               "to": [
                 380,
                 160
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                220,
+                90
+              ],
+              "to": [
+                220,
+                170
               ]
             }
           ],
@@ -151,12 +154,6 @@
               50,
               250,
               50
-            ],
-            [
-              220,
-              50,
-              220,
-              90
             ],
             [
               340,
@@ -178,17 +175,49 @@
             ],
             [
               220,
+              50,
+              220,
+              90
+            ],
+            [
+              220,
               170,
               220,
               210
             ]
+          ],
+          "arrows": [
+            {
+              "at": [
+                80,
+                50
+              ],
+              "dir": "right",
+              "label": "i1"
+            },
+            {
+              "at": [
+                360,
+                50
+              ],
+              "dir": "right",
+              "label": "i2"
+            },
+            {
+              "at": [
+                220,
+                72
+              ],
+              "dir": "down",
+              "label": "i3"
+            }
           ],
           "labels": [
             {
               "text": "N",
               "at": [
                 226,
-                40
+                36
               ]
             },
             {
@@ -216,41 +245,57 @@
         {
           "type": "measure",
           "id": "i1",
-          "prompt": "Courant dans R1",
+          "prompt": "Courant i1",
           "quantity": {
             "kind": "current-through",
             "component": "R1"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
         },
         {
           "type": "measure",
           "id": "i2",
-          "prompt": "Courant dans R2",
+          "prompt": "Courant i2",
           "quantity": {
             "kind": "current-through",
             "component": "R2"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
         },
         {
           "type": "measure",
           "id": "i3",
-          "prompt": "Courant dans R3",
+          "prompt": "Courant i3",
           "quantity": {
             "kind": "current-through",
             "component": "R3"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "qcm",
+          "id": "neg",
+          "prompt": "i2 est négatif. Qu'est-ce que cela signifie ?",
+          "choices": [
+            "Le courant circule dans R2 en sens inverse de la flèche du schéma",
+            "La source E2 ne débite pas",
+            "L'ampèremètre est en panne"
+          ],
+          "answer": 0,
+          "explanation": "Le sens de la flèche est un choix arbitraire ; le signe du résultat donne le sens réel."
         }
       ]
     },
     {
       "id": "5b",
-      "title": "E2 remplacée par un court-circuit",
+      "title": "E1 seule : E2 remplacée par un fil",
       "instructions": [
-        "Retire E2 et remplace-la par un câble.",
-        "Mesure à nouveau les courants."
+        "Coupe et retire l'alimentation E2 et remplace-la par un câble (court-circuit).",
+        "Ne court-circuite jamais une alimentation allumée : on enlève la source, puis on met le fil à sa place.",
+        "Mesure à nouveau i1', i2' et i3', toujours signés selon les flèches."
       ],
       "schema": {
         "components": [
@@ -296,9 +341,31 @@
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 470,
           "height": 250,
           "symbols": [
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                50
+              ],
+              "to": [
+                190,
+                50
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                250,
+                50
+              ],
+              "to": [
+                340,
+                50
+              ]
+            },
             {
               "ref": "E1",
               "from": [
@@ -311,35 +378,13 @@
               ]
             },
             {
-              "ref": "R1",
+              "ref": "R3",
               "from": [
-                120,
-                50
+                220,
+                90
               ],
               "to": [
                 220,
-                50
-              ]
-            },
-            {
-              "ref": "R3",
-              "from": [
-                290,
-                90
-              ],
-              "to": [
-                290,
-                170
-              ]
-            },
-            {
-              "ref": "R2",
-              "from": [
-                390,
-                90
-              ],
-              "to": [
-                390,
                 170
               ]
             }
@@ -350,27 +395,27 @@
               100,
               60,
               50,
-              120,
+              100,
               50
             ],
             [
-              220,
+              190,
               50,
-              390,
-              50,
-              390,
-              90
+              250,
+              50
             ],
             [
-              290,
+              340,
               50,
-              290,
-              90
+              380,
+              50,
+              380,
+              210
             ],
             [
-              390,
-              170,
-              390,
+              380,
+              210,
+              380,
               210,
               60,
               210,
@@ -378,42 +423,67 @@
               160
             ],
             [
-              290,
+              220,
+              50,
+              220,
+              90
+            ],
+            [
+              220,
               170,
-              290,
+              220,
               210
             ]
           ],
+          "arrows": [
+            {
+              "at": [
+                80,
+                50
+              ],
+              "dir": "right",
+              "label": "i1"
+            },
+            {
+              "at": [
+                360,
+                50
+              ],
+              "dir": "right",
+              "label": "i2"
+            },
+            {
+              "at": [
+                220,
+                72
+              ],
+              "dir": "down",
+              "label": "i3"
+            }
+          ],
           "labels": [
             {
-              "text": "A",
+              "text": "N",
               "at": [
-                44,
-                44
+                226,
+                36
               ]
             },
             {
-              "text": "B",
+              "text": "G",
               "at": [
-                240,
-                38
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
+                226,
+                230
               ]
             }
           ],
           "dots": [
             [
-              290,
+              220,
               50
             ],
             [
-              290,
+              220,
               210
             ]
           ]
@@ -423,32 +493,357 @@
       "questions": [
         {
           "type": "measure",
-          "id": "i1p",
-          "prompt": "Courant dans R1 (E1 seule)",
+          "id": "i1",
+          "prompt": "Courant i1'",
           "quantity": {
             "kind": "current-through",
             "component": "R1"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
         },
         {
           "type": "measure",
-          "id": "i3p",
-          "prompt": "Courant dans R3 (E1 seule)",
+          "id": "i2",
+          "prompt": "Courant i2'",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R2"
+          },
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "i3",
+          "prompt": "Courant i3'",
           "quantity": {
             "kind": "current-through",
             "component": "R3"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
         }
       ]
     },
     {
       "id": "5c",
-      "title": "Mesure indirecte du courant",
+      "title": "E2 seule : E1 remplacée par un fil, puis superposition",
       "instructions": [
-        "L'ampèremètre (quelques Ω) n'est pas négligeable devant R3 = 10 Ω.",
-        "Mesure U3 au voltmètre et calcule I3 = U3/R3."
+        "Remets E2, retire E1 et remplace-la par un câble.",
+        "Mesure i1'', i2'' et i3''.",
+        "Additionne algébriquement les courants partiels et compare aux courants mesurés avec les deux sources (5a)."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "G",
+              "N"
+            ],
+            "value": 100,
+            "label": "R1 = 100 Ω"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 10,
+            "label": "R3 = 10 Ω"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "P2"
+            ],
+            "value": 20,
+            "label": "R2 = 20 Ω"
+          },
+          {
+            "id": "E2",
+            "type": "dc-source",
+            "nodes": [
+              "P2",
+              "G"
+            ],
+            "value": 5,
+            "label": "E2 = 5 V"
+          }
+        ],
+        "drawing": {
+          "width": 470,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                50
+              ],
+              "to": [
+                190,
+                50
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                250,
+                50
+              ],
+              "to": [
+                340,
+                50
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
+                380,
+                100
+              ],
+              "to": [
+                380,
+                160
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                220,
+                90
+              ],
+              "to": [
+                220,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              210,
+              60,
+              50,
+              100,
+              50
+            ],
+            [
+              190,
+              50,
+              250,
+              50
+            ],
+            [
+              340,
+              50,
+              380,
+              50,
+              380,
+              100
+            ],
+            [
+              380,
+              160,
+              380,
+              210,
+              60,
+              210,
+              60,
+              210
+            ],
+            [
+              220,
+              50,
+              220,
+              90
+            ],
+            [
+              220,
+              170,
+              220,
+              210
+            ]
+          ],
+          "arrows": [
+            {
+              "at": [
+                80,
+                50
+              ],
+              "dir": "right",
+              "label": "i1"
+            },
+            {
+              "at": [
+                360,
+                50
+              ],
+              "dir": "right",
+              "label": "i2"
+            },
+            {
+              "at": [
+                220,
+                72
+              ],
+              "dir": "down",
+              "label": "i3"
+            }
+          ],
+          "labels": [
+            {
+              "text": "N",
+              "at": [
+                226,
+                36
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                226,
+                230
+              ]
+            }
+          ],
+          "dots": [
+            [
+              220,
+              50
+            ],
+            [
+              220,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "i1",
+          "prompt": "Courant i1''",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R1"
+          },
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "i2",
+          "prompt": "Courant i2''",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R2"
+          },
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "i3",
+          "prompt": "Courant i3''",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R3"
+          },
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "numeric",
+          "id": "s1",
+          "prompt": "i1' + i1'' (avec les signes)",
+          "unit": "A",
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "5b/i1",
+                "sign": 1
+              },
+              {
+                "of": "5c/i1",
+                "sign": 1
+              }
+            ]
+          },
+          "tolerance": 0.0,
+          "hint": "Réponds par exemple « 78,1 mA »."
+        },
+        {
+          "type": "numeric",
+          "id": "s2",
+          "prompt": "i2' + i2''",
+          "unit": "A",
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "5b/i2",
+                "sign": 1
+              },
+              {
+                "of": "5c/i2",
+                "sign": 1
+              }
+            ]
+          },
+          "tolerance": 0.0
+        },
+        {
+          "type": "numeric",
+          "id": "s3",
+          "prompt": "i3' + i3''",
+          "unit": "A",
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "5b/i3",
+                "sign": 1
+              },
+              {
+                "of": "5c/i3",
+                "sign": 1
+              }
+            ]
+          },
+          "tolerance": 0.0
+        },
+        {
+          "type": "qcm",
+          "id": "superpo",
+          "prompt": "Compare ces sommes aux courants i1, i2, i3 mesurés en 5a.",
+          "choices": [
+            "Elles sont deux fois plus grandes",
+            "Elles n'ont aucun rapport",
+            "Elles sont égales aux erreurs de mesure près : c'est le théorème de superposition"
+          ],
+          "answer": 2,
+          "explanation": "Dans un circuit linéaire, chaque courant est la somme algébrique des courants dus à chaque source seule."
+        }
+      ]
+    },
+    {
+      "id": "5d",
+      "title": "L'ampèremètre perturbe la mesure (mode réaliste)",
+      "instructions": [
+        "Mode réaliste imposé : la résistance interne des appareils est prise en compte.",
+        "Remonte le circuit complet (5a). Mesure i3 à l'ampèremètre : sa résistance (quelques dixièmes d'ohm) n'est pas négligeable devant R3 = 10 Ω.",
+        "Retire l'ampèremètre, mesure la tension U3 aux bornes de R3 au voltmètre, puis la valeur exacte de R3 à l'ohmmètre (sources coupées).",
+        "Calcule I3 = U3 / R3 et compare."
       ],
       "schema": {
         "components": [
@@ -504,20 +899,9 @@
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 470,
           "height": 250,
           "symbols": [
-            {
-              "ref": "E1",
-              "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
-              ]
-            },
             {
               "ref": "R1",
               "from": [
@@ -527,17 +911,6 @@
               "to": [
                 190,
                 50
-              ]
-            },
-            {
-              "ref": "R3",
-              "from": [
-                220,
-                90
-              ],
-              "to": [
-                220,
-                170
               ]
             },
             {
@@ -552,6 +925,17 @@
               ]
             },
             {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
               "ref": "E2",
               "from": [
                 380,
@@ -560,6 +944,17 @@
               "to": [
                 380,
                 160
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                220,
+                90
+              ],
+              "to": [
+                220,
+                170
               ]
             }
           ],
@@ -577,12 +972,6 @@
               50,
               250,
               50
-            ],
-            [
-              220,
-              50,
-              220,
-              90
             ],
             [
               340,
@@ -604,17 +993,49 @@
             ],
             [
               220,
+              50,
+              220,
+              90
+            ],
+            [
+              220,
               170,
               220,
               210
             ]
+          ],
+          "arrows": [
+            {
+              "at": [
+                80,
+                50
+              ],
+              "dir": "right",
+              "label": "i1"
+            },
+            {
+              "at": [
+                360,
+                50
+              ],
+              "dir": "right",
+              "label": "i2"
+            },
+            {
+              "at": [
+                220,
+                72
+              ],
+              "dir": "down",
+              "label": "i3"
+            }
           ],
           "labels": [
             {
               "text": "N",
               "at": [
                 226,
-                40
+                36
               ]
             },
             {
@@ -641,27 +1062,62 @@
       "questions": [
         {
           "type": "measure",
+          "id": "i3a",
+          "prompt": "i3 mesuré à l'ampèremètre",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R3"
+          },
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "measure",
           "id": "u3",
-          "prompt": "Tension U3 aux bornes de R3",
+          "prompt": "Tension U3 aux bornes de R3 (sans ampèremètre)",
           "quantity": {
             "kind": "voltage-across",
             "component": "R3"
           },
-          "unit": "V"
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "r3",
+          "prompt": "Résistance R3 (ohmmètre, sources coupées)",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "R3"
+          },
+          "unit": "Ω"
+        },
+        {
+          "type": "numeric",
+          "id": "i3i",
+          "prompt": "Courant I3 = U3 / R3 (mesure indirecte)",
+          "unit": "A",
+          "expected": {
+            "kind": "quotient",
+            "numerator": "u3",
+            "denominator": "r3"
+          },
+          "tolerance": 0.01
         },
         {
           "type": "qcm",
           "id": "perturb",
-          "prompt": "Pourquoi la mesure directe de I3 à l'ampèremètre est-elle faussée ?",
+          "prompt": "Pourquoi i3 mesuré à l'ampèremètre est-il plus petit que U3/R3 ?",
           "choices": [
-            "Sa résistance interne s'ajoute à R3 et modifie le circuit",
-            "Le courant est trop grand",
-            "L'ampèremètre est mal étalonné"
+            "La résistance interne de l'ampèremètre s'ajoute à R3 dans la branche et diminue le courant",
+            "L'ampèremètre est mal étalonné",
+            "Le voltmètre consomme tout le courant"
           ],
           "answer": 0,
-          "explanation": "Un ampèremètre réel n'est pas un fil parfait."
+          "explanation": "Un ampèremètre réel n'est pas un fil parfait : il faut que sa résistance soit très petite devant celle de la branche."
         }
-      ]
+      ],
+      "forceRealistic": true
     }
   ]
 }

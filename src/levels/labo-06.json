@@ -2,24 +2,30 @@
   "id": "labo-06",
   "number": 6,
   "title": "Lois de Kirchhoff",
-  "status": "coming-soon",
+  "status": "playable",
   "summary": "Loi d'Ohm généralisée dans une maille, lois des mailles et des nœuds.",
   "objectives": [
     "Appliquer la loi d'Ohm généralisée.",
-    "Vérifier les lois des mailles et des nœuds dans un circuit à deux mailles."
+    "Vérifier la loi des mailles : la somme algébrique des tensions est nulle.",
+    "Vérifier la loi des nœuds : la somme des courants entrants égale celle des courants sortants.",
+    "Juger si une somme est nulle « aux erreurs de mesure près »."
   ],
   "equipment": [
     "topward",
     "grey-supply",
     "resistor",
-    "fluke"
+    "bornier",
+    "fluke",
+    "wavetek"
   ],
   "manipulations": [
     {
       "id": "6a",
-      "title": "Loi d'Ohm généralisée",
+      "title": "Une maille, deux sources en opposition",
       "instructions": [
-        "Une seule maille : E1 = 12 V, E2 = 8 V (en opposition), R1 = 100 Ω, R2 = 220 Ω, R3 = 390 Ω."
+        "Une seule maille : E1 = 12 V, E2 = 8 V (en opposition), R1 = 100 Ω, R2 = 220 Ω, R3 = 390 Ω.",
+        "Mesure le courant I (sens de la flèche), puis les tensions UAB, UBC, UCE, UED et UDA, avec leur signe.",
+        "Pour UAB : borne VΩ du voltmètre en A, COM en B."
       ],
       "schema": {
         "components": [
@@ -75,7 +81,7 @@
           }
         ],
         "drawing": {
-          "width": 420,
+          "width": 450,
           "height": 250,
           "symbols": [
             {
@@ -174,6 +180,16 @@
               160
             ]
           ],
+          "arrows": [
+            {
+              "at": [
+                85,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
+            }
+          ],
           "labels": [
             {
               "text": "A",
@@ -185,8 +201,8 @@
             {
               "text": "B",
               "at": [
-                210,
-                40
+                215,
+                36
               ]
             },
             {
@@ -229,20 +245,139 @@
         {
           "type": "measure",
           "id": "i",
-          "prompt": "Courant mesuré",
+          "prompt": "Courant I",
           "quantity": {
             "kind": "current-through",
             "component": "R1"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "uab",
+          "prompt": "UAB",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "A",
+              "B"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "ubc",
+          "prompt": "UBC",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "B",
+              "C"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "uce",
+          "prompt": "UCE",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "C",
+              "E"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "ued",
+          "prompt": "UED",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "E",
+              "D"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "uda",
+          "prompt": "UDA",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "D",
+              "A"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "numeric",
+          "id": "maille",
+          "prompt": "Somme UAB + UBC + UCE + UED + UDA",
+          "unit": "V",
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "uab",
+                "sign": 1
+              },
+              {
+                "of": "ubc",
+                "sign": 1
+              },
+              {
+                "of": "uce",
+                "sign": 1
+              },
+              {
+                "of": "ued",
+                "sign": 1
+              },
+              {
+                "of": "uda",
+                "sign": 1
+              }
+            ],
+            "zero": true
+          },
+          "tolerance": 0.0,
+          "explanation": "Loi des mailles : en faisant le tour d'une maille, la somme algébrique des tensions est nulle."
+        },
+        {
+          "type": "qcm",
+          "id": "ohmgen",
+          "prompt": "Pourquoi I = (E1 − E2)/(R1 + R2 + R3) ?",
+          "choices": [
+            "Parce que le courant se partage entre les résistances",
+            "Parce que E2 est plus petite",
+            "Les deux f.é.m. sont en opposition : leurs effets se soustraient, et les résistances en série s'additionnent"
+          ],
+          "answer": 2,
+          "explanation": "Loi d'Ohm généralisée : ΣE (avec leur signe) = ΣR · I."
         }
       ]
     },
     {
       "id": "6b",
-      "title": "Lois des mailles et des nœuds",
+      "title": "Deux mailles : lois des nœuds et des mailles",
       "instructions": [
-        "Deux mailles : E1 = 10 V et E2 = 8 V, R1 = 1 kΩ, R2 = 2,2 kΩ, branche commune R3 = 470 Ω."
+        "E1 = 10 V et E2 = 8 V (+ en haut), R1 = 1 kΩ, R2 = 2,2 kΩ, branche commune R3 = 470 Ω.",
+        "Mesure les trois courants (signés selon les flèches) et vérifie la loi des nœuds en N.",
+        "Mesure les tensions aux bornes de chaque élément (VΩ sur le premier nœud indiqué, COM sur le second) et vérifie la loi des mailles."
       ],
       "schema": {
         "components": [
@@ -298,20 +433,9 @@
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 470,
           "height": 250,
           "symbols": [
-            {
-              "ref": "E1",
-              "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
-              ]
-            },
             {
               "ref": "R1",
               "from": [
@@ -321,17 +445,6 @@
               "to": [
                 190,
                 50
-              ]
-            },
-            {
-              "ref": "R3",
-              "from": [
-                220,
-                90
-              ],
-              "to": [
-                220,
-                170
               ]
             },
             {
@@ -346,6 +459,17 @@
               ]
             },
             {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
               "ref": "E2",
               "from": [
                 380,
@@ -354,6 +478,17 @@
               "to": [
                 380,
                 160
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                220,
+                90
+              ],
+              "to": [
+                220,
+                170
               ]
             }
           ],
@@ -371,12 +506,6 @@
               50,
               250,
               50
-            ],
-            [
-              220,
-              50,
-              220,
-              90
             ],
             [
               340,
@@ -398,17 +527,49 @@
             ],
             [
               220,
+              50,
+              220,
+              90
+            ],
+            [
+              220,
               170,
               220,
               210
             ]
+          ],
+          "arrows": [
+            {
+              "at": [
+                80,
+                50
+              ],
+              "dir": "right",
+              "label": "i1"
+            },
+            {
+              "at": [
+                360,
+                50
+              ],
+              "dir": "right",
+              "label": "i2"
+            },
+            {
+              "at": [
+                220,
+                72
+              ],
+              "dir": "down",
+              "label": "i3"
+            }
           ],
           "labels": [
             {
               "text": "N",
               "at": [
                 226,
-                40
+                36
               ]
             },
             {
@@ -436,44 +597,178 @@
         {
           "type": "measure",
           "id": "i1",
-          "prompt": "Courant dans R1",
+          "prompt": "Courant i1",
           "quantity": {
             "kind": "current-through",
             "component": "R1"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
         },
         {
           "type": "measure",
           "id": "i2",
-          "prompt": "Courant dans R2",
+          "prompt": "Courant i2",
           "quantity": {
             "kind": "current-through",
             "component": "R2"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
         },
         {
           "type": "measure",
           "id": "i3",
-          "prompt": "Courant dans R3",
+          "prompt": "Courant i3",
           "quantity": {
             "kind": "current-through",
             "component": "R3"
           },
-          "unit": "A"
+          "unit": "A",
+          "signed": true
+        },
+        {
+          "type": "numeric",
+          "id": "noeud",
+          "prompt": "Loi des nœuds en N : i1 − i2 − i3",
+          "unit": "A",
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "i1",
+                "sign": 1
+              },
+              {
+                "of": "i2",
+                "sign": -1
+              },
+              {
+                "of": "i3",
+                "sign": -1
+              }
+            ],
+            "zero": true
+          },
+          "tolerance": 0.0,
+          "explanation": "Ce qui entre dans un nœud en ressort : i1 = i2 + i3."
+        },
+        {
+          "type": "measure",
+          "id": "ue1",
+          "prompt": "Tension aux bornes de E1 (+ vers −)",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "E1"
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "u1",
+          "prompt": "Tension aux bornes de R1 (côté E1 vers N)",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R1"
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "u3",
+          "prompt": "Tension aux bornes de R3 (N vers G)",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R3"
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "numeric",
+          "id": "m1",
+          "prompt": "Maille de gauche : UE1 − UR1 − UR3",
+          "unit": "V",
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "ue1",
+                "sign": 1
+              },
+              {
+                "of": "u1",
+                "sign": -1
+              },
+              {
+                "of": "u3",
+                "sign": -1
+              }
+            ],
+            "zero": true
+          },
+          "tolerance": 0.0
+        },
+        {
+          "type": "measure",
+          "id": "u2",
+          "prompt": "Tension aux bornes de R2 (N vers E2)",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R2"
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "ue2",
+          "prompt": "Tension aux bornes de E2 (+ vers −)",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "E2"
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "numeric",
+          "id": "m2",
+          "prompt": "Maille de droite : UR3 − UR2 − UE2",
+          "unit": "V",
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "u3",
+                "sign": 1
+              },
+              {
+                "of": "u2",
+                "sign": -1
+              },
+              {
+                "of": "ue2",
+                "sign": -1
+              }
+            ],
+            "zero": true
+          },
+          "tolerance": 0.0
         },
         {
           "type": "qcm",
-          "id": "noeud",
-          "prompt": "Au nœud N, quelle relation lie I1, I2 et I3 ?",
+          "id": "zero",
+          "prompt": "La somme mesurée n'est pas exactement 0. Pourquoi la loi est-elle quand même vérifiée ?",
           "choices": [
-            "I1 = I2 = I3",
-            "I1 + I2 + I3 = E1/R1",
-            "La somme des courants entrants égale la somme des courants sortants"
+            "L'écart est plus petit que la somme des incertitudes ΔX des mesures",
+            "Parce que les sources ne sont pas idéales",
+            "Parce que la loi n'est qu'approximative"
           ],
-          "answer": 2,
-          "explanation": "Loi des nœuds."
+          "answer": 0,
+          "explanation": "Une loi est vérifiée expérimentalement si l'écart est compatible avec les incertitudes de mesure."
         }
       ]
     }

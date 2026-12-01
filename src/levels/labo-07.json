@@ -366,11 +366,11 @@
           "id": "aval",
           "prompt": "Pour mesurer une grande résistance (1 MΩ), quel montage choisir ?",
           "choices": [
-            "Amont : le voltmètre englobe l'ampèremètre",
+            "Peu importe",
             "Aval : le voltmètre est directement aux bornes de R",
-            "Peu importe"
+            "Amont : le voltmètre englobe l'ampèremètre"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "En aval, le courant du voltmètre (10 MΩ) n'est plus négligeable devant celui de R."
         }
       ]

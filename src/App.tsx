@@ -21,7 +21,8 @@ export function App() {
   const badges = useCompetenceStore((s) => s.badges);
   const setTab = useUiStore((s) => s.setTab);
   const lab = currentLab();
-  const forced = lab?.forceRealistic === true && view === 'lab';
+  const manipIndex = useExperimentStore((s) => s.manipIndex);
+  const forced = view === 'lab' && (lab?.forceRealistic === true || lab?.manipulations[manipIndex]?.forceRealistic === true);
   const earned = COMPETENCES.filter((c) => badges[c.id]).length;
 
   return (

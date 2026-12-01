@@ -385,6 +385,17 @@ export function computeExpectation(
       const reg = pts ? linearRegression(pts) : null;
       return reg ? reg.slope : null;
     }
+    case 'sum': {
+      let total = 0;
+      for (const t of e.terms) {
+        const m = get(t.of);
+        if (!m) return null;
+        total += t.sign * m.value;
+      }
+      return total;
+    }
+    case 'measured':
+      return get(e.of)?.value ?? null;
     case 'filament-temperature': {
       const u = get(e.voltage);
       const i = get(e.current);
@@ -393,4 +404,12 @@ export function computeExpectation(
       return temperatureFromResistance({ alpha: TUNGSTEN_ALPHA, t0: ROOM_TEMPERATURE }, r0.value, u.value / i.value);
     }
   }
+}
+
+/** Tolérance absolue propre à certaines attentes (somme : Σ ΔX), sinon null. */
+export function expectationAbsoluteTolerance(e: NumericExpectation, measures: ReadonlyMap<string, RecordedMeasure>): number | null {
+  if (e.kind !== 'sum') return null;
+  let tol = 0;
+  for (const t of e.terms) tol += measures.get(t.of)?.uncertainty ?? 0;
+  return tol;
 }

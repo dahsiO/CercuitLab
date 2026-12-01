@@ -2,26 +2,32 @@
   "id": "labo-10",
   "number": 10,
   "title": "Théorème de Thévenin",
-  "status": "coming-soon",
-  "summary": "Trouver ETH et RTH d'un circuit, câbler l'équivalent et comparer.",
+  "status": "playable",
+  "summary": "Trouver ETH et RTH d'un circuit, câbler l'équivalent et comparer ; transfert maximal de puissance ; diviseur en charge.",
   "objectives": [
     "Mesurer la tension à vide ETH.",
-    "Déterminer RTH.",
-    "Vérifier l'équivalence avec une charge."
+    "Mesurer RTH, sources remplacées par des fils.",
+    "Vérifier l'équivalence avec une charge.",
+    "Choisir la charge qui reçoit la puissance maximale.",
+    "Prévoir la tension d'un diviseur de tension en charge (expérience 10.3)."
   ],
   "equipment": [
     "topward",
     "grey-supply",
     "resistor",
-    "fluke"
+    "pot2k2",
+    "switch",
+    "bornier",
+    "fluke",
+    "wavetek"
   ],
   "manipulations": [
     {
       "id": "10a",
-      "title": "Générateur de Thévenin",
+      "title": "Le circuit et sa charge",
       "instructions": [
-        "E1 = 9 V, E2 = 5 V, R1 = 1 kΩ, R2 = 390 Ω, R3 = 2,2 kΩ.",
-        "Mesure la tension à vide entre N et G (ETH)."
+        "E1 = 9 V, R1 = 1 kΩ, E2 = 5 V, R2 = 390 Ω ; la charge est R3 = 2,2 kΩ entre N et G.",
+        "Mesure la tension UNG aux bornes de la charge et le courant i3 qui la traverse."
       ],
       "schema": {
         "components": [
@@ -77,20 +83,9 @@
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 470,
           "height": 250,
           "symbols": [
-            {
-              "ref": "E1",
-              "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
-              ]
-            },
             {
               "ref": "R1",
               "from": [
@@ -103,6 +98,39 @@
               ]
             },
             {
+              "ref": "R2",
+              "from": [
+                250,
+                50
+              ],
+              "to": [
+                340,
+                50
+              ]
+            },
+            {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
+                380,
+                100
+              ],
+              "to": [
+                380,
+                160
+              ]
+            },
+            {
               "ref": "R3",
               "from": [
                 220,
@@ -111,6 +139,201 @@
               "to": [
                 220,
                 170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              100,
+              50
+            ],
+            [
+              190,
+              50,
+              250,
+              50
+            ],
+            [
+              340,
+              50,
+              380,
+              50,
+              380,
+              100
+            ],
+            [
+              380,
+              160,
+              380,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              220,
+              50,
+              220,
+              90
+            ],
+            [
+              220,
+              170,
+              220,
+              210
+            ]
+          ],
+          "arrows": [
+            {
+              "at": [
+                80,
+                50
+              ],
+              "dir": "right",
+              "label": "i1"
+            },
+            {
+              "at": [
+                360,
+                50
+              ],
+              "dir": "right",
+              "label": "i2"
+            },
+            {
+              "at": [
+                220,
+                72
+              ],
+              "dir": "down",
+              "label": "i3"
+            }
+          ],
+          "labels": [
+            {
+              "text": "N",
+              "at": [
+                226,
+                36
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                226,
+                230
+              ]
+            }
+          ],
+          "dots": [
+            [
+              220,
+              50
+            ],
+            [
+              220,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "u",
+          "prompt": "Tension UNG aux bornes de la charge",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "N",
+              "G"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "measure",
+          "id": "i3",
+          "prompt": "Courant i3 dans la charge",
+          "quantity": {
+            "kind": "current-through",
+            "component": "R3"
+          },
+          "unit": "A",
+          "signed": true
+        }
+      ]
+    },
+    {
+      "id": "10b",
+      "title": "ETH : tension à vide",
+      "instructions": [
+        "Retire la charge R3.",
+        "Mesure la tension à vide entre N et G : c'est ETH."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E1",
+            "type": "dc-source",
+            "nodes": [
+              "P1",
+              "G"
+            ],
+            "value": 9,
+            "label": "E1 = 9 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "P1",
+              "N"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "P2"
+            ],
+            "value": 390,
+            "label": "R2 = 390 Ω"
+          },
+          {
+            "id": "E2",
+            "type": "dc-source",
+            "nodes": [
+              "P2",
+              "G"
+            ],
+            "value": 5,
+            "label": "E2 = 5 V"
+          }
+        ],
+        "drawing": {
+          "width": 470,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                50
+              ],
+              "to": [
+                190,
+                50
               ]
             },
             {
@@ -122,6 +345,17 @@
               "to": [
                 340,
                 50
+              ]
+            },
+            {
+              "ref": "E1",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
               ]
             },
             {
@@ -152,12 +386,6 @@
               50
             ],
             [
-              220,
-              50,
-              220,
-              90
-            ],
-            [
               340,
               50,
               380,
@@ -174,11 +402,161 @@
               210,
               60,
               160
+            ]
+          ],
+          "arrows": [
+            {
+              "at": [
+                80,
+                50
+              ],
+              "dir": "right",
+              "label": "i1"
+            },
+            {
+              "at": [
+                360,
+                50
+              ],
+              "dir": "right",
+              "label": "i2"
+            }
+          ],
+          "labels": [
+            {
+              "text": "N",
+              "at": [
+                220,
+                36
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                220,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "eth_th",
+          "prompt": "ETH théorique (Millman : (E1/R1 + E2/R2)/(1/R1 + 1/R2))",
+          "unit": "V",
+          "expected": {
+            "kind": "constant",
+            "value": 6.1223021582733805
+          },
+          "tolerance": 0.02
+        },
+        {
+          "type": "measure",
+          "id": "eth",
+          "prompt": "ETH mesurée entre N et G",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "N",
+              "G"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        }
+      ]
+    },
+    {
+      "id": "10c",
+      "title": "RTH : sources remplacées par des fils",
+      "instructions": [
+        "Retire les deux alimentations et remplace chacune par un câble.",
+        "Mesure à l'ohmmètre la résistance vue entre N et G : c'est RTH."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "G",
+              "N"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 390,
+            "label": "R2 = 390 Ω"
+          }
+        ],
+        "drawing": {
+          "width": 470,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "R1",
+              "from": [
+                100,
+                50
+              ],
+              "to": [
+                190,
+                50
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                250,
+                50
+              ],
+              "to": [
+                340,
+                50
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              210,
+              60,
+              50,
+              100,
+              50
             ],
             [
-              220,
-              170,
-              220,
+              190,
+              50,
+              250,
+              50
+            ],
+            [
+              340,
+              50,
+              380,
+              50,
+              380,
+              210
+            ],
+            [
+              380,
+              210,
+              380,
+              210,
+              60,
+              210,
+              60,
               210
             ]
           ],
@@ -186,26 +564,629 @@
             {
               "text": "N",
               "at": [
-                226,
-                40
+                220,
+                36
               ]
             },
             {
               "text": "G",
               "at": [
-                226,
+                220,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "rth_th",
+          "prompt": "RTH théorique (R1 // R2)",
+          "unit": "Ω",
+          "expected": {
+            "kind": "constant",
+            "value": 280.57553956834533
+          },
+          "tolerance": 0.02
+        },
+        {
+          "type": "measure",
+          "id": "rth",
+          "prompt": "RTH mesurée entre N et G",
+          "quantity": {
+            "kind": "resistance-between",
+            "nodes": [
+              "N",
+              "G"
+            ]
+          },
+          "unit": "Ω"
+        }
+      ]
+    },
+    {
+      "id": "10d",
+      "title": "Le générateur équivalent",
+      "instructions": [
+        "Règle la Topward sur ETH.",
+        "Règle le potentiomètre 2,2 kΩ (en rhéostat) sur RTH en le mesurant à l'ohmmètre (source coupée).",
+        "Branche la charge R3 = 2,2 kΩ et mesure UNG : elle doit être la même qu'en 10a."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "G"
+            ],
+            "value": 6.12,
+            "label": "ETH"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "N",
+              null
+            ],
+            "value": 2200,
+            "label": "RTH"
+          },
+          {
+            "id": "R3",
+            "type": "resistor",
+            "nodes": [
+              "N",
+              "G"
+            ],
+            "value": 2200,
+            "label": "R3 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "P",
+              "from": [
+                120,
+                60
+              ],
+              "to": [
+                240,
+                60
+              ],
+              "wiper": [
+                180,
+                25
+              ]
+            },
+            {
+              "ref": "R3",
+              "from": [
+                340,
+                100
+              ],
+              "to": [
+                340,
+                180
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              60,
+              120,
+              60
+            ],
+            [
+              180,
+              25,
+              340,
+              25,
+              340,
+              100
+            ],
+            [
+              340,
+              180,
+              340,
+              215,
+              60,
+              215,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                54
+              ]
+            },
+            {
+              "text": "N",
+              "at": [
+                352,
+                20
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                44,
                 230
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "rp",
+          "prompt": "Résistance du potentiomètre réglée sur RTH",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "P"
+          },
+          "unit": "Ω",
+          "target": {
+            "value": 280.6,
+            "tolerance": 8
+          }
+        },
+        {
+          "type": "measure",
+          "id": "u",
+          "prompt": "UNG avec la charge, générateur équivalent",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "N",
+              "G"
+            ]
+          },
+          "unit": "V",
+          "signed": true
+        },
+        {
+          "type": "numeric",
+          "id": "rapport",
+          "prompt": "Rapport UNG (équivalent) / UNG (circuit d'origine, 10a)",
+          "unit": "",
+          "expected": {
+            "kind": "quotient",
+            "numerator": "u",
+            "denominator": "10a/u"
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "qcm",
+          "id": "thev",
+          "prompt": "Que montre ce rapport proche de 1 ?",
+          "choices": [
+            "Vu de la charge, le circuit se comporte comme ETH en série avec RTH",
+            "Que les deux sources sont identiques",
+            "Que R3 ne consomme rien"
+          ],
+          "answer": 0,
+          "explanation": "Théorème de Thévenin : tout circuit linéaire vu de deux bornes équivaut à une source ETH en série avec RTH."
+        }
+      ]
+    },
+    {
+      "id": "10e",
+      "title": "Transfert maximal de puissance",
+      "instructions": [
+        "Sur le générateur équivalent, la puissance reçue par une charge X vaut P = ETH²·X/(RTH + X)².",
+        "Réponds à partir de tes mesures de ETH et RTH."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "G"
+            ],
+            "value": 6.12,
+            "label": "ETH"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "N",
+              null
+            ],
+            "value": 2200,
+            "label": "RTH"
+          },
+          {
+            "id": "X",
+            "type": "potentiometer",
+            "nodes": [
+              "N",
+              "G",
+              null
+            ],
+            "value": 2200,
+            "label": "X"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "P",
+              "from": [
+                120,
+                60
+              ],
+              "to": [
+                240,
+                60
+              ],
+              "wiper": [
+                180,
+                25
+              ]
+            },
+            {
+              "ref": "X",
+              "from": [
+                340,
+                100
+              ],
+              "to": [
+                340,
+                180
+              ],
+              "wiper": [
+                370,
+                140
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              60,
+              120,
+              60
+            ],
+            [
+              180,
+              25,
+              340,
+              25,
+              340,
+              100
+            ],
+            [
+              340,
+              180,
+              340,
+              215,
+              60,
+              215,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                54
+              ]
+            },
+            {
+              "text": "N",
+              "at": [
+                352,
+                20
+              ]
+            },
+            {
+              "text": "G",
+              "at": [
+                44,
+                230
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": false,
+      "questions": [
+        {
+          "type": "numeric",
+          "id": "xopt",
+          "prompt": "Valeur de la charge X qui reçoit la puissance maximale",
+          "unit": "Ω",
+          "expected": {
+            "kind": "measured",
+            "of": "10c/rth"
+          },
+          "tolerance": 0.05,
+          "explanation": "La puissance est maximale quand la charge est égale à la résistance interne : X = RTH."
+        },
+        {
+          "type": "numeric",
+          "id": "pmax",
+          "prompt": "Puissance maximale ETH²/(4·RTH)",
+          "unit": "W",
+          "expected": {
+            "kind": "constant",
+            "value": 0.0333979431839144
+          },
+          "tolerance": 0.05
+        },
+        {
+          "type": "qcm",
+          "id": "rend",
+          "prompt": "Quel est alors le rendement η = P(charge)/P(source équivalente) ?",
+          "choices": [
+            "50 %",
+            "100 %",
+            "25 %"
+          ],
+          "answer": 0,
+          "explanation": "Autant de puissance est dissipée dans RTH que dans la charge."
+        }
+      ]
+    },
+    {
+      "id": "10f",
+      "title": "Diviseur de tension en charge (expérience 10.3)",
+      "instructions": [
+        "Diviseur : E = 10 V, R1 = R2 = 1 kΩ. Une charge RL = 1 kΩ se branche sur R2 par l'interrupteur K.",
+        "K ouvert : mesure U2 (à vide). K fermé : mesure U2 en charge.",
+        "Explique la chute de tension avec le générateur de Thévenin du diviseur."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000,
+            "label": "R2 = 1 kΩ"
+          },
+          {
+            "id": "K",
+            "type": "switch",
+            "nodes": [
+              "B",
+              "D"
+            ],
+            "label": "K"
+          },
+          {
+            "id": "RL",
+            "type": "resistor",
+            "nodes": [
+              "D",
+              "C"
+            ],
+            "value": 1000,
+            "label": "RL = 1 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 500,
+          "height": 270,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                300,
+                45
+              ],
+              "to": [
+                300,
+                115
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                300,
+                150
+              ],
+              "to": [
+                300,
+                220
+              ]
+            },
+            {
+              "ref": "K",
+              "from": [
+                330,
+                132
+              ],
+              "to": [
+                390,
+                132
+              ]
+            },
+            {
+              "ref": "RL",
+              "from": [
+                430,
+                150
+              ],
+              "to": [
+                430,
+                220
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              20,
+              300,
+              20,
+              300,
+              45
+            ],
+            [
+              300,
+              115,
+              300,
+              150
+            ],
+            [
+              300,
+              132,
+              330,
+              132
+            ],
+            [
+              390,
+              132,
+              430,
+              132,
+              430,
+              150
+            ],
+            [
+              430,
+              220,
+              430,
+              250,
+              300,
+              250
+            ],
+            [
+              300,
+              220,
+              300,
+              250,
+              60,
+              250,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                16
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                286,
+                132
+              ]
+            },
+            {
+              "text": "D",
+              "at": [
+                444,
+                120
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                264
               ]
             }
           ],
           "dots": [
             [
-              220,
-              50
+              300,
+              132
             ],
             [
-              220,
-              210
+              300,
+              250
             ]
           ]
         }
@@ -214,28 +1195,78 @@
       "questions": [
         {
           "type": "measure",
-          "id": "eth",
-          "prompt": "Tension à vide ETH entre N et G",
+          "id": "u0",
+          "prompt": "U2 à vide (K ouvert)",
           "quantity": {
-            "kind": "voltage-between",
-            "nodes": [
-              "N",
-              "G"
-            ]
+            "kind": "voltage-across",
+            "component": "R2"
           },
-          "unit": "V"
+          "unit": "V",
+          "signed": true,
+          "requires": {
+            "component": "K",
+            "state": "open"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "uc",
+          "prompt": "U2 en charge (K fermé)",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R2"
+          },
+          "unit": "V",
+          "signed": true,
+          "requires": {
+            "component": "K",
+            "state": "closed"
+          }
+        },
+        {
+          "type": "numeric",
+          "id": "eth",
+          "prompt": "ETH du diviseur vu de R2 : E·R2/(R1 + R2)",
+          "unit": "V",
+          "expected": {
+            "kind": "constant",
+            "value": 5
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "numeric",
+          "id": "rth",
+          "prompt": "RTH du diviseur : R1 // R2",
+          "unit": "Ω",
+          "expected": {
+            "kind": "constant",
+            "value": 500
+          },
+          "tolerance": 0.01
+        },
+        {
+          "type": "numeric",
+          "id": "uc_th",
+          "prompt": "U2 en charge prévue : ETH·RL/(RTH + RL)",
+          "unit": "V",
+          "expected": {
+            "kind": "constant",
+            "value": 3.3333333333333335
+          },
+          "tolerance": 0.02
         },
         {
           "type": "qcm",
-          "id": "rth",
-          "prompt": "Pour trouver RTH, on…",
+          "id": "chute",
+          "prompt": "Pourquoi U2 baisse-t-elle quand on branche la charge ?",
           "choices": [
-            "éteint les sources (court-circuit) et mesure la résistance vue entre N et G",
-            "additionne toutes les résistances",
-            "mesure le courant de court-circuit seul"
+            "La charge forme un diviseur avec RTH : une partie de ETH est perdue dans RTH",
+            "La source fournit moins de tension",
+            "R2 chauffe"
           ],
           "answer": 0,
-          "explanation": "RTH est la résistance vue des bornes, sources éteintes."
+          "explanation": "Un diviseur de tension n'est fiable que si la charge est grande devant RTH."
         }
       ]
     }
