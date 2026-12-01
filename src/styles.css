@@ -993,3 +993,16 @@ table.series td {
     animation: none;
   }
 }
+
+/* ---------- Plaque : nœuds et captures ---------- */
+.bench-toolbar button.active {
+  border-color: var(--accent);
+  color: var(--accent-2);
+}
+.plaque-figure {
+  display: block;
+  max-width: 360px;
+  margin: 6px 0 8px;
+  border-radius: 6px;
+  background: #2a2f35;
+}

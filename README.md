@@ -59,6 +59,9 @@ src/
     bench.ts         Paillasse (pièces + câbles) → netlist
     topology.ts      Vérification du montage : isomorphisme de graphe, diagnostics pédagogiques
     assembly.ts      Aide au montage : actions restantes (corrections, pose, câblage, appareils, vérification)
+    plate.ts         Plaque expérimentale : géométrie, disposition optimale des résistances, règles expliquées
+    improvements.ts  Montage correct mais améliorable : câble inutile ou évitable, convention de couleur, croisements
+    nodes.ts         Nœuds de la paillasse et du dessin du schéma (surbrillance, « Voir les nœuds »)
     notation.ts      Lecture de « (X̄ ± ΔX) unité » et validation par rapport à l'appareil
     evaluation.ts    Quel appareil mesure quoi ? Signe selon le schéma, calculs, séries (maximum, puissance)
     experiment.ts    Types d'un labo (schéma, dessin, questions)
@@ -77,7 +80,7 @@ tools/
 
 | Clé `localStorage`      | Contenu                                                        |
 | ----------------------- | -------------------------------------------------------------- |
-| `circuitlab-notebook`   | Réponses du carnet, séries de mesures, aides au montage utilisées |
+| `circuitlab-notebook`   | Réponses du carnet, séries de mesures, aides au montage utilisées, règles de la plaque déjà expliquées |
 | `circuitlab-progress`   | Compétences, manipulations terminées, mode réaliste            |
 | `circuitlab-training`   | Réglages et statistiques du mode entraînement                  |
 | `circuitlab-bench`      | Paillasse de chaque manipulation (`labo/manipulation`)         |

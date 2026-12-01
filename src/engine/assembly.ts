@@ -19,11 +19,12 @@
  * enchaîne les actions sur une paillasse virtuelle jusqu'au montage complet.
  */
 
-import { type BenchPart, type Cable, type CableColor, type Rotation, type TerminalRef } from './bench';
+import { terminalPosition, type BenchPart, type Cable, type CableColor, type Rotation, type TerminalRef } from './bench';
 import { actualResistance, formatOhms, PART_SPECS, POT_RESISTANCE, randomBattery, type PartType } from './catalog';
 import type { Schema, SchemaComponent, SchemaSymbol } from './experiment';
 import { UnionFind } from './graph';
 import { defaultInstrumentState, INSTRUMENTS, type MeasureMode } from './instruments';
+import { holeName, isHole, PLATE_RULES, poseBetween, slotKey, solvePlate, type PlateRule } from './plate';
 
 /* --------------------------------- Types --------------------------------- */
 
@@ -35,6 +36,8 @@ export interface PlannedPart {
   rotation: Rotation;
   nominal?: number;
   mode?: MeasureMode;
+  /** Résistance enclenchée sur la plaque : bornes de ses pattes a et b. */
+  plate?: { plateId: string; ha: string; hb: string };
 }
 
 export type CablePhase = 'loop' | 'branch' | 'meter';
@@ -50,8 +53,17 @@ export type AssemblyAction =
   | { kind: 'cable'; from: TerminalRef; to: TerminalRef; color: CableColor; node: string; phase: CablePhase }
   | { kind: 'verify' };
 
-/** Action accompagnée de son explication (aide « étape suivante » / montage automatique) et d'un indice. */
-export type AssemblyStep = AssemblyAction & { text: string; hint: string };
+/**
+ * Action accompagnée de son explication (aide « étape suivante » / montage
+ * automatique), d'un indice et des règles de la plaque expérimentale en jeu.
+ */
+export type AssemblyStep = AssemblyAction & { text: string; hint: string; rules?: PlateRule[] };
+
+/** Explication complète : règles de la plaque en version longue la première fois, puis brève. */
+export function stepText(step: AssemblyStep, seen: ReadonlySet<string> = new Set()): string {
+  const rules = (step.rules ?? []).map((r) => (seen.has(r) ? PLATE_RULES[r].short : PLATE_RULES[r].long));
+  return [step.text, ...rules].join(' ');
+}
 
 export interface AssemblyInput {
   schema: Schema;
@@ -62,6 +74,10 @@ export interface AssemblyInput {
   verified?: boolean;
   /** Zone visible de la paillasse (unités de la paillasse). */
   area?: { width: number; height: number };
+  /** Convention de couleur sur la plaque (+ sur rouge, − sur noir) ; désactivée pour le défi « moins de câbles ». */
+  conventions?: boolean;
+  /** Emplacements imposés sur la plaque : résistance → [borne de a, borne de b]. */
+  plateLayout?: Record<string, [string, string]>;
 }
 
 export interface BenchState {
@@ -323,7 +339,15 @@ function rotationFor(type: PartType, sym: SchemaSymbol | undefined): Rotation {
 }
 
 /** Positions des pièces à poser : disposition du schéma, mise à l'échelle de la paillasse, sans chevauchement. */
-function layout(schema: Schema, toPlace: { role: Role; type: PartType }[], parts: readonly BenchPart[], area: { width: number; height: number }): Map<string, { x: number; y: number; rotation: Rotation }> {
+interface LayoutItem {
+  key: string;
+  role?: Role;
+  type: PartType;
+  /** Composants du schéma regroupés à cet endroit (plaque : ses résistances). */
+  group?: string[];
+}
+
+function layout(schema: Schema, toPlace: LayoutItem[], parts: readonly BenchPart[], area: { width: number; height: number }): Map<string, { x: number; y: number; rotation: Rotation }> {
   const W = area.width;
   const H = area.height;
   const symbols = new Map((schema.drawing?.symbols ?? []).map((s) => [s.ref, s]));
@@ -356,11 +380,15 @@ function layout(schema: Schema, toPlace: { role: Role; type: PartType }[], parts
   const obstacles = parts.map((p) => rectOf(p.type, p.x, p.y, p.rotation));
   const out = new Map<string, { x: number; y: number; rotation: Rotation }>();
   let fallback = 0;
-  for (const { role, type } of toPlace) {
-    const sym = symbols.get(role.comp.id);
+  for (const { key, role, type, group } of toPlace) {
+    const sym = role ? symbols.get(role.comp.id) : undefined;
     const rotation = rotationFor(type, sym);
     let ideal: { x: number; y: number };
-    if (isMeterKind(role.kind)) {
+    const groupSyms = (group ?? []).map((id) => symbols.get(id)).filter((x): x is SchemaSymbol => x !== undefined);
+    if (groupSyms.length > 0) {
+      const mids = groupSyms.map((g) => map([(g.from[0] + g.to[0]) / 2, (g.from[1] + g.to[1]) / 2]));
+      ideal = { x: mids.reduce((t, m) => t + m.x, 0) / mids.length, y: mids.reduce((t, m) => t + m.y, 0) / mids.length };
+    } else if (role && isMeterKind(role.kind)) {
       const base = sym ? map([(sym.from[0] + sym.to[0]) / 2, (sym.from[1] + sym.to[1]) / 2]) : { x: W - 120, y: H - 110 };
       ideal = { x: base.x, y: H - 110 };
     } else if (sym) {
@@ -398,7 +426,7 @@ function layout(schema: Schema, toPlace: { role: Role; type: PartType }[], parts
       }
     }
     obstacles.push(rectOf(type, pos.x, pos.y, rotation));
-    out.set(role.comp.id, { ...pos, rotation });
+    out.set(key, { ...pos, rotation });
   }
   return out;
 }
@@ -497,6 +525,8 @@ interface Analysis {
   doomed: { part: BenchPart; reason: RemovePartReason }[];
   badCables: { cable: Cable; reason: RemoveCableReason; nodes?: [string, string] }[];
   classify: (r: TerminalRef) => Classified;
+  /** Nœud du schéma d'une borne (borne d'un composant du schéma, ou borne libre étiquetée par ses câbles). */
+  nodeOfRef: (r: TerminalRef) => string | undefined;
 }
 
 function analyse(input: AssemblyInput): Analysis {
@@ -589,7 +619,7 @@ function analyse(input: AssemblyInput): Analysis {
       if (na && nb && na !== nb) badCables.push({ cable: c, reason: 'wrong-node', nodes: [na, nb] });
     }
   }
-  return { roles, label, bindings, doomed, badCables, classify };
+  return { roles, label, bindings, doomed, badCables, classify, nodeOfRef: (r) => nodeOf(classify(r)) };
 }
 
 /** Union-find du câblage restant, tel que le voit la vérification (ampèremètres hors schéma = fils). */
@@ -690,23 +720,68 @@ function visitOrder(bindings: Binding[]): Visit[] {
   return visits;
 }
 
-/** Câbles à tirer pour ces pièces, dans l'ordre de câblage. */
-function neededCables(bindings: Binding[], uf: UnionFind) {
-  const last = new Map<string, { ref: TerminalRef; b: Binding; idx: number }>();
-  const out: { from: { ref: TerminalRef; b: Binding; idx: number }; to: { ref: TerminalRef; b: Binding; idx: number }; node: string; phase: CablePhase }[] = [];
+interface End {
+  ref: TerminalRef;
+  b?: Binding;
+  idx?: number;
+}
+
+interface NeededCable {
+  from: End;
+  to: End;
+  node: string;
+  phase: CablePhase;
+}
+
+/** Plaque utilisée par le montage : bornes de chaque nœud et borne principale (où arrivent les câbles). */
+interface PlateWiring {
+  plateId: string;
+  hub: Map<string, string>;
+  holes: Map<string, string[]>;
+  /** Borne de la plaque sous une patte de résistance enclenchée. */
+  plug: (slot: string) => string | undefined;
+}
+
+/**
+ * Câbles à tirer pour ces pièces, dans l'ordre de câblage. Sans plaque, chaque
+ * borne est reliée à la précédente du même nœud ; avec la plaque, tout arrive
+ * sur la borne principale du nœud (les pattes enclenchées n'ont pas besoin de câble).
+ */
+function neededCables(bindings: Binding[], uf: UnionFind, pw?: PlateWiring): NeededCable[] {
+  const last = new Map<string, End>();
+  const out: NeededCable[] = [];
+  const hole = (h: string): End => ({ ref: { partId: pw?.plateId as string, terminal: h } });
+  const link = (from: End, to: End, node: string, phase: CablePhase) => {
+    if (uf.same(refKey(from.ref), refKey(to.ref))) return;
+    out.push({ from, to, node, phase });
+    uf.union(refKey(from.ref), refKey(to.ref));
+  };
+  let holesLinked = false;
+  const linkHoles = () => {
+    if (holesLinked || !pw) return;
+    holesLinked = true;
+    for (const [node, hs] of pw.holes) for (const h of hs) link(hole(pw.hub.get(node) as string), hole(h), node, 'branch');
+  };
   for (const v of visitOrder(bindings)) {
+    if (v.phase === 'meter') linkHoles();
     for (const idx of v.order) {
       const node = v.b.role.nodes[idx];
       if (!node) continue;
-      const cur = { ref: { partId: v.b.partId, terminal: v.b.terms[idx] }, b: v.b, idx };
-      const prev = last.get(node);
-      if (prev && !uf.same(refKey(prev.ref), refKey(cur.ref))) {
-        out.push({ from: prev, to: cur, node, phase: v.phase });
-        uf.union(refKey(prev.ref), refKey(cur.ref));
+      const cur: End = { ref: { partId: v.b.partId, terminal: v.b.terms[idx] }, b: v.b, idx };
+      const hub = pw?.hub.get(node);
+      if (hub) {
+        const plugged = pw?.plug(refKey(cur.ref));
+        if (plugged) link(hole(hub), hole(plugged), node, v.phase);
+        else if (v.b.role.kind === 'source') link(cur, hole(hub), node, v.phase);
+        else link(hole(hub), cur, node, v.phase);
+        continue;
       }
+      const prev = last.get(node);
+      if (prev) link(prev, cur, node, v.phase);
       last.set(node, cur);
     }
   }
+  linkHoles();
   return out;
 }
 
@@ -730,7 +805,7 @@ function placeText(role: Role, type: PartType): string {
     case 'source':
       return type === 'battery'
         ? `Pose la pile sur son bornier : c’est la pile ${role.comp.id} du schéma.`
-        : `Pose d’abord la source : ${PART_SPECS[type].name.toLowerCase()}, sortie éteinte. C’est ${the(n)} du schéma ; tu régleras sa tension une fois le montage vérifié.`;
+        : `Pose d’abord la source : ${PART_SPECS[type].name.charAt(0).toLowerCase()}${PART_SPECS[type].name.slice(1)}, sortie éteinte. C’est ${the(n)} du schéma ; tu régleras sa tension une fois le montage vérifié.`;
     case 'ammeter':
       return `Pose un multimètre (${PART_SPECS[type].name}) réglé en ampèremètre : c’est ${the(n)}. Il sera inséré en série, en dernier.`;
     case 'voltmeter':
@@ -828,30 +903,70 @@ function workStep(input: AssemblyInput, an: Analysis): AssemblyStep | null {
   }
   const area = input.area ?? DEFAULT_AREA;
   const ids = new Set(parts.map((p) => p.id));
+  const uf = wiringUnion(an, parts, cables);
+  const plate = planPlate(input, an, missing, uf);
+  const onPlate = (m: { role: Role }) => plate?.sol.placed.has(m.role.comp.id) === true;
+  const layoutItems: LayoutItem[] = [
+    ...(plate && !plate.part ? [{ key: '#plaque', type: 'plaque' as PartType, group: [...plate.sol.placed.keys()] }] : []),
+    ...missing.filter((m) => !onPlate(m)).map((m) => ({ key: m.role.comp.id, role: m.role, type: m.type })),
+  ];
   const placeStep = (m: { role: Role; type: PartType }): AssemblyStep => {
-    const pos = layout(input.schema, missing, parts, area).get(m.role.comp.id) as { x: number; y: number; rotation: Rotation };
     const c = m.role.comp;
+    const spot = plate?.part ? plate.sol.placed.get(c.id) : undefined;
+    let pos: { x: number; y: number; rotation: Rotation };
+    let plateRef: PlannedPart['plate'];
+    let rules: PlateRule[] | undefined;
+    if (spot && plate?.part) {
+      const plt = plate.part;
+      const hp = (h: string) => terminalPosition(plt, PART_SPECS.plaque.terminals.find((t) => t.id === h) ?? PART_SPECS.plaque.terminals[0]);
+      pos = poseBetween(hp(spot.ha), hp(spot.hb), spot.stack);
+      plateRef = { plateId: plt.id, ha: spot.ha, hb: spot.hb };
+      rules = plateRules(an, plate.fixed, spot);
+    } else {
+      pos = layout(input.schema, layoutItems, parts, area).get(c.id) as { x: number; y: number; rotation: Rotation };
+    }
     const part: PlannedPart = {
       id: uniqueId(`aide-${c.id}`, ids),
       type: m.type,
       ...pos,
       ...(m.type === 'resistor' ? { nominal: c.value ?? 1000 } : {}),
       ...(meterMode(m.role) ? { mode: meterMode(m.role) } : {}),
+      ...(plateRef ? { plate: plateRef } : {}),
     };
-    return { kind: 'place', ref: c.id, part, text: placeText(m.role, m.type), hint: placeHint(m.role) };
+    const text = spot
+      ? `Prends dans l’armoire ${the(roleNoun(m.role))} et enclenche-la sur la plaque, entre la ${holeName(spot.ha)} et la ${holeName(spot.hb)}${spot.stack > 0 ? ', par-dessus l’autre résistance' : ''}.`
+      : placeText(m.role, m.type);
+    return { kind: 'place', ref: c.id, part, text, hint: placeHint(m.role), ...(rules ? { rules } : {}) };
   };
   const firstMissing = missing.find((m) => !isMeterKind(m.role.kind));
-  if (firstMissing) return placeStep(firstMissing);
+  if (firstMissing) {
+    // La plaque se pose juste après les sources, avant les résistances qu'elle porte.
+    if (plate && !plate.part && (firstMissing.role.kind !== 'source' || onPlate(firstMissing))) {
+      const pos = layout(input.schema, layoutItems, parts, area).get('#plaque') as { x: number; y: number; rotation: Rotation };
+      return {
+        kind: 'place',
+        ref: '#plaque',
+        part: { id: uniqueId('aide-plaque', ids), type: 'plaque', ...pos, rotation: 0 },
+        text: 'Pose la plaque expérimentale : les résistances vont s’y enclencher.',
+        hint: 'Les résistances se posent sur la plaque expérimentale.',
+        rules: ['independent'],
+      };
+    }
+    return placeStep(firstMissing);
+  }
 
   // 4. Câblage des composants (boucle principale puis branches), puis des appareils un par un.
-  const uf = wiringUnion(an, parts, cables);
-  const cableStep = (need: ReturnType<typeof neededCables>[number]): AssemblyStep => {
+  const pw = plate?.part ? plateWiring(plate.part.id, plate.sol, cables) : undefined;
+  const endPhrase = (e: End): Noun => (e.b && e.idx !== undefined ? slotPhrase(e.b, e.idx) : { art: 'la', text: `${holeName(e.ref.terminal)} de la plaque`, fem: true });
+  const cableStep = (need: NeededCable): AssemblyStep => {
     const color = cableColor(an.roles, need.node);
-    const from = the(slotPhrase(need.from.b, need.from.idx));
-    const to = a(slotPhrase(need.to.b, need.to.idx));
+    const from = the(endPhrase(need.from));
+    const to = a(endPhrase(need.to));
     const node = label(need.node);
     const what = `Relie ${from} ${to} (nœud ${node}) avec un câble ${COLOR_NAME[color]}.`;
-    const meter = need.phase === 'meter' ? need.to.b.role.kind : null;
+    const meterEnd = [need.from.b, need.to.b].find((b) => b && isMeterKind(b.role.kind));
+    const meter = need.phase === 'meter' ? (meterEnd?.role.kind ?? null) : null;
+    const rules = cableRules(need, cables);
     const text =
       meter === 'ammeter'
         ? `L’ampèremètre se branche en série, dans la branche à mesurer. ${what}`
@@ -868,10 +983,10 @@ function workStep(input: AssemblyInput, an: Analysis): AssemblyStep | null {
           : need.phase === 'loop'
             ? 'Pars de la borne + de la source et suis la boucle principale : quel dipôle vient ensuite ?'
             : `Regarde le nœud ${node} du schéma : tous les dipôles qui y arrivent doivent être reliés entre eux.`;
-    return { kind: 'cable', from: need.from.ref, to: need.to.ref, color, node, phase: need.phase, text, hint };
+    return { kind: 'cable', from: need.from.ref, to: need.to.ref, color, node, phase: need.phase, text, hint, ...(rules.length ? { rules } : {}) };
   };
   const nonMeters = bound.filter((b) => !isMeterKind(b.role.kind));
-  const first = neededCables(nonMeters, uf)[0];
+  const first = neededCables(nonMeters, uf, pw)[0];
   if (first) return cableStep(first);
 
   for (const role of an.roles.filter((r) => isMeterKind(r.kind))) {
@@ -889,13 +1004,125 @@ function workStep(input: AssemblyInput, an: Analysis): AssemblyStep | null {
         hint: 'Vérifie la fonction choisie sur ton multimètre.',
       };
     }
-    const need = neededCables([...nonMeters, b], wiringUnion(an, parts, cables)).find((x) => x.to.b === b || x.from.b === b);
+    const need = neededCables([...nonMeters, b], wiringUnion(an, parts, cables), pw).find((x) => x.to.b === b || x.from.b === b);
     if (need) return cableStep(need);
   }
   return null;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ------------------------------- Plaque ----------------------------------- */
+
+interface PlatePlan {
+  part: BenchPart | null;
+  sol: ReturnType<typeof solvePlate>;
+  fixed: Map<string, string>;
+}
+
+/** Contacts (pattes enclenchées) : borne de composant → borne de la plaque. */
+export function contactsOf(cables: readonly Cable[], plateId: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const c of cables) {
+    if (!c.contact) continue;
+    if (c.to.partId === plateId) out.set(refKey(c.from), c.to.terminal);
+    else if (c.from.partId === plateId) out.set(refKey(c.to), c.from.terminal);
+  }
+  return out;
+}
+
+/** Disposition des résistances sur la plaque (existante ou à poser) ; null si le montage n'utilise pas de plaque. */
+function planPlate(input: AssemblyInput, an: Analysis, missing: { role: Role; type: PartType }[], uf: UnionFind): PlatePlan | null {
+  const part = input.parts.find((p) => p.type === 'plaque') ?? null;
+  const newRes = missing.filter((m) => m.role.comp.type === 'resistor' && m.role.nodes[0] && m.role.nodes[1]);
+  if (!part && newRes.length === 0) return null;
+  const fixed = new Map<string, string>();
+  const occupied = new Map<string, { pair: string; count: number }>();
+  const offPlate = new Map<string, number>();
+  const inc = (n: string) => offPlate.set(n, (offPlate.get(n) ?? 0) + 1);
+  const contacts = part ? contactsOf(input.cables, part.id) : new Map<string, string>();
+  if (part) {
+    for (const t of PART_SPECS.plaque.terminals) {
+      const n = an.nodeOfRef({ partId: part.id, terminal: t.id });
+      if (n) fixed.set(t.id, n);
+    }
+  }
+  for (const b of an.bindings.values()) {
+    if (isMeterKind(b.role.kind)) continue;
+    const holes = b.terms.map((t) => contacts.get(`${b.partId}.${t}`));
+    if (b.role.comp.type === 'resistor' && holes[0] && holes[1]) {
+      const key = slotKey(holes[0], holes[1]);
+      const pair = [b.role.nodes[0], b.role.nodes[1]].sort().join('|');
+      occupied.set(key, { pair, count: (occupied.get(key)?.count ?? 0) + 1 });
+      continue;
+    }
+    b.role.nodes.forEach((n, i) => {
+      if (n && !holes[i]) inc(n);
+    });
+  }
+  for (const m of missing) if (!isMeterKind(m.role.kind) && !newRes.includes(m)) for (const n of m.role.nodes) if (n) inc(n);
+  const convention = new Map<string, 'red' | 'black'>();
+  // Source déjà branchée sur une borne de la plaque : cette borne reste la borne principale du nœud.
+  const hubOverride = new Map<string, string>();
+  for (const r of an.roles.filter((x) => x.kind === 'source')) {
+    const b = an.bindings.get(r.comp.id);
+    r.nodes.forEach((n, i) => {
+      if (!n) return;
+      const h = part && b ? PART_SPECS.plaque.terminals.find((t) => uf.same(`${part.id}.${t.id}`, `${b.partId}.${b.terms[i]}`)) : undefined;
+      if (h) {
+        if (!hubOverride.has(n)) hubOverride.set(n, h.id);
+        return;
+      }
+      if (input.conventions === false || hubOverride.has(n)) return;
+      const plus = an.roles.some((x) => x.kind === 'source' && x.nodes[0] === n);
+      const minus = an.roles.some((x) => x.kind === 'source' && x.nodes[1] === n);
+      if (!(plus && minus)) convention.set(n, i === 0 ? 'red' : 'black');
+    });
+  }
+  for (const n of hubOverride.keys()) convention.delete(n);
+  const forced = input.plateLayout ?? {};
+  const sol = solvePlate({
+    resistors: newRes.map((m) => {
+      const f = forced[m.role.comp.id];
+      return { id: m.role.comp.id, a: m.role.nodes[0] as string, b: m.role.nodes[1] as string, ...(f ? { forced: f } : {}) };
+    }),
+    fixed,
+    occupied,
+    offPlate,
+    convention,
+  });
+  if (!part && sol.placed.size === 0) return null;
+  for (const [n, h] of hubOverride) if (sol.holes.get(n)?.includes(h)) sol.hub.set(n, h);
+  return { part, sol, fixed };
+}
+
+function plateWiring(plateId: string, sol: ReturnType<typeof solvePlate>, cables: readonly Cable[]): PlateWiring {
+  const contacts = contactsOf(cables, plateId);
+  return { plateId, hub: sol.hub, holes: sol.holes, plug: (slot) => contacts.get(slot) };
+}
+
+/** Règles de la plaque illustrées par la pose de cette résistance. */
+function plateRules(an: Analysis, fixed: Map<string, string>, spot: { ha: string; hb: string; stack: number }): PlateRule[] {
+  if (spot.stack > 0) return ['two-nodes', 'parallel'];
+  const shared = [spot.ha, spot.hb].filter((h) => fixed.has(h));
+  if (shared.length === 0) return ['two-nodes'];
+  const node = fixed.get(shared[0]) as string;
+  const degree = an.roles.filter((r) => !isMeterKind(r.kind)).reduce((n, r) => n + r.nodes.filter((x) => x === node).length, 0);
+  return degree === 2 ? ['two-nodes', 'shared', 'series'] : ['two-nodes', 'shared'];
+}
+
+/** Règles de la plaque illustrées par ce câble. */
+function cableRules(need: NeededCable, cables: readonly Cable[]): PlateRule[] {
+  const holeEnds = [need.from, need.to].filter((e) => !e.b && isHole(e.ref.terminal));
+  if (holeEnds.length === 0) return [];
+  if (holeEnds.length === 2) return ['independent'];
+  const rules: PlateRule[] = [];
+  if ([need.from, need.to].some((e) => e.b?.role.kind === 'source')) rules.push('colors');
+  const h = holeEnds[0].ref;
+  const used = (r: TerminalRef) => r.partId === h.partId && r.terminal === h.terminal;
+  if (cables.some((c) => used(c.from) || used(c.to))) rules.push('stack');
+  return rules;
+}
 
 /* ------------------------- Application d'une action ----------------------- */
 
@@ -941,8 +1168,17 @@ export function applyAssemblyAction(state: BenchState, action: AssemblyAction, s
       return { parts: parts.filter((p) => p.id !== action.partId), cables: cables.filter((c) => c.from.partId !== action.partId && c.to.partId !== action.partId) };
     case 'remove-cable':
       return { parts, cables: cables.filter((c) => c.id !== action.cableId) };
-    case 'place':
-      return { cables, parts: [...parts, makePart(action.part, seed)] };
+    case 'place': {
+      const pl = action.part.plate;
+      if (!pl) return { cables, parts: [...parts, makePart(action.part, seed)] };
+      const ids = new Set(cables.map((c) => c.id));
+      const contact = (t: string, h: string): Cable => {
+        const id = uniqueId(`aide-k-${action.part.id}-${t}`, ids);
+        ids.add(id);
+        return { id, from: { partId: action.part.id, terminal: t }, to: { partId: pl.plateId, terminal: h }, color: 'black', contact: true };
+      };
+      return { parts: [...parts, makePart(action.part, seed)], cables: [...cables, contact('a', pl.ha), contact('b', pl.hb)] };
+    }
     case 'set-mode':
       return {
         cables,
@@ -993,4 +1229,23 @@ export function actionKey(a: AssemblyAction): string {
     case 'verify':
       return 'verify';
   }
+}
+
+/** Câbles du montage (hors pattes enclenchées sur la plaque et hors appareils de mesure). */
+export function circuitCableCount(parts: readonly BenchPart[], cables: readonly Cable[]): number {
+  const meters = new Set(parts.filter((p) => 'state' in p).map((p) => p.id));
+  return cables.filter((c) => !c.contact && !meters.has(c.from.partId) && !meters.has(c.to.partId)).length;
+}
+
+/** Nombre minimal de câbles pour monter ce schéma (plaque utilisée au mieux, sans convention de couleur). */
+export function minimumCables(schema: Schema): number {
+  const steps = planAssembly({ schema, parts: [], cables: [], requiresVerification: false, conventions: false });
+  let state: BenchState = { parts: [], cables: [] };
+  for (const s of steps) state = applyAssemblyAction(state, s);
+  return circuitCableCount(state.parts, state.cables);
+}
+
+/** Nœud du schéma (canonique) de chaque borne de la paillasse, d'après la correspondance de l'aide. */
+export function terminalSchemaNodes(input: AssemblyInput): (r: TerminalRef) => string | undefined {
+  return analyse(input).nodeOfRef;
 }

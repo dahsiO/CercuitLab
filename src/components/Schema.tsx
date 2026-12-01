@@ -6,7 +6,8 @@
  * voltmètre, interrupteur, masse.
  */
 
-import type { ReactElement, ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { drawingNodes } from '../engine/nodes';
 import type { Point, Schema as SchemaT, SchemaComponent, SchemaSymbol } from '../engine/experiment';
 
 const INK = '#1d1b17';
@@ -195,8 +196,15 @@ function Ground({ x, y, angle }: { x: number; y: number; angle: number }) {
   );
 }
 
-export function Schema({ schema }: { schema: SchemaT }) {
+/** Nœuds mis en couleur sur le schéma : tous (« Voir les nœuds ») et/ou celui de la borne survolée. */
+export interface SchemaNodeOverlay {
+  colors?: Map<string, string>;
+  focus?: { node: string; color: string } | null;
+}
+
+export function Schema({ schema, overlay }: { schema: SchemaT; overlay?: SchemaNodeOverlay }) {
   const d = schema.drawing;
+  const geometry = useMemo(() => drawingNodes(schema), [schema]);
   if (!d) return null;
   const cours = d.style === 'cours';
   const byId = new Map(schema.components.map((c) => [c.id, c]));
@@ -204,6 +212,25 @@ export function Schema({ schema }: { schema: SchemaT }) {
     <div className="schema-box">
       {/* Marge à droite : les étiquettes des composants verticaux placés au bord ne sont pas coupées. */}
       <svg viewBox={`0 0 ${d.width + (cours ? 0 : SCHEMA_RIGHT_MARGIN)} ${d.height}`} width="100%" role="img" aria-label="Schéma du circuit">
+        {overlay &&
+          [...geometry].map(([node, g]) => {
+            const focused = overlay.focus?.node === node;
+            const color = focused ? overlay.focus?.color : overlay.colors?.get(node);
+            if (!color) return null;
+            return (
+              <g key={`node-${node}`} opacity={focused ? 0.85 : 0.45} pointerEvents="none">
+                {g.wires.map((w, i) => (
+                  <polyline key={i} points={w.join(' ')} fill="none" stroke={color} strokeWidth={focused ? 9 : 7} strokeLinejoin="round" strokeLinecap="round" />
+                ))}
+                {g.points.map(([x, y], i) => (
+                  <circle key={`p${i}`} cx={x} cy={y} r={focused ? 7 : 5.5} fill={color} />
+                ))}
+                {g.labels.map(([x, y], i) => (
+                  <circle key={`l${i}`} cx={x} cy={y} r={11} fill={color} />
+                ))}
+              </g>
+            );
+          })}
         {d.wires.map((w, i) => (
           <polyline key={i} points={w.join(' ')} fill="none" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
         ))}

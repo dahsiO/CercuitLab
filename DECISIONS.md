@@ -256,3 +256,37 @@ Journal des choix faits en autonomie, avec leur justification.
   confirmation la première fois) font que la vérification de cette manipulation ne compte pas pour
   « Monter en autonomie ». Les compteurs d'aides sont dans le carnet (`aids`), et **ne sont pas effacés par
   « Recommencer la manipulation »** (sinon on contournerait la règle).
+
+# Plaque expérimentale (labo 0)
+
+- **L'aide pose les résistances sur la plaque** dès qu'il y a de la place (10 emplacements : 3 par rangée, 4 en
+  face à face ; empilement jusqu'à 3 résistances sur les deux mêmes bornes pour le parallèle). La disposition
+  est cherchée exhaustivement (séparation et évaluation, `solvePlate`) : le moins de câbles possible, coût d'un
+  nœud = (bornes de la plaque + bornes hors plaque) − 1, puis le moins de bornes utilisées.
+- **Convention + sur rouge, − sur noir appliquée strictement** par l'aide (sauf nœud à la fois + et −, entre
+  deux sources en série). Elle coûte parfois un câble : une résistance ne relie que deux bornes voisines, et
+  aucune borne rouge n'est voisine d'une borne noire. Un circuit à une résistance demande donc 3 câbles (le
+  − arrive sur une borne noire reliée par un câble à la patte de la résistance), comme au labo.
+- **Défi « moins de câbles » (0e)** : la convention est désactivée (les couleurs ne changent rien
+  électriquement) ; le minimum affiché est celui du planificateur sans convention (`minimumCables`).
+- **Disposition imposée** (`plateLayout`, manipulation 0c) pour montrer volontairement un câble entre deux bornes.
+- **Tous les câbles du montage arrivent sur une borne « principale » par nœud** (la rouge pour le +, la
+  noire pour le −) : les fiches s'empilent. Si le joueur a déjà branché la source sur une autre borne, cette
+  borne devient la borne principale (pas de second câble depuis la source).
+- **Règles expliquées** (bornes indépendantes, deux nœuds par résistance, borne partagée, série, parallèle,
+  couleurs, empilement) : chaque étape porte ses règles ; le texte long n'est affiché que la première fois
+  (mémorisé dans le carnet, `plateRulesSeen`), ensuite un rappel bref.
+- **Améliorations (indice, sans pénalité)**, seulement si le montage est conforme. Chaque suggestion porte sa
+  correction (`applyImprovement`) et les tests l'appliquent : le montage reste accepté, avec un câble de moins.
+  « Câble inutile » = sans lui, les bornes des composants restent reliées de la même façon (chemin parallèle,
+  câble vers une borne vide). « Câble évitable » = câble entre deux bornes de la plaque, supprimable en
+  déplaçant les résistances de l'une sur l'autre (emplacement voisin libre) et en rebranchant les fiches,
+  sauf si une fiche y perdrait la convention de couleur. Croisement = deux câbles qui se croisent et qu'un
+  échange d'extrémités décroise sans changer les nœuds (segments droits entre les bornes).
+- **Nœuds** : classes de bornes reliées (câbles, pattes enclenchées, borniers), rattachées aux nœuds du schéma
+  par la correspondance de l'aide ; seuls les nœuds d'au moins deux bornes sont colorés (pas de solution
+  dévoilée). Sur le schéma, la géométrie d'un nœud est reconstruite à partir des fils et des bornes des
+  symboles. « Voir les nœuds » est activé par défaut au labo 0 (`showNodes`).
+- **Labo 0** : écrit dans `tools/gen_levels.py` *après* les autres labos, pour ne pas décaler le mélange des
+  réponses des QCM des labos 1 à 10 (même générateur aléatoire). Le labo d'entraînement se reconnaît
+  désormais à son identifiant (il avait aussi le numéro 0).

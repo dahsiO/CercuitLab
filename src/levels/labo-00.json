@@ -1,0 +1,921 @@
+{
+  "id": "labo-00",
+  "number": 0,
+  "title": "La plaque expérimentale",
+  "status": "playable",
+  "summary": "Tutoriel : 8 bornes indépendantes, nœuds, série, parallèle et le moins de câbles possible.",
+  "objectives": [
+    "Comprendre que chaque borne de la plaque est un nœud indépendant.",
+    "Monter des résistances en série en partageant une borne.",
+    "Reconnaître des résistances en parallèle, sur les mêmes bornes ou sur des bornes reliées.",
+    "Câbler proprement : + sur une borne rouge, − sur une borne noire, le moins de câbles possible."
+  ],
+  "equipment": [
+    "topward",
+    "plaque",
+    "resistor",
+    "fluke"
+  ],
+  "manipulations": [
+    {
+      "id": "0a",
+      "title": "Une résistance sur la plaque",
+      "instructions": [
+        "Pose l'alimentation (sortie éteinte), puis la plaque expérimentale.",
+        "Prends la résistance de 1 kΩ et pose-la entre deux bornes voisines de la plaque : elle s'enclenche. Ses deux pattes sont sur deux bornes différentes : deux nœuds différents (bouton « Voir les nœuds »).",
+        "Relie le + de l'alimentation à une borne rouge, le − à une borne noire, puis relie chaque borne à la patte qui lui correspond si besoin (les bornes ne sont pas reliées à l'intérieur de la plaque).",
+        "Survole une borne : tout ce qui y est relié s'allume, sur la paillasse et sur le schéma.",
+        "Fais vérifier, règle la source sur 5 V, allume-la et mesure U aux bornes de R."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 5,
+            "label": "E = 5 V"
+          },
+          {
+            "id": "R",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R = 1 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "u",
+          "prompt": "Tension U aux bornes de R",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "qcm",
+          "id": "relie",
+          "prompt": "Sur cette plaque, R1 et R2 sont-elles reliées entre elles ?",
+          "choices": [
+            "Non : elles n'ont aucune borne en commun et les bornes de la plaque ne sont pas reliées à l'intérieur",
+            "Oui : les bornes d'une même rangée sont reliées",
+            "Oui : elles sont posées sur la même plaque"
+          ],
+          "answer": 0,
+          "explanation": "Chaque borne est un nœud indépendant : sans borne commune ni câble, deux résistances ne sont pas reliées.",
+          "figure": {
+            "resistors": [
+              {
+                "label": "R1",
+                "holes": [
+                  "p2",
+                  "p3"
+                ]
+              },
+              {
+                "label": "R2",
+                "holes": [
+                  "p6",
+                  "p7"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0b",
+      "title": "Deux résistances en série, sans câble entre elles",
+      "instructions": [
+        "Pose R1 = 1 kΩ entre deux bornes voisines.",
+        "Pose R2 = 2,2 kΩ pour qu'une de ses pattes tombe sur la même borne qu'une patte de R1 : les deux résistances partagent cette borne, elles sont reliées sans câble.",
+        "Relie le + à une borne rouge et le − à une borne noire (les fiches s'empilent sur une borne).",
+        "Avec « Voir les nœuds », compte les nœuds : A, B et C, comme sur le schéma."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 2200,
+            "label": "R2 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 270,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                300,
+                45
+              ],
+              "to": [
+                300,
+                115
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                300,
+                150
+              ],
+              "to": [
+                300,
+                220
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              20,
+              300,
+              20,
+              300,
+              45
+            ],
+            [
+              300,
+              115,
+              300,
+              150
+            ],
+            [
+              300,
+              220,
+              300,
+              250,
+              60,
+              250,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                16
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                314,
+                136
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                264
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              132
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "type",
+          "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
+          "choices": [
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
+            "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "Ni en série ni en parallèle : elles ne sont pas reliées"
+          ],
+          "answer": 0,
+          "explanation": "Elles partagent une borne (un nœud) où rien d'autre n'arrive : le même courant les traverse, elles sont en série.",
+          "figure": {
+            "resistors": [
+              {
+                "label": "R1",
+                "holes": [
+                  "p1",
+                  "p2"
+                ]
+              },
+              {
+                "label": "R2",
+                "holes": [
+                  "p2",
+                  "p3"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0c",
+      "title": "En série avec un câble entre deux bornes",
+      "instructions": [
+        "Pose cette fois R1 entre la borne verte et la borne rouge du haut, et R2 entre la borne noire et la borne jaune du bas : elles ne partagent aucune borne.",
+        "Relie par un câble la borne verte du haut (patte de R1) à la borne jaune du bas (patte de R2) : ces deux bornes deviennent un seul nœud, B.",
+        "Relie le + à la borne rouge du haut et le − à la borne noire du bas.",
+        "Fais vérifier : le montage est accepté, exactement comme celui de la manipulation précédente."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 2200,
+            "label": "R2 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 270,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                300,
+                45
+              ],
+              "to": [
+                300,
+                115
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                300,
+                150
+              ],
+              "to": [
+                300,
+                220
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              20,
+              300,
+              20,
+              300,
+              45
+            ],
+            [
+              300,
+              115,
+              300,
+              150
+            ],
+            [
+              300,
+              220,
+              300,
+              250,
+              60,
+              250,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                16
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                314,
+                136
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                264
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              132
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "type",
+          "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
+          "choices": [
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
+            "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "Ni en série ni en parallèle : elles ne sont pas reliées"
+          ],
+          "answer": 0,
+          "explanation": "Le câble relie les deux bornes : elles forment un seul nœud, où seules R1 et R2 arrivent. Elles sont en série.",
+          "figure": {
+            "resistors": [
+              {
+                "label": "R1",
+                "holes": [
+                  "p1",
+                  "p2"
+                ]
+              },
+              {
+                "label": "R2",
+                "holes": [
+                  "p7",
+                  "p8"
+                ]
+              }
+            ],
+            "cables": [
+              {
+                "holes": [
+                  "p2",
+                  "p7"
+                ],
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        {
+          "type": "qcm",
+          "id": "equiv",
+          "prompt": "Ce montage est-il équivalent à celui de la manipulation 0b (borne partagée) ?",
+          "choices": [
+            "Non : le câble ajoute une résistance",
+            "Oui : un câble entre deux bornes en fait un seul nœud, comme une borne partagée",
+            "Non : il faut que les résistances se touchent"
+          ],
+          "answer": 1,
+          "explanation": "Seuls les nœuds comptent : borne partagée ou bornes reliées par un câble, c'est le même circuit (avec un câble de plus)."
+        }
+      ],
+      "notes": [
+        "Le câble entre les deux bornes est voulu ici, pour comparer avec la manipulation 0b."
+      ],
+      "plateLayout": {
+        "R1": [
+          "p4",
+          "p3"
+        ],
+        "R2": [
+          "p6",
+          "p5"
+        ]
+      }
+    },
+    {
+      "id": "0d",
+      "title": "Deux résistances en parallèle",
+      "instructions": [
+        "Pose R1 = 1 kΩ entre deux bornes, puis R2 = 2,2 kΩ entre les DEUX MÊMES bornes : elle s'empile sur R1. Elles sont en parallèle.",
+        "Relie le + et le −, puis fais vérifier.",
+        "Ensuite, déplace R2 sur deux autres bornes et relie chacune d'elles par un câble à une borne de R1 : avec « Voir les nœuds », les couleurs (les nœuds) n'ont pas changé, et la vérification accepte toujours le montage."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 2200,
+            "label": "R2 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                200,
+                90
+              ],
+              "to": [
+                200,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              200,
+              50,
+              200,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              200,
+              170,
+              200,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              200,
+              50
+            ],
+            [
+              200,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "type",
+          "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
+          "choices": [
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
+            "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "Ni en série ni en parallèle : elles ne sont pas reliées"
+          ],
+          "answer": 1,
+          "explanation": "Chaque patte de R1 est reliée par un câble à une patte de R2 : elles sont entre les deux mêmes nœuds, en parallèle.",
+          "figure": {
+            "resistors": [
+              {
+                "label": "R1",
+                "holes": [
+                  "p2",
+                  "p3"
+                ]
+              },
+              {
+                "label": "R2",
+                "holes": [
+                  "p6",
+                  "p7"
+                ]
+              }
+            ],
+            "cables": [
+              {
+                "holes": [
+                  "p2",
+                  "p6"
+                ],
+                "color": "blue"
+              },
+              {
+                "holes": [
+                  "p3",
+                  "p7"
+                ],
+                "color": "blue"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0e",
+      "title": "Défi : le diviseur avec le moins de câbles",
+      "instructions": [
+        "Monte le diviseur de tension (E = 10 V, R1 = R2 = 1 kΩ) avec le MOINS DE CÂBLES possible.",
+        "Astuce : chaque borne partagée par deux composants économise un câble.",
+        "Fais vérifier : ton score (nombre de câbles) et le minimum possible s'affichent.",
+        "Allume la source et mesure U2 aux bornes de R2."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "C"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000,
+            "label": "R2 = 1 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 270,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                110
+              ],
+              "to": [
+                60,
+                170
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                300,
+                45
+              ],
+              "to": [
+                300,
+                115
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                300,
+                150
+              ],
+              "to": [
+                300,
+                220
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              110,
+              60,
+              20,
+              300,
+              20,
+              300,
+              45
+            ],
+            [
+              300,
+              115,
+              300,
+              150
+            ],
+            [
+              300,
+              220,
+              300,
+              250,
+              60,
+              250,
+              60,
+              170
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                16
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                314,
+                136
+              ]
+            },
+            {
+              "text": "C",
+              "at": [
+                44,
+                264
+              ]
+            }
+          ],
+          "dots": [
+            [
+              300,
+              132
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "measure",
+          "id": "u2",
+          "prompt": "Tension U2 aux bornes de R2",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R2"
+          },
+          "unit": "V"
+        },
+        {
+          "type": "qcm",
+          "id": "type",
+          "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
+          "choices": [
+            "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
+            "Ni en série ni en parallèle : elles ne sont pas reliées"
+          ],
+          "answer": 0,
+          "explanation": "Empilées sur les deux mêmes bornes, leurs pattes arrivent sur les deux mêmes nœuds : elles sont en parallèle.",
+          "figure": {
+            "resistors": [
+              {
+                "label": "R1",
+                "holes": [
+                  "p3",
+                  "p4"
+                ]
+              },
+              {
+                "label": "R2",
+                "holes": [
+                  "p3",
+                  "p4"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "challenge": "min-cables"
+    }
+  ],
+  "showNodes": true
+}

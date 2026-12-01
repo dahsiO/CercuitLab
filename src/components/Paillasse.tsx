@@ -3,6 +3,9 @@ import { terminalPosition, type BenchPart, type Cable, type CableColor, type Ter
 import { PART_SPECS, type PartType, type TerminalDef } from '../engine/catalog';
 import { AUTO_STEP_MS, useAssistStore } from '../store/assistStore';
 import { isRealistic, useBenchStore } from '../store/benchStore';
+import { currentLab, currentManip, useExperimentStore } from '../store/experimentStore';
+import { useUiStore } from '../store/uiStore';
+import { useBenchNodes } from './useBenchNodes';
 import { confirmDialog } from '../store/confirmStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
 import { Inspector } from './Inspector';
@@ -65,6 +68,22 @@ export function Paillasse() {
   const anim = useAssistStore((s) => s.anim);
   const speed = useAssistStore((s) => s.speed);
   const animMs = Math.round((AUTO_STEP_MS * 0.45) / speed);
+  // Nœuds : survol d'une borne et « Voir les nœuds » (mêmes couleurs que sur le schéma).
+  useExperimentStore((s) => s.manipIndex);
+  const lab = currentLab();
+  const manip = currentManip();
+  const showNodesPref = useUiStore((s) => s.showNodes);
+  const showNodes = showNodesPref ?? lab?.showNodes === true;
+  const hover = useUiStore((s) => s.hover);
+  const setHover = useUiStore((s) => s.setHover);
+  const nodes = useBenchNodes(parts, cables, manip);
+  const hoverClass = hover ? nodes.classOf(hover.terminal) : null;
+  const hoverColor = hoverClass ? (nodes.color.get(hoverClass) ?? 'var(--accent-2)') : null;
+  const nodeTint = (key: string): string | null => {
+    const c = nodes.classOf(key);
+    if (c === hoverClass) return hoverColor;
+    return showNodes ? (nodes.color.get(c) ?? null) : null;
+  };
 
   const svgRef = useRef<SVGSVGElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -282,11 +301,35 @@ export function Paillasse() {
               <g transform={`translate(${assist.part.x} ${assist.part.y}) rotate(${assist.part.rotation})`} pointerEvents="none" className="assist-blink">
                 <rect x={-spec.width / 2} y={-spec.height / 2} width={spec.width} height={spec.height} rx={8} fill="rgba(255,203,107,0.12)" stroke="var(--accent-2)" strokeWidth={2.5} strokeDasharray="8 5" />
                 <text y={4} fontSize={13} fontWeight={700} textAnchor="middle" fill="var(--accent-2)" transform={`rotate(${-assist.part.rotation})`}>
-                  {assist.ref}
+                  {assist.ref === '#plaque' ? 'Plaque' : assist.ref}
                 </text>
               </g>
             );
           })()}
+
+        {/* Survol d'une borne : composants reliés à ce nœud */}
+        {hoverClass &&
+          parts
+            .filter((p) => p.type !== 'plaque' && (nodes.members.get(hoverClass) ?? []).some((k) => k.startsWith(`${p.id}.`)))
+            .map((p) => {
+              const spec = PART_SPECS[p.type];
+              return (
+                <rect
+                  key={`hov-${p.id}`}
+                  transform={`translate(${p.x} ${p.y}) rotate(${p.rotation})`}
+                  x={-spec.width / 2 - 8}
+                  y={-spec.height / 2 - 8}
+                  width={spec.width + 16}
+                  height={spec.height + 16}
+                  rx={10}
+                  fill="none"
+                  stroke={hoverColor ?? undefined}
+                  strokeWidth={2.5}
+                  strokeDasharray="6 4"
+                  pointerEvents="none"
+                />
+              );
+            })}
 
         {/* Câbles au-dessus des pièces */}
         {cables.map((c: Cable) => {
@@ -309,6 +352,11 @@ export function Paillasse() {
               style={{ cursor: 'pointer' }}
             >
               <path d={d} fill="none" stroke="transparent" strokeWidth={14} />
+              {(() => {
+                const tint = nodeTint(`${c.from.partId}.${c.from.terminal}`);
+                const strong = hoverClass !== null && nodes.classOf(`${c.from.partId}.${c.from.terminal}`) === hoverClass;
+                return tint ? <path d={d} fill="none" stroke={tint} strokeWidth={strong ? 14 : 11} opacity={strong ? 0.85 : 0.55} pointerEvents="none" /> : null;
+              })()}
               {sel && <path d={d} fill="none" stroke="var(--accent)" strokeWidth={9} opacity={0.6} />}
               {blinkCable === c.id && <path className="assist-blink" d={d} fill="none" stroke="var(--danger)" strokeWidth={12} opacity={0.8} />}
               <path key={`s-${traceKey}`} d={d} fill="none" stroke="#0007" strokeWidth={6} {...traceProps} />
@@ -330,9 +378,21 @@ export function Paillasse() {
                   actions.clickTerminal({ partId: p.id, terminal: t.id });
                   setPointer(toLocal(e.clientX, e.clientY));
                 }}
+                onPointerEnter={() => {
+                  const key = `${p.id}.${t.id}`;
+                  setHover({ terminal: key, node: nodes.schemaNode.get(nodes.classOf(key)) ?? null });
+                }}
+                onPointerLeave={() => setHover(null)}
                 style={{ cursor: 'crosshair' }}
               >
                 <circle cx={pos.x} cy={pos.y} r={12} fill="transparent" />
+                {(() => {
+                  const tint = nodeTint(`${p.id}.${t.id}`);
+                  const strong = hoverClass !== null && nodes.classOf(`${p.id}.${t.id}`) === hoverClass;
+                  return tint ? (
+                    <circle cx={pos.x} cy={pos.y} r={strong ? 14 : 11.5} fill={strong ? tint : 'none'} fillOpacity={0.35} stroke={tint} strokeWidth={3} pointerEvents="none" />
+                  ) : null;
+                })()}
                 {blinkTerminals.has(`${p.id}.${t.id}`) && (
                   <circle className="assist-blink" cx={pos.x} cy={pos.y} r={15} fill="rgba(255,203,107,0.25)" stroke="var(--accent-2)" strokeWidth={3} pointerEvents="none" />
                 )}
@@ -364,6 +424,14 @@ export function Paillasse() {
       )}
 
       <div className="bench-toolbar">
+        <button
+          className={`small${showNodes ? ' active' : ''}`}
+          aria-pressed={showNodes}
+          onClick={() => useUiStore.getState().setShowNodes(!showNodes)}
+          title="Colore chaque nœud du montage (bornes reliées entre elles), avec la même couleur sur le schéma"
+        >
+          {showNodes ? '● Nœuds affichés' : '○ Voir les nœuds'}
+        </button>
         <span className="pill">
           Câble :
           {CABLE_CHOICES.map((c) => (

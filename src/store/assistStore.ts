@@ -6,11 +6,13 @@
  */
 
 import { create } from 'zustand';
-import { actionKey, DEFAULT_AREA, nextAssemblyStep, planAssembly, type AssemblyInput, type AssemblyStep } from '../engine/assembly';
+import { actionKey, DEFAULT_AREA, nextAssemblyStep, planAssembly, stepText, type AssemblyInput, type AssemblyStep } from '../engine/assembly';
+import { findImprovements } from '../engine/improvements';
 import { useBenchStore } from './benchStore';
 import { confirmDialog } from './confirmStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
 import { isAssisted, useNotebookStore, type AidKind } from './notebookStore';
+import { useUiStore } from './uiStore';
 
 export type AssistMode = 'idle' | 'hint' | 'step' | 'auto';
 export type AssistSpeed = 0.5 | 1 | 2;
@@ -71,7 +73,18 @@ export function assemblyInput(): AssemblyInput | null {
     requiresVerification: manip.requiresVerification,
     verified: exp.verifiedSignature !== null && exp.verifiedSignature === bench.signature,
     area: useAssistStore.getState().benchView,
+    conventions: manip.challenge !== 'min-cables',
+    ...(manip.plateLayout ? { plateLayout: manip.plateLayout } : {}),
   };
+}
+
+/** Explication d'une étape : règles de la plaque en long la première fois (mémorisé), puis en bref. */
+export function explain(step: AssemblyStep): string {
+  return stepText(step, new Set(useNotebookStore.getState().plateRulesSeen));
+}
+
+function markSeen(step: AssemblyStep | null) {
+  if (step?.rules?.length) useNotebookStore.getState().markRulesSeen(step.rules);
 }
 
 function count(kind: AidKind) {
@@ -152,9 +165,11 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
     stopTimer();
     const step = nextAssemblyStep(input);
     count('hint');
+    // Montage complet : l'indice signale (sans pénalité) ce qui pourrait être amélioré.
+    const better = !step || step.kind === 'verify' ? findImprovements(input.schema, input.parts, input.cables)[0] : undefined;
     set({
       mode: 'hint',
-      hint: step?.hint ?? 'Ton montage correspond déjà au schéma : rien à ajouter.',
+      hint: better?.text ?? step?.hint ?? 'Ton montage correspond déjà au schéma : rien à ajouter.',
       step: null,
       stepKey: null,
       playing: false,
@@ -174,6 +189,7 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
   doStep: () => {
     const { step, mode, stepDone } = get();
     if (mode !== 'step' || !step || stepDone) return;
+    markSeen(step);
     execute(step);
     set({ stepDone: true, step: null });
   },
@@ -198,7 +214,8 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
       set({ playing: false });
       return;
     }
-    set((s) => ({ executed: [...s.executed, step.kind], lastText: step.text }));
+    set((s) => ({ executed: [...s.executed, step.kind], lastText: explain(step) }));
+    markSeen(step);
     execute(step);
     get().refresh();
     if (!get().step) set({ playing: false });
@@ -233,7 +250,10 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
       if (stepDone) return;
       const next = nextAssemblyStep(input);
       // Le joueur a réalisé l'action (ou en a fait une autre) : la surbrillance s'arrête.
-      if (!next || actionKey(next) !== stepKey) set({ stepDone: true, step: null });
+      if (!next || actionKey(next) !== stepKey) {
+        markSeen(get().step);
+        set({ stepDone: true, step: null });
+      }
       return;
     }
     const plan = planAssembly(input);
@@ -246,6 +266,7 @@ useBenchStore.subscribe((s, prev) => {
   if (s.parts !== prev.parts || s.cables !== prev.cables) useAssistStore.getState().refresh();
 });
 useExperimentStore.subscribe((s, prev) => {
+  if (s.labId !== prev.labId) useUiStore.getState().setShowNodes(null);
   if (s.labId !== prev.labId || s.manipIndex !== prev.manipIndex || s.view !== prev.view) useAssistStore.getState().close();
   else if (s.verifiedSignature !== prev.verifiedSignature) useAssistStore.getState().refresh();
 });

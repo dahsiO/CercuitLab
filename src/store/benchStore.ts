@@ -5,6 +5,7 @@
 
 import { create } from 'zustand';
 import { applyAssemblyAction, type AssemblyAction } from '../engine/assembly';
+import { poseBetween } from '../engine/plate';
 import {
   anySupplyOn,
   benchToNetlist,
@@ -332,8 +333,13 @@ export const useBenchStore = create<BenchState>()((set, get) => {
         const holes = PART_SPECS.plaque.terminals.map((t) => ({ t, pos: terminalPosition(plate, t) }));
         const near = ends.map((e) => holes.find((h) => Math.hypot(h.pos.x - e.pos.x, h.pos.y - e.pos.y) <= PLATE_SNAP));
         if (!near[0] || !near[1] || near[0] === near[1]) continue;
-        const dx = near[0].pos.x - ends[0].pos.x;
-        const dy = near[0].pos.y - ends[0].pos.y;
+        // Résistances en parallèle sur les deux mêmes bornes : légèrement décalées pour rester visibles.
+        const pair = [near[0].t.id, near[1].t.id];
+        const others = new Set(
+          kept.filter((c) => c.contact && c.to.partId === plate.id && pair.includes(c.to.terminal) && c.from.partId !== id).map((c) => `${c.from.partId}:${c.to.terminal}`),
+        );
+        const stack = parts.filter((q) => q.id !== id && pair.every((h) => others.has(`${q.id}:${h}`))).length;
+        const pose = poseBetween(near[0].pos, near[1].pos, stack);
         const contact = (k: 0 | 1) => ({
           id: newId('contact'),
           from: { partId: id, terminal: ends[k].t.id },
@@ -342,7 +348,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
           contact: true,
         });
         mutate((s) => ({
-          parts: s.parts.map((p) => (p.id === id ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
+          parts: s.parts.map((p) => (p.id === id ? { ...p, ...pose } : p)),
           cables: [...kept, contact(0), contact(1)],
         }));
         return;

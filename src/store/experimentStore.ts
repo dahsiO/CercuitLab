@@ -24,6 +24,7 @@ import type {
 } from '../engine/experiment';
 import { linearRegression } from '../engine/linalg';
 import { formatSI, parseNumber } from '../engine/notation';
+import { circuitCableCount, minimumCables } from '../engine/assembly';
 import { compareTopology } from '../engine/topology';
 import { TRAINING_LAB_ID } from '../engine/trainingLab';
 import { LABS } from '../levels';
@@ -261,9 +262,20 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const attempts = (get().verifyAttempts[key] ?? 0) + 1;
       const bench = useBenchStore.getState();
       const res = compareTopology(manip.schema, bench.graph);
+      // Défi « moins de câbles » : score du joueur et minimum possible.
+      const messages = [...res.messages];
+      if (res.ok && manip.challenge === 'min-cables') {
+        const n = circuitCableCount(bench.parts, bench.cables);
+        const best = minimumCables(manip.schema);
+        messages.push(
+          n <= best
+            ? `Défi réussi : ${n} câble${n > 1 ? 's' : ''}, c’est le minimum possible !`
+            : `Défi : ${n} câbles. Le minimum possible est ${best} : fais partager des bornes aux composants pour économiser des câbles.`,
+        );
+      }
       set((s) => ({
         verifyAttempts: { ...s.verifyAttempts, [key]: attempts },
-        lastVerification: { ok: res.ok, messages: res.messages },
+        lastVerification: { ok: res.ok, messages },
         verifiedSignature: res.ok ? bench.signature : null,
       }));
       if (!res.ok) return;

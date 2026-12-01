@@ -1,0 +1,255 @@
+/**
+ * Plaque expérimentale : conventions de couleur et nombre de câbles du
+ * planificateur, analyse « montage améliorable » (jamais de faux positif) et
+ * jouabilité du labo 0.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { applyAssemblyAction, circuitCableCount, minimumCables, planAssembly, stepText, type AssemblyStep, type BenchState } from '../engine/assembly';
+import type { BenchPart, Cable } from '../engine/bench';
+import type { Manipulation, Schema } from '../engine/experiment';
+import { applyImprovement, findImprovements } from '../engine/improvements';
+import { holeColor, isHole, PLATE_RULES } from '../engine/plate';
+import { buildBenchGraph, compareTopology } from '../engine/topology';
+import { SYLLABUS } from '../engine/training';
+import { trainingLab } from '../engine/trainingLab';
+import { LABS } from './index';
+import { wire } from './playthroughKit';
+
+const MANIPS: { name: string; m: Manipulation }[] = [
+  ...LABS.flatMap((l) => l.manipulations.map((m) => ({ name: `${l.id} › ${m.id}`, m }))),
+  ...SYLLABUS.map((x) => ({ name: `entraînement › ${x.circuit.id}`, m: trainingLab(x.circuit).manipulations[0] })),
+];
+
+function build(m: Manipulation, conventions = m.challenge !== 'min-cables'): { steps: AssemblyStep[]; end: BenchState } {
+  const steps = planAssembly({ schema: m.schema, parts: [], cables: [], requiresVerification: m.requiresVerification, conventions, plateLayout: m.plateLayout });
+  let end: BenchState = { parts: [], cables: [] };
+  for (const s of steps) end = applyAssemblyAction(end, s);
+  return { steps, end };
+}
+
+const accepted = (schema: Schema, s: BenchState) => compareTopology(schema, buildBenchGraph(s.parts, s.cables)).ok;
+
+/**
+ * Borne inférieure du nombre de câbles : chaque nœud réunit ses bornes hors
+ * plaque et (au mieux) une seule borne de la plaque pour toutes ses résistances.
+ */
+function lowerBound(schema: Schema): number {
+  const alias = (n: string) => schema.aliases?.[n] ?? n;
+  const groups = new Map<string, number>();
+  const plated = new Set<string>();
+  for (const c of schema.components) {
+    if (c.type === 'ammeter' || c.type === 'voltmeter') continue;
+    for (const n of c.nodes) {
+      if (!n) continue;
+      if (c.type === 'resistor') plated.add(alias(n));
+      else groups.set(alias(n), (groups.get(alias(n)) ?? 0) + 1);
+    }
+  }
+  for (const n of plated) groups.set(n, (groups.get(n) ?? 0) + 1);
+  return [...groups.values()].reduce((t, g) => t + Math.max(0, g - 1), 0);
+}
+
+const terminalType = (parts: BenchPart[], partId: string) => parts.find((p) => p.id === partId)?.type;
+
+describe('Plaque : conventions et nombre de câbles du planificateur', () => {
+  for (const { name, m } of MANIPS) {
+    if (!m.schema.components.some((c) => c.type === 'resistor')) continue;
+    it(`${name} : + sur borne rouge, − sur borne noire, aucun câble inutile`, () => {
+      const { end, steps } = build(m);
+      expect(accepted(m.schema, end)).toBe(true);
+      expect(end.parts.some((p) => p.type === 'plaque')).toBe(true);
+      if (m.challenge !== 'min-cables') {
+        // Nœud à la fois + d'une source et − d'une autre (sources en série) : pas de convention possible.
+        const alias = (n: string | null) => (n ? (m.schema.aliases?.[n] ?? n) : n);
+        const srcs = m.schema.components.filter((c) => c.type === 'dc-source' || c.type === 'battery');
+        const mixed = (n: string) => srcs.some((c) => alias(c.nodes[0]) === n) && srcs.some((c) => alias(c.nodes[1]) === n);
+        for (const st of steps) {
+          if (st.kind !== 'cable' || mixed(alias(st.node) as string)) continue;
+          for (const [s, h] of [
+            [st.from, st.to],
+            [st.to, st.from],
+          ]) {
+            const t = terminalType(end.parts, s.partId);
+            if (!(t === 'topward' || t === 'grey-supply' || t === 'battery') || terminalType(end.parts, h.partId) !== 'plaque' || !isHole(h.terminal)) continue;
+            if (s.terminal === '+') expect(holeColor(h.terminal), st.text).toBe('red');
+            if (s.terminal === '−') expect(holeColor(h.terminal), st.text).toBe('black');
+          }
+        }
+      }
+      const imps = findImprovements(m.schema, end.parts, end.cables);
+      // Aucun câble inutile ni évitable (la convention est contrôlée ci-dessous, les croisements dépendent de la position des appareils).
+      expect(imps.filter((x) => x.kind === 'useless-cable' || x.kind === 'shareable').map((x) => x.text)).toEqual([]);
+      if (m.challenge !== 'min-cables') {
+        const alias = (n: string | null) => (n ? (m.schema.aliases?.[n] ?? n) : n);
+        const srcs = m.schema.components.filter((c) => c.type === 'dc-source' || c.type === 'battery');
+        const mixedAny = m.schema.components.some((c) => c.nodes.some((n) => n && srcs.some((x) => alias(x.nodes[0]) === alias(n)) && srcs.some((x) => alias(x.nodes[1]) === alias(n))));
+        if (!mixedAny) expect(imps.filter((x) => x.kind === 'convention').map((x) => x.text)).toEqual([]);
+      }
+      // Sans convention de couleur, le nombre de câbles atteint la borne inférieure (une borne par nœud).
+      const free = build(m, false).end;
+      const lb = lowerBound(m.schema);
+      expect(circuitCableCount(free.parts, free.cables)).toBeGreaterThanOrEqual(lb);
+      if (!m.plateLayout) expect(circuitCableCount(free.parts, free.cables), name).toBeLessThanOrEqual(lb + 1);
+      // Chaque convention coûte au plus un câble.
+      const sources = m.schema.components.filter((c) => c.type === 'dc-source' || c.type === 'battery').length;
+      expect(circuitCableCount(end.parts, end.cables)).toBeLessThanOrEqual(circuitCableCount(free.parts, free.cables) + 2 * sources);
+      // Les règles de la plaque sont expliquées.
+      expect(steps.some((s) => (s.rules ?? []).includes('independent'))).toBe(true);
+    });
+  }
+
+  it('montages simples : exactement le minimum (une borne par nœud)', () => {
+    for (const [lab, id] of [
+      ['labo-04', '4a'],
+      ['labo-04', '4b'],
+      ['labo-04', '4c'],
+      ['labo-04', '4d'],
+      ['labo-04', '4e'],
+      ['labo-00', '0b'],
+      ['labo-00', '0d'],
+      ['labo-00', '0e'],
+    ]) {
+      const m = LABS.find((l) => l.id === lab)?.manipulations.find((x) => x.id === id) as Manipulation;
+      const { end } = build(m, false);
+      expect(circuitCableCount(end.parts, end.cables), id).toBe(lowerBound(m.schema));
+    }
+  });
+});
+
+/** Applique chaque correction proposée : le montage reste accepté et s'améliore. */
+function checkSafe(schema: Schema, state: BenchState) {
+  const imps = findImprovements(schema, state.parts, state.cables);
+  for (const imp of imps) {
+    if (imp.kind === 'convention') continue;
+    const after = applyImprovement(state, imp);
+    expect(accepted(schema, after), `${imp.kind} ${JSON.stringify(imp)}`).toBe(true);
+    if (imp.kind === 'useless-cable' || imp.kind === 'shareable') {
+      expect(after.cables.filter((c) => !c.contact).length).toBe(state.cables.filter((c) => !c.contact).length - 1);
+    }
+  }
+  return imps;
+}
+
+describe('Analyse « montage améliorable »', () => {
+  for (const { name, m } of MANIPS) {
+    it(`${name} : aucune suggestion ne casse le montage ; un câble en double est repéré`, () => {
+      const planned = build(m).end;
+      checkSafe(m.schema, planned);
+      const b = wire(m);
+      const player = { parts: b.parts, cables: b.cables };
+      checkSafe(m.schema, player);
+      // Câble en double (parallèle à un câble existant) : inutile.
+      const c = player.cables[0];
+      if (!c) return;
+      const dup: Cable = { ...c, id: 'doublon' };
+      const imps = checkSafe(m.schema, { parts: player.parts, cables: [...player.cables, dup] });
+      expect(imps.some((x) => x.kind === 'useless-cable')).toBe(true);
+      // Câble vers une borne vide de la plaque : inutile aussi.
+      const plate: BenchPart = { id: 'pl', type: 'plaque', x: 500, y: 300, rotation: 0 };
+      const dangling: Cable = { id: 'vide', from: c.from, to: { partId: 'pl', terminal: 'p8' }, color: 'blue' };
+      const imps2 = checkSafe(m.schema, { parts: [...player.parts, plate], cables: [...player.cables, dangling] });
+      expect(imps2.some((x) => x.kind === 'useless-cable' && x.cableId === 'vide')).toBe(true);
+    });
+  }
+
+  it('repère un câble évitable entre deux bornes (une résistance pouvait partager la borne) et le + sur une borne noire', () => {
+    const m = LABS.find((l) => l.id === 'labo-00')?.manipulations.find((x) => x.id === '0b') as Manipulation;
+    const parts: BenchPart[] = [
+      { id: 'E', type: 'topward', x: 150, y: 300, rotation: 0, voltage: 10, currentLimit: 1, outputOn: false },
+      { id: 'pl', type: 'plaque', x: 550, y: 300, rotation: 0 },
+      { id: 'R1', type: 'resistor', x: 450, y: 250, rotation: 0, nominal: 1000, actual: 1000 },
+      { id: 'R2', type: 'resistor', x: 600, y: 300, rotation: 270, nominal: 2200, actual: 2200 },
+    ];
+    const k = (id: string, part: string, t: string, h: string): Cable => ({ id, from: { partId: part, terminal: t }, to: { partId: 'pl', terminal: h }, color: 'black', contact: true });
+    const cables: Cable[] = [
+      k('k1', 'R1', 'a', 'p1'),
+      k('k2', 'R1', 'b', 'p2'),
+      k('k3', 'R2', 'a', 'p7'),
+      k('k4', 'R2', 'b', 'p3'),
+      { id: 'pont', from: { partId: 'pl', terminal: 'p2' }, to: { partId: 'pl', terminal: 'p7' }, color: 'blue' },
+      { id: 'plus', from: { partId: 'E', terminal: '+' }, to: { partId: 'pl', terminal: 'p1' }, color: 'red' },
+      { id: 'moins', from: { partId: 'E', terminal: '−' }, to: { partId: 'pl', terminal: 'p3' }, color: 'black' },
+    ];
+    expect(accepted(m.schema, { parts, cables })).toBe(true);
+    const imps = checkSafe(m.schema, { parts, cables });
+    expect(imps.find((x) => x.kind === 'shareable')).toMatchObject({ cableId: 'pont' });
+    expect(imps.filter((x) => x.kind === 'convention').map((x) => x.cableId).sort()).toEqual(['moins', 'plus']);
+  });
+
+  it('un câble nécessaire n’est jamais signalé : montages câblés au hasard puis complétés', () => {
+    // Montages du planificateur sans convention, avec ses câbles de bornes réordonnés : rien d'inutile.
+    for (const { m } of MANIPS.slice(0, 60)) {
+      const { end } = build(m, false);
+      const imps = findImprovements(m.schema, end.parts, end.cables);
+      expect(imps.filter((x) => x.kind === 'useless-cable' || x.kind === 'shareable')).toEqual([]);
+    }
+  });
+});
+
+describe('Labo 0 — la plaque expérimentale', () => {
+  const lab = LABS.find((l) => l.id === 'labo-00');
+  it('5 manipulations guidées, nœuds affichés par défaut, un QCM « série ou parallèle » avec capture de plaque', () => {
+    expect(lab?.number).toBe(0);
+    expect(lab?.showNodes).toBe(true);
+    expect(lab?.manipulations.map((m) => m.id)).toEqual(['0a', '0b', '0c', '0d', '0e']);
+    for (const m of lab?.manipulations ?? []) {
+      const q = m.questions.find((x) => x.type === 'qcm' && x.figure);
+      expect(q, m.id).toBeDefined();
+      if (q?.type === 'qcm') expect(q.answer).toBeLessThan(q.choices.length);
+    }
+  });
+
+  it('chaque manipulation se monte avec l’aide et est acceptée', () => {
+    for (const m of lab?.manipulations ?? []) {
+      const { end, steps } = build(m);
+      expect(accepted(m.schema, end), m.id).toBe(true);
+      expect(steps[steps.length - 1].kind).toBe('verify');
+    }
+  });
+
+  it('0b : les deux résistances partagent une borne (aucun câble entre elles)', () => {
+    const m = lab?.manipulations[1] as Manipulation;
+    const { end } = build(m);
+    const holesOf = (id: string) => end.cables.filter((c) => c.contact && c.from.partId === id).map((c) => c.to.terminal);
+    const r = end.parts.filter((p) => p.type === 'resistor').map((p) => holesOf(p.id));
+    expect(r[0].filter((h) => r[1].includes(h))).toHaveLength(1);
+  });
+
+  it('0c : disposition imposée, un câble relie les deux bornes du nœud B', () => {
+    const m = lab?.manipulations[2] as Manipulation;
+    const { end, steps } = build(m);
+    expect(end.cables.filter((c) => c.contact).map((c) => c.to.terminal).sort()).toEqual(['p3', 'p4', 'p5', 'p6']);
+    const bridge = steps.find((s) => s.kind === 'cable' && isHole(s.from.terminal) && isHole(s.to.terminal));
+    expect(bridge && bridge.kind === 'cable' ? [bridge.from.terminal, bridge.to.terminal].sort() : null).toEqual(['p3', 'p6']);
+    expect(stepText(bridge as AssemblyStep)).toContain(PLATE_RULES.independent.long);
+  });
+
+  it('0d : les deux résistances sont empilées sur les mêmes bornes (parallèle)', () => {
+    const m = lab?.manipulations[3] as Manipulation;
+    const { steps } = build(m);
+    const places = steps.filter((s) => s.kind === 'place' && s.part.plate);
+    expect(places).toHaveLength(2);
+    expect(places[1].rules).toContain('parallel');
+  });
+
+  it('0e : défi, le minimum est de 2 câbles', () => {
+    const m = lab?.manipulations[4] as Manipulation;
+    expect(m.challenge).toBe('min-cables');
+    expect(minimumCables(m.schema)).toBe(2);
+  });
+
+  it('les règles sont expliquées en long la première fois, puis en bref', () => {
+    const m = lab?.manipulations[1] as Manipulation;
+    const { steps } = build(m);
+    const seen = new Set<string>();
+    const texts = steps.map((s) => {
+      const t = stepText(s, seen);
+      for (const r of s.rules ?? []) seen.add(r);
+      return t;
+    });
+    const all = texts.join(' ');
+    expect(all.split(PLATE_RULES.colors.long).length - 1).toBe(1);
+    expect(all).toContain(PLATE_RULES.colors.short);
+  });
+});

@@ -3,6 +3,7 @@ import type { Manipulation, MeasureQuestion, NumericQuestion, QcmQuestion, Quest
 import { plottedPoints } from '../engine/evaluation';
 import { formatSI } from '../engine/notation';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
+import { PlaqueFigure } from './PlaqueFigure';
 import { answerKey, useNotebookStore, type AnswerState } from '../store/notebookStore';
 // Recharts n'est chargé qu'à l'ouverture d'une série de mesures (bundle initial plus léger).
 const Graphique = lazy(() => import('./Graphique').then((m) => ({ default: m.Graphique })));
@@ -75,6 +76,7 @@ function QcmQ({ q, k }: { q: QcmQuestion; k: string }) {
   return (
     <div className={`question${statusClass(a)}`}>
       <div className="prompt">{q.prompt}</div>
+      {q.figure && <PlaqueFigure figure={q.figure} />}
       <div className="choices" role="radiogroup">
         {q.choices.map((c, i) => (
           <label key={i}>

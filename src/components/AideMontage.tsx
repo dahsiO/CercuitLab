@@ -1,5 +1,5 @@
 import type { Lab, Manipulation } from '../engine/experiment';
-import { useAssistStore, type AssistSpeed } from '../store/assistStore';
+import { explain, useAssistStore, type AssistSpeed } from '../store/assistStore';
 import { useNotebookStore } from '../store/notebookStore';
 
 const SPEEDS: AssistSpeed[] = [0.5, 1, 2];
@@ -51,7 +51,7 @@ export function AideMontage({ lab, manip }: { lab: Lab; manip: Manipulation }) {
             <>Étape réalisée ✓ — clique à nouveau sur « Étape suivante » pour la prochaine.</>
           ) : a.step ? (
             <>
-              <div>{a.step.text}</div>
+              <div>{explain(a.step)}</div>
               <button className="primary small" style={{ marginTop: 6 }} onClick={a.doStep}>
                 Faire pour moi
               </button>
@@ -72,7 +72,7 @@ export function AideMontage({ lab, manip }: { lab: Lab; manip: Manipulation }) {
               <span style={{ width: `${total ? (100 * a.executed.length) / total : 100}%` }} />
             </span>
           </div>
-          <div>{a.step ? a.step.text : (a.lastText ?? 'Le montage correspond au schéma.')}</div>
+          <div>{a.step ? explain(a.step) : (a.lastText ?? 'Le montage correspond au schéma.')}</div>
           {!a.step && <div className="muted" style={{ marginTop: 4 }}>Montage terminé ✓</div>}
           <div className="assist-controls">
             <button className="small" onClick={a.prevAuto} disabled={a.executed.length === 0} title="Étape précédente (annule la dernière action)" aria-label="Étape précédente">

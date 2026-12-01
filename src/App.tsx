@@ -1,3 +1,4 @@
+import { TRAINING_LAB_ID } from './engine/trainingLab';
 import { Armoire } from './components/Armoire';
 import { ZoomCadran } from './components/AppareilAnalogique';
 import { CarteIdentite } from './components/CarteIdentite';
@@ -41,9 +42,9 @@ export function App() {
         {view === 'lab' && lab && (
           <>
             <button className="small" onClick={backToMenu}>
-              {lab.number === 0 ? '← Entraînement' : '← Labos'}
+              {lab.id === TRAINING_LAB_ID ? '← Entraînement' : '← Labos'}
             </button>
-            <strong>{lab.number === 0 ? lab.title : `Labo ${lab.number} — ${lab.title}`}</strong>
+            <strong>{lab.id === TRAINING_LAB_ID ? lab.title : `Labo ${lab.number} — ${lab.title}`}</strong>
           </>
         )}
         <span className="spacer" />

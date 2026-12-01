@@ -4,6 +4,7 @@
  */
 
 import type { Lab } from '../engine/experiment';
+import labo00 from './labo-00.json';
 import labo01 from './labo-01.json';
 import labo02 from './labo-02.json';
 import labo03 from './labo-03.json';
@@ -17,6 +18,7 @@ import labo10 from './labo-10.json';
 import { asLab } from './validate';
 
 const RAW: [string, unknown][] = [
+  ['labo-00.json', labo00],
   ['labo-01.json', labo01],
   ['labo-02.json', labo02],
   ['labo-03.json', labo03],

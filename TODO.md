@@ -20,8 +20,10 @@ Mis à jour à la fin de l'itération 2. Rien n'a été réellement bloquant. Pa
 - [ ] Compétence « montage » : 3 montages validés du premier coup ; le seuil est une constante
   (`MONTAGE_REQUIRED`), à ajuster selon les retours des enseignants.
 
-- [ ] Aide au montage : les résistances sont posées sur la paillasse, pas sur la plaque expérimentale ; les
-  appareils posés sont toujours un Fluke / Wavetek, même si la question impose un appareil analogique.
+- [ ] Aide au montage : les appareils posés sont toujours un Fluke / Wavetek, même si la question impose un
+  appareil analogique. Seules les résistances vont sur la plaque (ampoules, potentiomètres : hors plaque).
+- [ ] Croisements de câbles : estimés avec des segments droits entre les bornes (les câbles sont dessinés en
+  courbes) ; l'aide ne cherche pas à éviter les croisements avec les appareils de mesure.
 
 ## Qualité / technique
 

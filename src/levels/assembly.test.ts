@@ -70,10 +70,12 @@ describe('Montage automatique depuis une paillasse vide', () => {
       // Source posée en premier et éteinte.
       const firstPlace = steps.find((s) => s.kind === 'place');
       if (firstPlace?.kind === 'place' && m.schema.components.some((c) => c.type === 'dc-source')) expect(firstPlace.part.type).toBe('topward');
-      // Pas de chevauchement entre les pièces posées.
+      // Pas de chevauchement entre les pièces posées (hors résistances enclenchées sur la plaque).
       const rs = end.parts.map(rect);
+      const snapped = new Set(end.cables.filter((c) => c.contact).map((c) => c.from.partId));
       for (let i = 0; i < rs.length; i++)
         for (let j = i + 1; j < rs.length; j++) {
+          if (snapped.has(end.parts[i].id) || snapped.has(end.parts[j].id)) continue;
           const [a, b] = [rs[i], rs[j]];
           expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, `${end.parts[i].id} / ${end.parts[j].id}`).toBe(false);
         }
@@ -171,11 +173,12 @@ describe('Indices et explications', () => {
   it('l’indice n’affiche pas la solution, l’explication nomme les composants', () => {
     const m = LABS.find((l) => l.id === 'labo-04')?.manipulations.find((x) => x.id === '4c') as Manipulation;
     const steps = run(m, empty()).steps;
-    const cable = steps.find((s) => s.kind === 'cable');
-    expect(cable?.text).toMatch(/R1/);
-    expect(cable?.hint).not.toMatch(/R1|R2/);
+    const place = steps.find((s) => s.kind === 'place' && s.ref === 'R1');
+    expect(place?.text).toMatch(/R1/);
+    expect(steps.find((s) => s.kind === 'cable')?.hint).not.toMatch(/R1|R2/);
     expect(steps[0]).toMatchObject({ kind: 'place', part: { type: 'topward' } });
-    expect(steps.filter((s) => s.kind === 'cable').map((s) => (s.kind === 'cable' ? s.color : ''))).toEqual(['red', 'blue', 'black']);
+    expect(steps[1]).toMatchObject({ kind: 'place', part: { type: 'plaque' } });
+    expect(steps.filter((s) => s.kind === 'cable').map((s) => (s.kind === 'cable' ? s.color : ''))).toEqual(['red', 'red', 'black']);
   });
 
   it('un ampèremètre est inséré en série, un voltmètre en parallèle', () => {

@@ -817,7 +817,101 @@ L10 = lab(10, "Théorème de Thévenin", "playable",
            "Un diviseur de tension n'est fiable que si la charge est grande devant RTH.")]),
   ])
 
-for L in [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10]:
+# ================================================================ LABO 0
+def fig(resistors, cables=()):
+    """Capture d'une plaque : résistances [(étiquette, borne, borne)], câbles [(borne, borne, couleur)]."""
+    d = {"resistors": [{"label": l, "holes": [a, b]} for l, a, b in resistors]}
+    if cables: d["cables"] = [{"holes": [a, b], "color": c} for a, b, c in cables]
+    return d
+
+def qcm_fig(id, prompt, choices, expl, figure, hint=None):
+    q = qcm(id, prompt, choices, expl, hint)
+    q["figure"] = figure
+    return q
+
+def d_single(E, R):
+    return D(400, 250, [S(E, (60, 100), (60, 160)), S(R, (340, 90), (340, 170))],
+             [(60, 100, 60, 50, 340, 50, 340, 90), (340, 170, 340, 210, 60, 210, 60, 160)],
+             labels=[("A", (44, 44)), ("B", (44, 226))])
+
+SERIE = "En série : elles partagent une seule borne, où rien d'autre n'arrive"
+PARA = "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds"
+NI = "Ni en série ni en parallèle : elles ne sont pas reliées"
+
+L0 = lab(0, "La plaque expérimentale", "playable",
+  "Tutoriel : 8 bornes indépendantes, nœuds, série, parallèle et le moins de câbles possible.",
+  ["Comprendre que chaque borne de la plaque est un nœud indépendant.",
+   "Monter des résistances en série en partageant une borne.",
+   "Reconnaître des résistances en parallèle, sur les mêmes bornes ou sur des bornes reliées.",
+   "Câbler proprement : + sur une borne rouge, − sur une borne noire, le moins de câbles possible."],
+  ["topward", "plaque", "resistor", "fluke"],
+  [
+    manip("0a", "Une résistance sur la plaque",
+      ["Pose l'alimentation (sortie éteinte), puis la plaque expérimentale.",
+       "Prends la résistance de 1 kΩ et pose-la entre deux bornes voisines de la plaque : elle s'enclenche. Ses deux pattes sont sur deux bornes différentes : deux nœuds différents (bouton « Voir les nœuds »).",
+       "Relie le + de l'alimentation à une borne rouge, le − à une borne noire, puis relie chaque borne à la patte qui lui correspond si besoin (les bornes ne sont pas reliées à l'intérieur de la plaque).",
+       "Survole une borne : tout ce qui y est relié s'allume, sur la paillasse et sur le schéma.",
+       "Fais vérifier, règle la source sur 5 V, allume-la et mesure U aux bornes de R."],
+      [C("E", "dc-source", ["A", "B"], 5, "E = 5 V"), C("R", "resistor", ["A", "B"], 1000, "R = 1 kΩ")],
+      d_single("E", "R"),
+      [meas("u", "Tension U aux bornes de R", across("R"), "V"),
+       qcm_fig("relie", "Sur cette plaque, R1 et R2 sont-elles reliées entre elles ?",
+           ["Non : elles n'ont aucune borne en commun et les bornes de la plaque ne sont pas reliées à l'intérieur",
+            "Oui : elles sont posées sur la même plaque", "Oui : les bornes d'une même rangée sont reliées"],
+           "Chaque borne est un nœud indépendant : sans borne commune ni câble, deux résistances ne sont pas reliées.",
+           fig([("R1", "p2", "p3"), ("R2", "p6", "p7")]))]),
+    manip("0b", "Deux résistances en série, sans câble entre elles",
+      ["Pose R1 = 1 kΩ entre deux bornes voisines.",
+       "Pose R2 = 2,2 kΩ pour qu'une de ses pattes tombe sur la même borne qu'une patte de R1 : les deux résistances partagent cette borne, elles sont reliées sans câble.",
+       "Relie le + à une borne rouge et le − à une borne noire (les fiches s'empilent sur une borne).",
+       "Avec « Voir les nœuds », compte les nœuds : A, B et C, comme sur le schéma."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["B", "C"], 2200, "R2 = 2,2 kΩ")],
+      d_divider("E", "R1", "R2"),
+      [qcm_fig("type", "Ces deux résistances sont-elles en série ou en parallèle ?", [SERIE, PARA, NI],
+           "Elles partagent une borne (un nœud) où rien d'autre n'arrive : le même courant les traverse, elles sont en série.",
+           fig([("R1", "p1", "p2"), ("R2", "p2", "p3")]))]),
+    manip("0c", "En série avec un câble entre deux bornes",
+      ["Pose cette fois R1 entre la borne verte et la borne rouge du haut, et R2 entre la borne noire et la borne jaune du bas : elles ne partagent aucune borne.",
+       "Relie par un câble la borne verte du haut (patte de R1) à la borne jaune du bas (patte de R2) : ces deux bornes deviennent un seul nœud, B.",
+       "Relie le + à la borne rouge du haut et le − à la borne noire du bas.",
+       "Fais vérifier : le montage est accepté, exactement comme celui de la manipulation précédente."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["B", "C"], 2200, "R2 = 2,2 kΩ")],
+      d_divider("E", "R1", "R2"),
+      [qcm_fig("type", "Ces deux résistances sont-elles en série ou en parallèle ?", [SERIE, PARA, NI],
+           "Le câble relie les deux bornes : elles forment un seul nœud, où seules R1 et R2 arrivent. Elles sont en série.",
+           fig([("R1", "p1", "p2"), ("R2", "p7", "p8")], [("p2", "p7", "blue")])),
+       qcm("equiv", "Ce montage est-il équivalent à celui de la manipulation 0b (borne partagée) ?",
+           ["Oui : un câble entre deux bornes en fait un seul nœud, comme une borne partagée", "Non : le câble ajoute une résistance",
+            "Non : il faut que les résistances se touchent"],
+           "Seuls les nœuds comptent : borne partagée ou bornes reliées par un câble, c'est le même circuit (avec un câble de plus).")],
+      notes=["Le câble entre les deux bornes est voulu ici, pour comparer avec la manipulation 0b."]),
+    manip("0d", "Deux résistances en parallèle",
+      ["Pose R1 = 1 kΩ entre deux bornes, puis R2 = 2,2 kΩ entre les DEUX MÊMES bornes : elle s'empile sur R1. Elles sont en parallèle.",
+       "Relie le + et le −, puis fais vérifier.",
+       "Ensuite, déplace R2 sur deux autres bornes et relie chacune d'elles par un câble à une borne de R1 : avec « Voir les nœuds », les couleurs (les nœuds) n'ont pas changé, et la vérification accepte toujours le montage."],
+      [C("E", "dc-source", ["A", "B"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["A", "B"], 2200, "R2 = 2,2 kΩ")],
+      d_parallel2("E", "R1", "R2"),
+      [qcm_fig("type", "Ces deux résistances sont-elles en série ou en parallèle ?", [PARA, SERIE, NI],
+           "Chaque patte de R1 est reliée par un câble à une patte de R2 : elles sont entre les deux mêmes nœuds, en parallèle.",
+           fig([("R1", "p2", "p3"), ("R2", "p6", "p7")], [("p2", "p6", "blue"), ("p3", "p7", "blue")]))]),
+    manip("0e", "Défi : le diviseur avec le moins de câbles",
+      ["Monte le diviseur de tension (E = 10 V, R1 = R2 = 1 kΩ) avec le MOINS DE CÂBLES possible.",
+       "Astuce : chaque borne partagée par deux composants économise un câble.",
+       "Fais vérifier : ton score (nombre de câbles) et le minimum possible s'affichent.",
+       "Allume la source et mesure U2 aux bornes de R2."],
+      [C("E", "dc-source", ["A", "C"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["B", "C"], 1000, "R2 = 1 kΩ")],
+      d_divider("E", "R1", "R2"),
+      [meas("u2", "Tension U2 aux bornes de R2", across("R2"), "V"),
+       qcm_fig("type", "Ces deux résistances sont-elles en série ou en parallèle ?", [PARA, SERIE, NI],
+           "Empilées sur les deux mêmes bornes, leurs pattes arrivent sur les deux mêmes nœuds : elles sont en parallèle.",
+           fig([("R1", "p3", "p4"), ("R2", "p3", "p4")]))]),
+  ])
+L0["showNodes"] = True
+L0["manipulations"][2]["plateLayout"] = {"R1": ["p4", "p3"], "R2": ["p6", "p5"]}
+L0["manipulations"][4]["challenge"] = "min-cables"
+
+# Le labo 0 est défini en dernier : ses QCM ne décalent pas le mélange des réponses des labos 1 à 10.
+for L in [L0, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10]:
     path = os.path.join(OUT, f"{L['id']}.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(L, f, ensure_ascii=False, indent=2)

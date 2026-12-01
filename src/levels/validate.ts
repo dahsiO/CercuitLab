@@ -19,6 +19,8 @@ const COMPONENT_TYPES: readonly SchemaComponentType[] = [
 ];
 const QUESTION_TYPES: readonly Question['type'][] = ['measure', 'series', 'qcm', 'numeric'];
 
+const HOLE_RE = /^p[1-8]$/;
+
 function isObject(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);
 }
@@ -58,6 +60,13 @@ export function asLab(raw: unknown, file: string): Lab {
         if (!isObject(s) || typeof s.ref !== 'string' || !compIds.has(s.ref)) fail(where, `symbole sans composant correspondant (${isObject(s) ? String(s.ref) : '?'})`);
       }
     }
+    if (m.plateLayout !== undefined) {
+      if (!isObject(m.plateLayout)) fail(where, 'plateLayout doit être un objet');
+      for (const [r, holes] of Object.entries(m.plateLayout)) {
+        if (!compIds.has(r)) fail(where, `plateLayout : composant inconnu « ${r} »`);
+        if (!Array.isArray(holes) || holes.length !== 2 || !holes.every((h) => typeof h === 'string' && HOLE_RE.test(h))) fail(where, `plateLayout : bornes invalides pour ${r}`);
+      }
+    }
     if (!Array.isArray(m.questions)) fail(where, 'questions manquantes');
     const qIds = new Set<string>();
     for (const q of m.questions) {
@@ -66,6 +75,13 @@ export function asLab(raw: unknown, file: string): Lab {
       if (!QUESTION_TYPES.includes(q.type as Question['type'])) fail(where, `type de question inconnu « ${String(q.type)} »`);
       if (q.type === 'qcm' && (!Array.isArray(q.choices) || typeof q.answer !== 'number' || q.answer >= q.choices.length)) {
         fail(where, `QCM ${q.id} mal formé`);
+      }
+      if (q.type === 'qcm' && q.figure !== undefined) {
+        const f = q.figure as { resistors?: unknown; cables?: unknown };
+        const pairs = [...(Array.isArray(f.resistors) ? f.resistors : []), ...(Array.isArray(f.cables) ? f.cables : [])] as { holes?: unknown }[];
+        if (!Array.isArray(f.resistors) || pairs.some((x) => !Array.isArray(x.holes) || !x.holes.every((h) => typeof h === 'string' && HOLE_RE.test(h)))) {
+          fail(where, `figure du QCM ${q.id} mal formée (bornes p1 à p8)`);
+        }
       }
       const refs: unknown[] = [];
       if (q.type === 'measure' && isObject(q.quantity)) refs.push(q.quantity.component);

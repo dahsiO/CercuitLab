@@ -1,3 +1,4 @@
+import { TRAINING_LAB_ID } from '../engine/trainingLab';
 import { useBenchStore } from '../store/benchStore';
 import { useCompetenceStore } from '../store/competenceStore';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
@@ -6,7 +7,21 @@ import { useUiStore } from '../store/uiStore';
 import { AideMontage } from './AideMontage';
 import { CarnetLabo } from './CarnetLabo';
 import { Competences } from './Competences';
+import { useMemo } from 'react';
+import type { Schema as SchemaT } from '../engine/experiment';
+import { nodeColor, schemaNodeOrder } from '../engine/nodes';
 import { Schema } from './Schema';
+
+/** Schéma de l'énoncé, avec les nœuds en couleur (« Voir les nœuds », survol d'une borne de la paillasse). */
+function SchemaWithNodes({ schema, showByDefault }: { schema: SchemaT; showByDefault: boolean }) {
+  const pref = useUiStore((s) => s.showNodes);
+  const hover = useUiStore((s) => s.hover);
+  const show = pref ?? showByDefault;
+  const colorOf = useMemo(() => nodeColor(schema), [schema]);
+  const colors = useMemo(() => (show ? new Map(schemaNodeOrder(schema).map((n) => [n, colorOf(n)])) : undefined), [show, schema, colorOf]);
+  const focus = hover?.node ? { node: hover.node, color: colorOf(hover.node) } : null;
+  return <Schema schema={schema} overlay={{ colors, focus }} />;
+}
 
 function Enonce() {
   const manipIndex = useExperimentStore((s) => s.manipIndex);
@@ -28,7 +43,7 @@ function Enonce() {
     <div>
       <details className="card" open={manipIndex === 0}>
         <summary style={{ cursor: 'pointer', fontWeight: 650 }}>
-          {lab.number === 0 ? lab.title : `Labo ${lab.number} — ${lab.title}`} : objectifs
+          {lab.id === TRAINING_LAB_ID ? lab.title : `Labo ${lab.number} — ${lab.title}`} : objectifs
         </summary>
         <ul>
           {lab.objectives.map((o) => (
@@ -40,7 +55,7 @@ function Enonce() {
       <nav className="manip-nav" aria-label="Manipulations">
         {lab.manipulations.map((m, i) => (
           <button key={m.id} className={`small${i === manipIndex ? ' active' : ''}${done.has(m.id) ? ' done' : ''}`} onClick={() => setManip(i)} title={m.title}>
-            {lab.number === 0 ? 'Circuit' : m.id}
+            {lab.id === TRAINING_LAB_ID ? 'Circuit' : m.id}
           </button>
         ))}
       </nav>
@@ -49,9 +64,9 @@ function Enonce() {
         <>
           <div className="card">
             <h3>
-              {lab.number === 0 ? manip.title : `${manip.id} · ${manip.title}`}
+              {lab.id === TRAINING_LAB_ID ? manip.title : `${manip.id} · ${manip.title}`}
             </h3>
-            {manip.schema.drawing && <Schema schema={manip.schema} />}
+            {manip.schema.drawing && <SchemaWithNodes schema={manip.schema} showByDefault={lab.showNodes === true} />}
             <ol>
               {manip.instructions.map((ins) => (
                 <li key={ins}>{ins}</li>

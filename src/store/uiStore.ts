@@ -9,6 +9,12 @@ interface UiState {
   tab: ExpTab;
   showCurrent: boolean;
   colorPoster: boolean;
+  /** « Voir les nœuds » : null = réglage par défaut du labo. */
+  showNodes: boolean | null;
+  /** Borne survolée sur la paillasse et nœud du schéma correspondant. */
+  hover: { terminal: string; node: string | null } | null;
+  setShowNodes: (v: boolean | null) => void;
+  setHover: (h: { terminal: string; node: string | null } | null) => void;
   setColorPoster: (v: boolean) => void;
   openCard: (t: PartType | null) => void;
   openZoom: (id: string | null) => void;
@@ -22,6 +28,10 @@ export const useUiStore = create<UiState>()((set) => ({
   tab: 'enonce',
   showCurrent: true,
   colorPoster: false,
+  showNodes: null,
+  hover: null,
+  setShowNodes: (v) => set({ showNodes: v }),
+  setHover: (h) => set({ hover: h }),
   setColorPoster: (v) => set({ colorPoster: v }),
   openCard: (t) => set({ identityCard: t }),
   openZoom: (id) => set({ zoomInstrument: id }),

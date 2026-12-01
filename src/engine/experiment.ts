@@ -147,11 +147,18 @@ export interface SeriesQuestion extends QuestionBase {
   slopePrompt?: string;
 }
 
+/** « Capture » d'une plaque expérimentale (QCM du labo 0) : résistances et câbles entre bornes p1…p8. */
+export interface PlateFigure {
+  resistors: { label: string; holes: [string, string] }[];
+  cables?: { holes: [string, string]; color?: 'red' | 'black' | 'blue' }[];
+}
+
 export interface QcmQuestion extends QuestionBase {
   type: 'qcm';
   choices: string[];
   answer: number;
   explanation: string;
+  figure?: PlateFigure;
 }
 
 /**
@@ -203,6 +210,10 @@ export interface Manipulation {
   notes?: string[];
   /** Mode réaliste imposé pour cette manipulation. */
   forceRealistic?: boolean;
+  /** Emplacements imposés sur la plaque pour l'aide au montage : résistance → [borne de a, borne de b]. */
+  plateLayout?: Record<string, [string, string]>;
+  /** Défi : monter avec le moins de câbles possible (score affiché à la vérification). */
+  challenge?: 'min-cables';
 }
 
 export interface Lab {
@@ -216,5 +227,7 @@ export interface Lab {
   equipment: PartType[];
   /** Mode réaliste imposé (résistances internes des appareils). */
   forceRealistic?: boolean;
+  /** Affichage des nœuds activé par défaut (tutoriel de la plaque). */
+  showNodes?: boolean;
   manipulations: Manipulation[];
 }

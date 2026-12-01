@@ -46,6 +46,9 @@ interface NotebookState {
   /** Aides au montage par manipulation (`${labId}/${manipId}`) ; conservées quand on recommence la manipulation. */
   aids: Record<string, AidCount>;
   countAid: (manipKey: string, kind: AidKind) => void;
+  /** Règles de la plaque déjà expliquées en version longue par l'aide au montage. */
+  plateRulesSeen: string[];
+  markRulesSeen: (rules: readonly string[]) => void;
   setAnswer: (key: string, a: AnswerState) => void;
   addPoint: (key: string, p: SeriesPoint) => void;
   removePoint: (key: string, index: number) => void;
@@ -72,6 +75,9 @@ export const useNotebookStore = create<NotebookState>()(
       answers: {},
       series: {},
       aids: {},
+      plateRulesSeen: [],
+      markRulesSeen: (rules) =>
+        set((s) => (rules.every((r) => s.plateRulesSeen.includes(r)) ? s : { plateRulesSeen: [...new Set([...s.plateRulesSeen, ...rules])] })),
       countAid: (manipKey, kind) =>
         set((s) => {
           const cur = s.aids[manipKey] ?? { hint: 0, step: 0, auto: 0 };
