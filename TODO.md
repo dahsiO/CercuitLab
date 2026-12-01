@@ -20,6 +20,9 @@ Mis à jour à la fin de l'itération 2. Rien n'a été réellement bloquant. Pa
 - [ ] Compétence « montage » : 3 montages validés du premier coup ; le seuil est une constante
   (`MONTAGE_REQUIRED`), à ajuster selon les retours des enseignants.
 
+- [ ] Aide au montage : les résistances sont posées sur la paillasse, pas sur la plaque expérimentale ; les
+  appareils posés sont toujours un Fluke / Wavetek, même si la question impose un appareil analogique.
+
 ## Qualité / technique
 
 - [ ] Tests de bout en bout dans un vrai navigateur (Playwright) : les parcours sont testés à la main (voir

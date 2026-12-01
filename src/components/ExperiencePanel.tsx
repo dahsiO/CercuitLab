@@ -3,6 +3,7 @@ import { useCompetenceStore } from '../store/competenceStore';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
 import { confirmDialog } from '../store/confirmStore';
 import { useUiStore } from '../store/uiStore';
+import { AideMontage } from './AideMontage';
 import { CarnetLabo } from './CarnetLabo';
 import { Competences } from './Competences';
 import { Schema } from './Schema';
@@ -67,6 +68,8 @@ function Enonce() {
               </div>
             )}
           </div>
+
+          <AideMontage lab={lab} manip={manip} />
 
           {manip.requiresVerification ? (
             <div className="card">

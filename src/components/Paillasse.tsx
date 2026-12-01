@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
 import { terminalPosition, type BenchPart, type Cable, type CableColor, type TerminalRef } from '../engine/bench';
 import { PART_SPECS, type PartType, type TerminalDef } from '../engine/catalog';
+import { AUTO_STEP_MS, useAssistStore } from '../store/assistStore';
 import { isRealistic, useBenchStore } from '../store/benchStore';
 import { confirmDialog } from '../store/confirmStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
@@ -59,6 +60,11 @@ export function Paillasse() {
   const past = useBenchStore((s) => s.past.length);
   const future = useBenchStore((s) => s.future.length);
   const actions = useBenchStore.getState();
+  // Aide au montage : action en surbrillance et animation en cours.
+  const assist = useAssistStore((s) => ((s.mode === 'step' && !s.stepDone) || s.mode === 'auto' ? s.step : null));
+  const anim = useAssistStore((s) => s.anim);
+  const speed = useAssistStore((s) => s.speed);
+  const animMs = Math.round((AUTO_STEP_MS * 0.45) / speed);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -87,6 +93,13 @@ export function Paillasse() {
   }, []);
   const viewW = Math.min(BENCH_W, size.w / zoom);
   const viewH = Math.min(BENCH_H, size.h / zoom);
+  // L'aide au montage place les composants dans la partie visible de la paillasse.
+  useEffect(() => {
+    useAssistStore.setState({ benchView: { width: Math.round(viewW), height: Math.round(viewH) } });
+  }, [viewW, viewH]);
+  const blinkTerminals = new Set(assist?.kind === 'cable' ? [`${assist.from.partId}.${assist.from.terminal}`, `${assist.to.partId}.${assist.to.terminal}`] : []);
+  const blinkPart = assist && (assist.kind === 'remove-part' || assist.kind === 'switch-off' || assist.kind === 'set-mode') ? assist.partId : null;
+  const blinkCable = assist?.kind === 'remove-cable' ? assist.cableId : null;
 
   // Raccourcis clavier : R (rotation), Suppr (retour à l'armoire), Échap.
   useEffect(() => {
@@ -208,9 +221,28 @@ export function Paillasse() {
         {[...parts.filter((p) => p.type === 'plaque'), ...parts.filter((p) => p.type !== 'plaque')].map((p) => {
           const sel = selection?.kind === 'part' && selection.id === p.id;
           const spec = PART_SPECS[p.type];
+          const sliding = anim?.kind === 'part' && anim.id === p.id;
           return (
             <g key={p.id} transform={`translate(${p.x} ${p.y}) rotate(${p.rotation})`}>
+              <g
+                key={sliding ? `slide-${anim.seq}` : 'still'}
+                className={sliding ? 'assist-slide' : undefined}
+                style={sliding ? ({ '--dx': `${anim.dx}px`, '--dy': `${anim.dy}px`, '--dur': `${animMs}ms` } as CSSProperties) : undefined}
+              >
               <g onPointerDown={(e) => startDrag(e, p)} style={{ cursor: drag?.id === p.id ? 'grabbing' : 'grab' }}>
+                {blinkPart === p.id && (
+                  <rect
+                    className="assist-blink"
+                    x={-spec.width / 2 - 10}
+                    y={-spec.height / 2 - 10}
+                    width={spec.width + 20}
+                    height={spec.height + 20}
+                    rx={12}
+                    fill="none"
+                    stroke={assist?.kind === 'remove-part' ? 'var(--danger)' : 'var(--accent-2)'}
+                    strokeWidth={3}
+                  />
+                )}
                 {sel && (
                   <rect
                     x={-spec.width / 2 - 6}
@@ -237,9 +269,24 @@ export function Paillasse() {
                   }}
                 />
               </g>
+              </g>
             </g>
           );
         })}
+
+        {/* Aide au montage : emplacement du composant à poser */}
+        {assist?.kind === 'place' &&
+          (() => {
+            const spec = PART_SPECS[assist.part.type];
+            return (
+              <g transform={`translate(${assist.part.x} ${assist.part.y}) rotate(${assist.part.rotation})`} pointerEvents="none" className="assist-blink">
+                <rect x={-spec.width / 2} y={-spec.height / 2} width={spec.width} height={spec.height} rx={8} fill="rgba(255,203,107,0.12)" stroke="var(--accent-2)" strokeWidth={2.5} strokeDasharray="8 5" />
+                <text y={4} fontSize={13} fontWeight={700} textAnchor="middle" fill="var(--accent-2)" transform={`rotate(${-assist.part.rotation})`}>
+                  {assist.ref}
+                </text>
+              </g>
+            );
+          })()}
 
         {/* Câbles au-dessus des pièces */}
         {cables.map((c: Cable) => {
@@ -249,6 +296,9 @@ export function Paillasse() {
           if (!a || !b) return null;
           const sel = selection?.kind === 'cable' && selection.id === c.id;
           const d = cablePath(a, b);
+          const tracing = anim?.kind === 'cable' && anim.id === c.id;
+          const traceKey = tracing ? `trace-${anim.seq}` : 'still';
+          const traceProps = tracing ? { pathLength: 1, className: 'assist-trace', style: { '--dur': `${animMs}ms` } as CSSProperties } : {};
           return (
             <g
               key={c.id}
@@ -260,8 +310,9 @@ export function Paillasse() {
             >
               <path d={d} fill="none" stroke="transparent" strokeWidth={14} />
               {sel && <path d={d} fill="none" stroke="var(--accent)" strokeWidth={9} opacity={0.6} />}
-              <path d={d} fill="none" stroke="#0007" strokeWidth={6} />
-              <path d={d} fill="none" stroke={CABLE_HEX[c.color]} strokeWidth={4} strokeLinecap="round" />
+              {blinkCable === c.id && <path className="assist-blink" d={d} fill="none" stroke="var(--danger)" strokeWidth={12} opacity={0.8} />}
+              <path key={`s-${traceKey}`} d={d} fill="none" stroke="#0007" strokeWidth={6} {...traceProps} />
+              <path key={`c-${traceKey}`} d={d} fill="none" stroke={CABLE_HEX[c.color]} strokeWidth={4} strokeLinecap="round" {...traceProps} />
             </g>
           );
         })}
@@ -282,6 +333,9 @@ export function Paillasse() {
                 style={{ cursor: 'crosshair' }}
               >
                 <circle cx={pos.x} cy={pos.y} r={12} fill="transparent" />
+                {blinkTerminals.has(`${p.id}.${t.id}`) && (
+                  <circle className="assist-blink" cx={pos.x} cy={pos.y} r={15} fill="rgba(255,203,107,0.25)" stroke="var(--accent-2)" strokeWidth={3} pointerEvents="none" />
+                )}
                 <circle cx={pos.x} cy={pos.y} r={7.5} fill={TERMINAL_HEX[t.color]} stroke={isPending ? '#ffcb6b' : '#d9d9d9'} strokeWidth={isPending ? 3 : 1.5} />
                 <circle cx={pos.x} cy={pos.y} r={2.5} fill="#000" />
                 {t.label && (

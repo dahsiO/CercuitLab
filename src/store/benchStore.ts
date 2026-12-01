@@ -4,6 +4,7 @@
  */
 
 import { create } from 'zustand';
+import { applyAssemblyAction, type AssemblyAction } from '../engine/assembly';
 import {
   anySupplyOn,
   benchToNetlist,
@@ -74,6 +75,8 @@ interface BenchState {
   resetFor: (key: string) => void;
   /** Enclenche une résistance posée sur deux bornes de la plaque expérimentale. */
   snapPart: (id: string) => void;
+  /** Exécute une action de l'aide au montage (une seule entrée dans l'historique : Ctrl+Z l'annule). */
+  applyAssist: (action: AssemblyAction) => void;
   recompute: () => void;
 }
 
@@ -345,6 +348,12 @@ export const useBenchStore = create<BenchState>()((set, get) => {
         return;
       }
       if (kept.length !== cables.length) mutate(() => ({ cables: kept }));
+    },
+
+    applyAssist: (action) => {
+      if (action.kind === 'verify') return;
+      get().checkpoint();
+      mutate((s) => ({ ...applyAssemblyAction({ parts: s.parts, cables: s.cables }, action, SESSION_SEED), selection: null, pending: null }));
     },
 
     recompute: () => {

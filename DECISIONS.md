@@ -226,3 +226,33 @@ Journal des choix faits en autonomie, avec leur justification.
   progression », « Recommencer »), fermée par Échap.
 - **Compétence « Monter en autonomie »** : au moins **3 montages validés du premier coup**, dans des
   manipulations différentes (tous labos et entraînement confondus). Un toast indique la progression (1/3, 2/3).
+
+# Aide au montage
+
+- **Trois niveaux** dans l'énoncé : *indice* (une phrase tirée de la prochaine action, sans nommer les
+  composants), *étape suivante* (une seule action en surbrillance sur la paillasse et dans l'armoire, bouton
+  « Faire pour moi »), *montage automatique* (animation, pause, étape précédente / suivante, vitesse ×0,5 à ×2).
+- **Planification pure** (`src/engine/assembly.ts`) : on calcule *la prochaine action* à partir de l'état
+  actuel ; le plan complet est obtenu en l'appliquant pas à pas sur une paillasse virtuelle. L'interface
+  recalcule donc toujours depuis la paillasse réelle : l'aide reprend là où le joueur en est, et
+  « étape précédente » est un simple Ctrl+Z (une action de l'aide = une entrée de l'historique).
+- **Correspondance pièces ↔ schéma** gloutonne : pour chaque composant du schéma (sources d'abord, puis de
+  proche en proche), on choisit la pièce compatible (type, valeur) et l'orientation les plus cohérentes avec
+  les câbles *directs* (à travers borniers et plaque). Un câble qui relie deux nœuds séparés par un
+  ampèremètre du schéma n'est pas une contradiction (c'est l'ampèremètre oublié).
+- **Erreurs** : composant en trop / mauvaise valeur → le ranger ; câble entre deux nœuds différents ou sur
+  une borne inutilisée (curseur non relié, terre, VΩ d'un ampèremètre…) → le retirer. Les borniers, la plaque
+  et les appareils hors schéma (ampèremètre = fil, voltmètre = rien, comme la vérification) sont tolérés.
+  Avec un ampèremètre au schéma, l'aide l'insère réellement en série (elle retire le câble qui le remplace),
+  même si la vérification aurait accepté le montage sans lui.
+- **Ordre** : couper l'alimentation si elle est allumée, corrections, pose du matériel (sources d'abord,
+  sortie éteinte ; tension réglée par le joueur après vérification), boucle principale + → − (plus court
+  chemin), autres branches, appareils de mesure (Fluke en ampèremètre, Wavetek en voltmètre), vérification.
+- **Disposition** : le dessin du schéma est mis à l'échelle de la partie visible de la paillasse, les
+  dipôles orientés comme sur le schéma, les appareils en bas ; recherche en spirale d'une place libre.
+- **Couleurs** : rouge sur le nœud d'une borne +, noir sur celui d'une borne −, bleu ailleurs (et sur un
+  nœud à la fois + et −, entre deux sources en série).
+- **Règle de jeu** : l'indice est gratuit ; « étape suivante » ou « montage automatique » (après une
+  confirmation la première fois) font que la vérification de cette manipulation ne compte pas pour
+  « Monter en autonomie ». Les compteurs d'aides sont dans le carnet (`aids`), et **ne sont pas effacés par
+  « Recommencer la manipulation »** (sinon on contournerait la règle).

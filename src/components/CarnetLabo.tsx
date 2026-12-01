@@ -227,7 +227,9 @@ export function CarnetLabo() {
   const manipIndex = useExperimentStore((s) => s.manipIndex);
   const lab = currentLab();
   const manip = lab?.manipulations[manipIndex];
+  const aids = useNotebookStore((s) => (lab && manip ? s.aids[`${lab.id}/${manip.id}`] : undefined));
   if (!lab || !manip) return null;
+  const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
   return (
     <div>
       <div className="card">
@@ -237,6 +239,18 @@ export function CarnetLabo() {
         <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
           Mesures au format <b>X = (X̄ ± ΔX) unité</b>, par ex. <code>(14,42 ± 0,01) mA</code>. La mesure est validée si l’intervalle contient la
           valeur affichée par l’appareil <i>branché au moment de la saisie</i> et si ΔX correspond à cet appareil.
+        </p>
+        <p className="muted" style={{ margin: '6px 0 0', fontSize: 12.5 }}>
+          <b>Aides au montage utilisées :</b>{' '}
+          {aids && aids.hint + aids.step + aids.auto > 0
+            ? [
+                aids.hint > 0 && plural(aids.hint, 'indice', 'indices'),
+                aids.step > 0 && plural(aids.step, 'étape suivante', 'étapes suivantes'),
+                aids.auto > 0 && plural(aids.auto, 'montage automatique', 'montages automatiques'),
+              ]
+                .filter(Boolean)
+                .join(', ')
+            : 'aucune'}
         </p>
       </div>
       {manip.questions.map((q) => (

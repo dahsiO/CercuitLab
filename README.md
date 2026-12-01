@@ -58,6 +58,7 @@ src/
     catalog.ts       Matériel de l'armoire (bornes, cartes d'identité), série E12, code couleur
     bench.ts         Paillasse (pièces + câbles) → netlist
     topology.ts      Vérification du montage : isomorphisme de graphe, diagnostics pédagogiques
+    assembly.ts      Aide au montage : actions restantes (corrections, pose, câblage, appareils, vérification)
     notation.ts      Lecture de « (X̄ ± ΔX) unité » et validation par rapport à l'appareil
     evaluation.ts    Quel appareil mesure quoi ? Signe selon le schéma, calculs, séries (maximum, puissance)
     experiment.ts    Types d'un labo (schéma, dessin, questions)
@@ -76,7 +77,7 @@ tools/
 
 | Clé `localStorage`      | Contenu                                                        |
 | ----------------------- | -------------------------------------------------------------- |
-| `circuitlab-notebook`   | Réponses du carnet et séries de mesures                         |
+| `circuitlab-notebook`   | Réponses du carnet, séries de mesures, aides au montage utilisées |
 | `circuitlab-progress`   | Compétences, manipulations terminées, mode réaliste            |
 | `circuitlab-training`   | Réglages et statistiques du mode entraînement                  |
 | `circuitlab-bench`      | Paillasse de chaque manipulation (`labo/manipulation`)         |

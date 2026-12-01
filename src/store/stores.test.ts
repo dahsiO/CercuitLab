@@ -123,3 +123,45 @@ describe('Compétence « Monter en autonomie »', () => {
     expect(S.exp.countFirstTryMontages()).toBeGreaterThanOrEqual(S.exp.MONTAGE_REQUIRED);
   });
 });
+
+describe('Aide au montage', () => {
+  const runPlan = async () => {
+    const { planAssembly } = await import('../engine/assembly');
+    const { assemblyInput } = await import('./assistStore');
+    for (const step of planAssembly(assemblyInput() as NonNullable<ReturnType<typeof assemblyInput>>)) {
+      if (step.kind === 'verify') S.exp.useExperimentStore.getState().verify();
+      else S.bench.useBenchStore.getState().applyAssist(step);
+    }
+  };
+
+  it('le montage automatique est validé mais ne compte pas pour « Monter en autonomie » ; l’indice ne pénalise rien', async () => {
+    const b = () => S.bench.useBenchStore.getState();
+    const x = () => S.exp.useExperimentStore.getState();
+    const nb = (await import('./notebookStore')).useNotebookStore;
+    const assist = (await import('./assistStore')).useAssistStore;
+    S.comp.useCompetenceStore.getState().resetProgress();
+
+    // 4c avec le montage automatique.
+    x().openLab('labo-04');
+    x().setManip(2);
+    x().restartManip();
+    nb.getState().countAid('labo-04/4c', 'auto');
+    await runPlan();
+    expect(x().lastVerification?.ok).toBe(true);
+    expect(S.comp.useCompetenceStore.getState().labs['labo-04']?.verified).toContain('4c');
+    expect(S.comp.useCompetenceStore.getState().labs['labo-04']?.verifiedFirstTry ?? []).not.toContain('4c');
+    // Une action de l'aide = une entrée dans l'historique.
+    const n = b().cables.length;
+    b().undo();
+    expect(b().cables).toHaveLength(n - 1);
+
+    // 4d avec un simple indice : le premier coup compte.
+    x().setManip(3);
+    x().restartManip();
+    assist.getState().showHint();
+    expect(assist.getState().hint).toMatch(/source/);
+    expect(nb.getState().aids['labo-04/4d']).toMatchObject({ hint: 1, step: 0, auto: 0 });
+    await runPlan();
+    expect(S.comp.useCompetenceStore.getState().labs['labo-04']?.verifiedFirstTry).toContain('4d');
+  });
+});

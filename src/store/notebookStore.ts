@@ -32,9 +32,20 @@ export interface SeriesState {
   slope?: AnswerState;
 }
 
+/** Aides au montage utilisées pour une manipulation. */
+export interface AidCount {
+  hint: number;
+  step: number;
+  auto: number;
+}
+export type AidKind = keyof AidCount;
+
 interface NotebookState {
   answers: Record<string, AnswerState>;
   series: Record<string, SeriesState>;
+  /** Aides au montage par manipulation (`${labId}/${manipId}`) ; conservées quand on recommence la manipulation. */
+  aids: Record<string, AidCount>;
+  countAid: (manipKey: string, kind: AidKind) => void;
   setAnswer: (key: string, a: AnswerState) => void;
   addPoint: (key: string, p: SeriesPoint) => void;
   removePoint: (key: string, index: number) => void;
@@ -49,11 +60,23 @@ export const answerKey = (labId: string, manipId: string, questionId: string) =>
 
 const emptySeries = (): SeriesState => ({ points: [], feedback: [] });
 
+/** L'étape suivante ou le montage automatique ont-ils été utilisés pour cette manipulation ? */
+export function isAssisted(labId: string, manipId: string): boolean {
+  const a = useNotebookStore.getState().aids[`${labId}/${manipId}`];
+  return (a?.step ?? 0) + (a?.auto ?? 0) > 0;
+}
+
 export const useNotebookStore = create<NotebookState>()(
   persist(
     (set) => ({
       answers: {},
       series: {},
+      aids: {},
+      countAid: (manipKey, kind) =>
+        set((s) => {
+          const cur = s.aids[manipKey] ?? { hint: 0, step: 0, auto: 0 };
+          return { aids: { ...s.aids, [manipKey]: { ...cur, [kind]: cur[kind] + 1 } } };
+        }),
       setAnswer: (key, a) => set((s) => ({ answers: { ...s.answers, [key]: a } })),
       addPoint: (key, p) =>
         set((s) => {

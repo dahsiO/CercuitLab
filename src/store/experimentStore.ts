@@ -30,7 +30,7 @@ import { LABS } from '../levels';
 import { benchKey, flushBenchSave, useBenchStore } from './benchStore';
 import { loadSession, saveSession } from './benchPersistence';
 import { useCompetenceStore } from './competenceStore';
-import { answerKey, useNotebookStore, type AnswerState } from './notebookStore';
+import { answerKey, isAssisted, useNotebookStore, type AnswerState } from './notebookStore';
 import { toast } from './toastStore';
 import { useTrainingStore } from './trainingStore';
 
@@ -267,10 +267,19 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
         verifiedSignature: res.ok ? bench.signature : null,
       }));
       if (!res.ok) return;
-      const firstTry = attempts === 1;
+      // Montage réalisé avec l'aide (étape suivante / montage automatique) : il ne compte pas pour la compétence « montage ».
+      const assisted = isAssisted(lab.id, manip.id);
+      const firstTry = attempts === 1 && !assisted;
       const comp = useCompetenceStore.getState();
       comp.markVerified(lab.id, manip.id, firstTry);
-      toast('success', firstTry ? 'Montage validé du premier coup !' : 'Montage validé.');
+      toast(
+        'success',
+        assisted
+          ? `Montage validé, réalisé avec l’aide : il ne compte pas pour la compétence « ${COMPETENCE_LABEL.montage} ».`
+          : firstTry
+            ? 'Montage validé du premier coup !'
+            : 'Montage validé.',
+      );
       // Compétence 4 : au moins 3 montages validés du premier coup, dans des manipulations différentes.
       const firstTries = countFirstTryMontages();
       if (firstTry && firstTries < MONTAGE_REQUIRED) {

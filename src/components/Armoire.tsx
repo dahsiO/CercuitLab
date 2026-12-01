@@ -1,5 +1,6 @@
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { PART_SPECS, RESISTOR_VALUES, type PartType } from '../engine/catalog';
+import { useAssistStore } from '../store/assistStore';
 import { useBenchStore } from '../store/benchStore';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
 import { useUiStore } from '../store/uiStore';
@@ -17,8 +18,21 @@ function onDragStart(e: DragEvent, payload: DragPayload) {
   e.dataTransfer.effectAllowed = 'copy';
 }
 
-function Drawer({ title, children, initiallyOpen = true }: { title: string; children: ReactNode; initiallyOpen?: boolean }) {
-  const [open, setOpen] = useState(initiallyOpen);
+/** Matériel à prendre dans l'armoire, désigné par l'aide au montage. */
+function useAssistTarget(): DragPayload | null {
+  const placing = (s: ReturnType<typeof useAssistStore.getState>) => {
+    const st = (s.mode === 'step' && !s.stepDone) || s.mode === 'auto' ? s.step : null;
+    return st?.kind === 'place' ? st.part : null;
+  };
+  const type = useAssistStore((s) => placing(s)?.type ?? null);
+  const nominal = useAssistStore((s) => placing(s)?.nominal);
+  return type ? { type, nominal } : null;
+}
+
+function Drawer({ title, children, initiallyOpen = true, types = [] }: { title: string; children: ReactNode; initiallyOpen?: boolean; types?: PartType[] }) {
+  const [userOpen, setOpen] = useState(initiallyOpen);
+  const target = useAssistTarget();
+  const open = userOpen || (target !== null && types.includes(target.type));
   return (
     <div className="drawer">
       <button className="drawer-head" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -33,9 +47,10 @@ function Drawer({ title, children, initiallyOpen = true }: { title: string; chil
 function Item({ type, suggested, label }: { type: PartType; suggested: boolean; label?: string }) {
   const openCard = useUiStore((s) => s.openCard);
   const addPart = useBenchStore((s) => s.addPart);
+  const target = useAssistTarget();
   return (
     <div
-      className={`item${suggested ? ' suggested' : ''}`}
+      className={`item${suggested ? ' suggested' : ''}${target?.type === type ? ' assist-target' : ''}`}
       draggable
       onDragStart={(e) => onDragStart(e, { type })}
       onDoubleClick={() => addPart(type, 250 + Math.round(Math.random() * 30) * 10, 200 + Math.round(Math.random() * 20) * 10)}
@@ -64,6 +79,7 @@ export function Armoire() {
   const openCard = useUiStore((s) => s.openCard);
   const setPoster = useUiStore((s) => s.setColorPoster);
   const s = (t: PartType) => equipment.has(t);
+  const target = useAssistTarget();
 
   return (
     <aside className="armoire" aria-label="Armoire de laboratoire">
@@ -71,12 +87,12 @@ export function Armoire() {
       <p className="muted" style={{ fontSize: 12, margin: '0 4px 8px' }}>
         Matériel gratuit et illimité. Glisse un élément sur la paillasse. Le liseré orange signale le matériel conseillé.
       </p>
-      <Drawer title="Sources">
+      <Drawer title="Sources" types={['topward', 'grey-supply', 'battery']}>
         <Item type="topward" suggested={s('topward')} />
         <Item type="grey-supply" suggested={s('grey-supply')} />
         <Item type="battery" suggested={s('battery')} label="Pile LR20 (bornier)" />
       </Drawer>
-      <Drawer title="Résistances">
+      <Drawer title="Résistances" types={['resistor']}>
         <div className="row" style={{ justifyContent: 'space-between', padding: '0 2px' }}>
           <button className="small" onClick={() => setPoster(true)} title="Tableau du code couleur (affiche du labo)">
             Code couleur
@@ -89,7 +105,7 @@ export function Armoire() {
           {RESISTOR_VALUES.map((v) => (
             <div
               key={v}
-              className={`item${s('resistor') ? ' suggested' : ''}`}
+              className={`item${s('resistor') ? ' suggested' : ''}${target?.type === 'resistor' && target.nominal === v ? ' assist-target' : ''}`}
               draggable
               onDragStart={(e) => onDragStart(e, { type: 'resistor', nominal: v })}
               onDoubleClick={() => addPart('resistor', 250 + Math.round(Math.random() * 30) * 10, 200 + Math.round(Math.random() * 20) * 10, { nominal: v })}
@@ -100,18 +116,18 @@ export function Armoire() {
           ))}
         </div>
       </Drawer>
-      <Drawer title="Résistances variables">
+      <Drawer title="Résistances variables" types={['pot55', 'pot2k2', 'rheostat']}>
         <Item type="pot55" suggested={s('pot55')} />
         <Item type="pot2k2" suggested={s('pot2k2')} />
         <Item type="rheostat" suggested={s('rheostat')} />
       </Drawer>
-      <Drawer title="Composants">
+      <Drawer title="Composants" types={['bulb', 'switch', 'bornier', 'plaque']}>
         <Item type="bulb" suggested={s('bulb')} />
         <Item type="switch" suggested={s('switch')} />
         <Item type="bornier" suggested={s('bornier')} />
         <Item type="plaque" suggested={s('plaque') || s('resistor')} />
       </Drawer>
-      <Drawer title="Appareils de mesure">
+      <Drawer title="Appareils de mesure" types={['fluke', 'wavetek', 'avometer', 'analog-voltmeter', 'pekly']}>
         <Item type="fluke" suggested={s('fluke')} />
         <Item type="wavetek" suggested={s('wavetek')} />
         <Item type="avometer" suggested={s('avometer')} />
