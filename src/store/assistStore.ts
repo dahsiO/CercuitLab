@@ -84,6 +84,14 @@ export function explain(step: AssemblyStep): string {
   return stepText(step, new Set(useNotebookStore.getState().plateRulesSeen));
 }
 
+/** Indice pour la paillasse actuelle : prochaine étape, ou (montage complet) amélioration possible. */
+export function computeHint(input: AssemblyInput): string {
+  const step = nextAssemblyStep(input);
+  // Montage complet : l'indice signale (sans pénalité) ce qui pourrait être amélioré.
+  const better = !step || step.kind === 'verify' ? findImprovements(input.schema, input.parts, input.cables, { conventions: input.conventions !== false })[0] : undefined;
+  return better?.text ?? step?.hint ?? 'Ton montage correspond déjà au schéma : rien à ajouter.';
+}
+
 function markSeen(step: AssemblyStep | null) {
   if (step?.rules?.length) useNotebookStore.getState().markRulesSeen(step.rules);
 }
@@ -164,13 +172,10 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
     const input = assemblyInput();
     if (!input) return;
     stopTimer();
-    const step = nextAssemblyStep(input);
     count('hint');
-    // Montage complet : l'indice signale (sans pénalité) ce qui pourrait être amélioré.
-    const better = !step || step.kind === 'verify' ? findImprovements(input.schema, input.parts, input.cables)[0] : undefined;
     set({
       mode: 'hint',
-      hint: better?.text ?? step?.hint ?? 'Ton montage correspond déjà au schéma : rien à ajouter.',
+      hint: computeHint(input),
       step: null,
       stepKey: null,
       playing: false,
@@ -244,9 +249,14 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
 
   refresh: () => {
     const { mode, stepKey, stepDone } = get();
-    if (mode !== 'step' && mode !== 'auto') return;
+    if (mode !== 'step' && mode !== 'auto' && mode !== 'hint') return;
     const input = assemblyInput();
     if (!input) return;
+    // L'indice affiché suit la paillasse : jamais de message périmé (pas d'aide supplémentaire comptée).
+    if (mode === 'hint') {
+      set({ hint: computeHint(input) });
+      return;
+    }
     if (mode === 'step') {
       if (stepDone) return;
       const next = nextAssemblyStep(input);

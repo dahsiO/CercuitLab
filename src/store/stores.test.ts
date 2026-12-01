@@ -209,3 +209,31 @@ describe('Une paillasse par manipulation', () => {
     expect(b().parts).toHaveLength(1);
   });
 });
+
+describe('Indice toujours à jour', () => {
+  it('l’indice est recalculé à chaque clic et à chaque changement de la paillasse', async () => {
+    const b = () => S.bench.useBenchStore.getState();
+    const x = () => S.exp.useExperimentStore.getState();
+    const assist = (await import('./assistStore')).useAssistStore;
+    const nb = (await import('./notebookStore')).useNotebookStore;
+    x().openLab('labo-04');
+    x().setManip(2);
+    x().restartManip();
+    assist.getState().showHint();
+    const first = assist.getState().hint;
+    expect(first).toMatch(/source/);
+    // Le joueur pose la source : l'indice change tout seul, sans compter une aide de plus.
+    const before = nb.getState().aids['labo-04/4c']?.hint;
+    b().addPart('topward', 200, 300);
+    expect(assist.getState().hint).not.toBe(first);
+    expect(nb.getState().aids['labo-04/4c']?.hint).toBe(before);
+    // On annule : l'indice redevient celui du début.
+    b().undo();
+    expect(assist.getState().hint).toBe(first);
+    // Nouveau clic : recalculé (et compté).
+    assist.getState().showHint();
+    expect(assist.getState().hint).toBe(first);
+    expect(nb.getState().aids['labo-04/4c']?.hint).toBe((before ?? 0) + 1);
+    assist.getState().close();
+  });
+});
