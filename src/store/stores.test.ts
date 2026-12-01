@@ -280,3 +280,31 @@ describe('Compteur d’aides du carnet', () => {
     assist.getState().close();
   });
 });
+
+describe('Fin du montage automatique', () => {
+  it('si la vérification est faite, le message final le dit au lieu de demander de cliquer sur « Faire vérifier »', async () => {
+    const x = () => S.exp.useExperimentStore.getState();
+    const A = await import('./assistStore');
+    const assist = A.useAssistStore;
+    x().openLab('labo-04');
+    x().setManip(4);
+    x().restartManip();
+    const p = assist.getState().startAuto();
+    await Promise.resolve();
+    (await import('./confirmStore')).useConfirmStore.getState().answer(true);
+    await p;
+    assist.getState().togglePlay();
+    // Juste avant la vérification, le message demande de la faire.
+    for (let k = 0; k < 40 && assist.getState().step && assist.getState().step?.kind !== 'verify'; k++) assist.getState().nextAuto();
+    expect(assist.getState().step?.kind).toBe('verify');
+    expect(A.doneMessage()).toMatch(/Faire vérifier/);
+    assist.getState().nextAuto();
+    expect(assist.getState().step).toBeNull();
+    expect(x().lastVerification?.ok).toBe(true);
+    expect(A.doneMessage()).toBe('Montage vérifié ✓, tu peux régler la source et l’allumer.');
+    // Le montage change : la vérification est perdue, le message aussi.
+    S.bench.useBenchStore.getState().addPart('resistor', 900, 500, { nominal: 330 });
+    expect(A.doneMessage()).not.toMatch(/vérifié ✓/);
+    assist.getState().close();
+  });
+});

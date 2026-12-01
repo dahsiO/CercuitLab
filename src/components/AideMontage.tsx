@@ -1,5 +1,7 @@
 import type { Lab, Manipulation } from '../engine/experiment';
-import { explain, useAssistStore, type AssistSpeed } from '../store/assistStore';
+import { doneMessage, explain, useAssistStore, type AssistSpeed } from '../store/assistStore';
+import { useBenchStore } from '../store/benchStore';
+import { useExperimentStore } from '../store/experimentStore';
 import { useNotebookStore } from '../store/notebookStore';
 
 const SPEEDS: AssistSpeed[] = [0.5, 1, 2];
@@ -7,6 +9,9 @@ const SPEEDS: AssistSpeed[] = [0.5, 1, 2];
 /** Bouton « Aide au montage » de l'énoncé : indice, étape suivante, montage automatique. */
 export function AideMontage({ lab, manip }: { lab: Lab; manip: Manipulation }) {
   const a = useAssistStore();
+  // Le message de fin dépend de la vérification : on suit son état.
+  useExperimentStore((s) => s.verifiedSignature);
+  useBenchStore((s) => s.signature);
   const aids = useNotebookStore((s) => s.aids[`${lab.id}/${manip.id}`]);
   const assisted = (aids?.step ?? 0) + (aids?.auto ?? 0) > 0;
   if (manip.schema.components.length === 0) return null;
@@ -57,7 +62,7 @@ export function AideMontage({ lab, manip }: { lab: Lab; manip: Manipulation }) {
               </button>
             </>
           ) : (
-            <>Le montage correspond déjà au schéma : rien à faire.</>
+            <>Le montage correspond déjà au schéma : rien à faire. {doneMessage()}</>
           )}
         </div>
       )}
@@ -72,8 +77,7 @@ export function AideMontage({ lab, manip }: { lab: Lab; manip: Manipulation }) {
               <span style={{ width: `${total ? (100 * a.executed.length) / total : 100}%` }} />
             </span>
           </div>
-          <div>{a.step ? explain(a.step) : (a.lastText ?? 'Le montage correspond au schéma.')}</div>
-          {!a.step && <div className="muted" style={{ marginTop: 4 }}>Montage terminé ✓</div>}
+          <div>{a.step ? explain(a.step) : doneMessage()}</div>
           <div className="assist-controls">
             <button className="small" onClick={a.prevAuto} disabled={a.executed.length === 0} title="Étape précédente (annule la dernière action)" aria-label="Étape précédente">
               ⏮

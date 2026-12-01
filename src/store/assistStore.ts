@@ -84,6 +84,22 @@ export function explain(step: AssemblyStep): string {
   return stepText(step, new Set(useNotebookStore.getState().plateRulesSeen));
 }
 
+/**
+ * Message de fin (montage automatique terminé, ou rien à faire) : tient compte
+ * de la vérification déjà faite.
+ */
+export function doneMessage(): string {
+  const manip = currentManip();
+  const input = assemblyInput();
+  if (!manip || !input) return '';
+  const hasSupply = manip.schema.components.some((c) => c.type === 'dc-source');
+  const next = nextAssemblyStep(input);
+  if (next && next.kind !== 'verify') return 'Le montage n’est pas encore terminé.';
+  if (manip.requiresVerification && !input.verified) return 'Le montage est terminé : clique sur « Faire vérifier le montage » avant d’allumer la source.';
+  if (manip.requiresVerification) return hasSupply ? 'Montage vérifié ✓, tu peux régler la source et l’allumer.' : 'Montage vérifié ✓.';
+  return hasSupply ? 'Montage terminé ✓, tu peux régler la source et l’allumer.' : 'Montage terminé ✓.';
+}
+
 /** Indice pour la paillasse actuelle : prochaine étape, ou (montage complet) amélioration possible. */
 export function computeHint(input: AssemblyInput): string {
   const step = nextAssemblyStep(input);
