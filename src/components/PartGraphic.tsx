@@ -52,14 +52,14 @@ export function PartGraphic({ part, reading, solution }: Props) {
             {out.i.toFixed(3)}
           </text>
           <text x={86} y={-38} fontSize={9} fill="#cfd8e3">A</text>
-          <circle cx={-80} cy={20} r={5} fill={part.outputOn ? '#4dff88' : '#2a3a2a'} />
-          <text x={-70} y={24} fontSize={10} fill="#cfd8e3">{part.outputOn ? 'OUTPUT ON' : 'OUTPUT OFF'}</text>
+          <circle cx={-82} cy={12} r={5} fill={part.outputOn ? '#4dff88' : '#2a3a2a'} />
+          <text x={-72} y={16} fontSize={10} fill="#cfd8e3">{part.outputOn ? 'OUTPUT ON' : 'OUTPUT OFF'}</text>
           {out.cc && (
-            <text x={-80} y={42} fontSize={11} fill="#ffcb6b" fontWeight={700}>
+            <text x={-2} y={16} fontSize={11} fill="#ffcb6b" fontWeight={700}>
               CC
             </text>
           )}
-          <text x={-30} y={42} fontSize={10} fill="#9fb0c3">{`réglage ${part.voltage.toFixed(1)} V`}</text>
+          <text x={-88} y={38} fontSize={9.5} fill="#9fb0c3">{`consigne ${part.voltage.toFixed(1)} V`}</text>
         </g>
       );
     }

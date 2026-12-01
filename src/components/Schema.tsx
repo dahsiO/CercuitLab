@@ -13,7 +13,7 @@ function fmtValue(c: SchemaComponent): string | null {
   return c.label ?? null;
 }
 
-function Symbol({ sym, comp }: { sym: SchemaSymbol; comp: SchemaComponent }) {
+function Symbol({ sym, comp, others }: { sym: SchemaSymbol; comp: SchemaComponent; others: SchemaSymbol[] }) {
   const [x1, y1] = sym.from;
   const [x2, y2] = sym.to;
   const L = Math.hypot(x2 - x1, y2 - y1);
@@ -81,8 +81,17 @@ function Symbol({ sym, comp }: { sym: SchemaSymbol; comp: SchemaComponent }) {
   }
 
   const label = fmtValue(comp);
-  // Étiquette décalée perpendiculairement au symbole.
-  const off = vertical ? { dx: 30, dy: 0 } : { dx: 0, dy: -24 };
+  // Étiquette décalée perpendiculairement au symbole, du côté libre.
+  const blockedRight =
+    (sym.wiper !== undefined && sym.wiper[0] > mx) ||
+    others.some((o) => {
+      const ox = (o.from[0] + o.to[0]) / 2;
+      const oy = (o.from[1] + o.to[1]) / 2;
+      return o !== sym && ox > mx + 5 && ox < mx + 130 && Math.abs(oy - my) < 45;
+    });
+  const blockedAbove = sym.wiper !== undefined && sym.wiper[1] < my;
+  const off = vertical ? { dx: blockedRight ? -26 : 26, dy: 0 } : { dx: 0, dy: blockedAbove ? 26 : -24 };
+  const anchor = vertical ? (blockedRight ? 'end' : 'start') : 'middle';
   return (
     <g>
       <g transform={`translate(${mx} ${my}) rotate(${ang})`}>
@@ -107,10 +116,10 @@ function Symbol({ sym, comp }: { sym: SchemaSymbol; comp: SchemaComponent }) {
       )}
       {label && (
         <text
-          x={mx + off.dx + (sym.wiper && !vertical ? 34 : 0)}
+          x={mx + off.dx}
           y={my + off.dy}
           fontSize={12}
-          textAnchor={vertical ? 'start' : 'middle'}
+          textAnchor={anchor}
           dominantBaseline="central"
           fill="#3b3326"
           fontWeight={600}
@@ -142,7 +151,7 @@ export function Schema({ schema }: { schema: SchemaT }) {
         ))}
         {d.symbols.map((s) => {
           const comp = byId.get(s.ref);
-          return comp ? <Symbol key={s.ref} sym={s} comp={comp} /> : null;
+          return comp ? <Symbol key={s.ref} sym={s} comp={comp} others={d.symbols} /> : null;
         })}
         {(d.dots ?? []).map(([x, y], i) => (
           <circle key={i} cx={x} cy={y} r={4} fill={INK} />
