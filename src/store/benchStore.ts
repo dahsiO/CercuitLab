@@ -74,6 +74,8 @@ interface BenchState {
   restore: (key: string) => boolean;
   /** Vide la paillasse et sa sauvegarde. */
   resetFor: (key: string) => void;
+  /** Paillasse vide, sans historique (manipulation jamais montée). */
+  loadEmpty: () => void;
   /** Enclenche une résistance posée sur deux bornes de la plaque expérimentale. */
   snapPart: (id: string) => void;
   /** Exécute une action de l'aide au montage (une seule entrée dans l'historique : Ctrl+Z l'annule). */
@@ -217,6 +219,10 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       set({ parts: snap.parts, cables: snap.cables, past: [], future: [], selection: null, pending: null });
       get().recompute();
       return true;
+    },
+    loadEmpty: () => {
+      set({ parts: [], cables: [], past: [], future: [], selection: null, pending: null });
+      get().recompute();
     },
     resetFor: (key) => {
       saveBench(key, { parts: [], cables: [] });

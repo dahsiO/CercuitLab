@@ -88,12 +88,15 @@ export function countFirstTryMontages(): number {
   return Object.values(useCompetenceStore.getState().labs).reduce((n, l) => n + l.verifiedFirstTry.length, 0);
 }
 
-/** Recharge la paillasse sauvegardée de la manipulation courante. */
+/**
+ * Paillasse de la manipulation courante : sa sauvegarde, sinon une paillasse
+ * vide. Chaque manipulation (et chaque exercice d'entraînement) a la sienne.
+ */
 function restoreBench(): boolean {
   const key = benchKey();
   const bench = useBenchStore.getState();
   if (key && bench.restore(key)) return true;
-  bench.recompute();
+  bench.loadEmpty();
   return false;
 }
 
@@ -245,13 +248,8 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
     setManip: (index) => {
       flushBenchSave();
       set({ manipIndex: index, lastVerification: null, verifiedSignature: null });
-      // Paillasse sauvegardée de cette manipulation, sinon on garde le montage en cours.
-      if (!restoreBench()) {
-        // Nouvelle manipulation : on coupe les sources par sécurité.
-        const bench = useBenchStore.getState();
-        for (const p of bench.parts) if ((p.type === 'topward' || p.type === 'grey-supply') && p.outputOn) bench.setOutput(p.id, false);
-        bench.recompute();
-      }
+      // Paillasse sauvegardée de cette manipulation, sinon paillasse vide.
+      restoreBench();
     },
 
     verify: () => {

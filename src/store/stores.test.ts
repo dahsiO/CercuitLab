@@ -89,8 +89,10 @@ describe('Sauvegarde de la paillasse par manipulation', () => {
     b().clear();
     b().addPart('resistor', 100, 100, { nominal: 100 });
     x().setManip(1);
-    // Pas de sauvegarde pour 4b : on garde le montage en cours, puis on le modifie.
+    // Pas de sauvegarde pour 4b : paillasse vide.
+    expect(b().parts).toHaveLength(0);
     b().addPart('resistor', 300, 100, { nominal: 220 });
+    b().addPart('resistor', 400, 100, { nominal: 220 });
     x().setManip(0);
     expect(b().parts).toHaveLength(1);
     x().setManip(1);
@@ -163,5 +165,47 @@ describe('Aide au montage', () => {
     expect(nb.getState().aids['labo-04/4d']).toMatchObject({ hint: 1, step: 0, auto: 0 });
     await runPlan();
     expect(S.comp.useCompetenceStore.getState().labs['labo-04']?.verifiedFirstTry).toContain('4d');
+  });
+});
+
+describe('Une paillasse par manipulation', () => {
+  it('monter en 1a, passer en 0a (paillasse vide), revenir en 1a (montage restauré)', () => {
+    const b = () => S.bench.useBenchStore.getState();
+    const x = () => S.exp.useExperimentStore.getState();
+    memory.delete('circuitlab-bench');
+    x().openLab('labo-01');
+    expect(x().manipIndex).toBe(0);
+    expect(b().parts).toHaveLength(0);
+    const e = b().addPart('topward', 200, 300);
+    const p = b().addPart('pot55', 500, 200);
+    b().clickTerminal({ partId: e, terminal: '+' });
+    b().clickTerminal({ partId: p, terminal: 'a' });
+    x().openLab('labo-00');
+    expect(b().parts).toHaveLength(0);
+    expect(b().cables).toHaveLength(0);
+    expect(b().past).toHaveLength(0);
+    b().addPart('plaque', 400, 300);
+    // Autre manipulation du même labo : vide aussi, et le montage de 0a n'y apparaît pas.
+    x().setManip(1);
+    expect(b().parts).toHaveLength(0);
+    x().setManip(0);
+    expect(b().parts.map((q) => q.type)).toEqual(['plaque']);
+    x().openLab('labo-01');
+    expect(b().parts.map((q) => q.type)).toEqual(['topward', 'pot55']);
+    expect(b().cables).toHaveLength(1);
+  });
+
+  it('chaque exercice d’entraînement a sa propre paillasse', async () => {
+    const { trainingLab } = await import('../engine/trainingLab');
+    const { SYLLABUS } = await import('../engine/training');
+    const b = () => S.bench.useBenchStore.getState();
+    const x = () => S.exp.useExperimentStore.getState();
+    x().openDynamicLab(trainingLab(SYLLABUS[0].circuit));
+    expect(b().parts).toHaveLength(0);
+    b().addPart('topward', 200, 300);
+    x().openDynamicLab(trainingLab(SYLLABUS[1].circuit));
+    expect(b().parts).toHaveLength(0);
+    x().openDynamicLab(trainingLab(SYLLABUS[0].circuit));
+    expect(b().parts).toHaveLength(1);
   });
 });

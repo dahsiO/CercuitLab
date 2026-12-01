@@ -215,8 +215,9 @@ Journal des choix faits en autonomie, avec leur justification.
 - **Paillasse sauvegardée par manipulation** (`circuitlab-bench`, clé `labo/manipulation`) et **position du
   joueur** (`circuitlab-session`) : au rechargement, on revient dans le labo et la manipulation, paillasse
   restaurée. Par sécurité, **les alimentations reviennent éteintes** (la vérification n'est pas sauvegardée).
-  Passer à une manipulation sans sauvegarde **garde le montage en cours** (au labo, on modifie le montage
-  précédent plutôt que de tout ranger).
+  **Chaque manipulation (et chaque exercice d'entraînement) a sa propre paillasse** : une manipulation jamais
+  montée s'ouvre sur une paillasse vide (corrigé après test : garder le montage précédent affichait le
+  montage d'une autre manipulation, par exemple celui du labo 1 en ouvrant le labo 0).
 - **« Recommencer la manipulation »** vide la paillasse et efface les réponses de la manipulation (avec
   confirmation) ; les compétences obtenues sont conservées.
 - **Annuler / rétablir** (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, 50 étapes) : ajout, suppression, câble, rotation,
