@@ -249,7 +249,7 @@ export function PartGraphic({ part, reading, solution, onSliderDown }: Props) {
           </text>
           {blown.length > 0 && (
             <text x={0} y={-h / 2 - 4} fontSize={10} fill="#ff6b60" textAnchor="middle" fontWeight={700}>
-              {`Fusible fondu : ${blown.join(', ')}`}
+              {`Fusible fondu : ${blown.map((t) => INSTRUMENTS.pekly.terminals.find((x) => x.id === t)?.label ?? t).join(', ')}`}
             </text>
           )}
         </g>

@@ -89,7 +89,7 @@ function Enonce() {
             </div>
           ) : (
             <div className="card muted" style={{ fontSize: 12.5 }}>
-              Pas de vérification nécessaire pour cette manipulation (pas de source à allumer, ou une simple pile).
+              Pas de vérification demandée pour cette manipulation : tu peux allumer les sources quand ton montage est prêt.
             </div>
           )}
           <button
