@@ -265,3 +265,44 @@ describe('Correction des mesures', () => {
     ).toBeCloseTo(2, 12);
   });
 });
+
+describe('Extensions du schéma', () => {
+  it('alias de nœuds : U_AB d’un fil est mesurable et vaut 0', () => {
+    const schema: Schema = {
+      components: [
+        { id: 'E', type: 'dc-source', nodes: ['A', 'D'] },
+        { id: 'R', type: 'resistor', value: 1000, nodes: ['B', 'C'] },
+      ],
+      aliases: { B: 'A', C: 'D' },
+    };
+    const parts: BenchPart[] = [topward('E'), resistor('r', 1000), meter('vm', 'fluke', 'V')];
+    const cables = [cable('E.+', 'r.a'), cable('r.b', 'E.−'), cable('vm.VΩ', 'E.+'), cable('vm.COM', 'r.a')];
+    const graph = buildBenchGraph(parts, cables);
+    const topo = compareTopology(schema, graph);
+    expect(topo.ok).toBe(true);
+    expect(topo.mapping?.nodes.get('B')).toBe(topo.mapping?.nodes.get('A'));
+    const sim = simulate({ ...benchToNetlist(parts, cables), realistic: false });
+    expect(sim.readings.get('vm')?.text).toBe('0.00');
+    const q: MeasureQuestion = { type: 'measure', id: 'uab', prompt: '', quantity: { kind: 'voltage-between', nodes: ['A', 'B'] }, unit: 'V' };
+    const ev = evaluateMeasure(q, '(0,00 ± 0,01) mV', schema, topo.mapping ?? null, graph, sim.readings, parts);
+    expect(ev.ok).toBe(true);
+  });
+
+  it('résistance isolée mesurée à l’ohmmètre sans montage complet', () => {
+    const schema: Schema = {
+      components: [
+        { id: 'R1', type: 'resistor', value: 100, nodes: ['A', 'B'] },
+        { id: 'R2', type: 'resistor', value: 1000, nodes: ['C', 'D'] },
+      ],
+    };
+    const parts: BenchPart[] = [resistor('r', 100), meter('om', 'fluke', 'ohm')];
+    const cables = [cable('om.VΩ', 'r.a'), cable('om.COM', 'r.b')];
+    const graph = buildBenchGraph(parts, cables);
+    expect(compareTopology(schema, graph).ok).toBe(false);
+    const sim = simulate({ ...benchToNetlist(parts, cables), realistic: false });
+    const r = sim.readings.get('om');
+    const q: MeasureQuestion = { type: 'measure', id: 'r1', prompt: '', quantity: { kind: 'resistance-of', component: 'R1' }, unit: 'Ω' };
+    const ev = evaluateMeasure(q, `(${r?.text} ± 0.01) Ω`, schema, null, graph, sim.readings, parts);
+    expect(ev.ok).toBe(true);
+  });
+});

@@ -60,6 +60,11 @@ export interface SchemaDrawing {
 
 export interface Schema {
   components: SchemaComponent[];
+  /**
+   * Alias de nœuds : deux étiquettes reliées par un simple fil désignent le même
+   * nœud électrique (ex. { "B": "A" } pour mesurer U_AB = 0).
+   */
+  aliases?: Record<string, string>;
   drawing?: SchemaDrawing;
 }
 
@@ -91,6 +96,8 @@ export interface MeasureQuestion extends QuestionBase {
   instruments?: InstrumentModelId[];
   /** Valeur cible à atteindre (ex. régler le potentiomètre à 30 Ω), tolérance absolue en SI. */
   target?: { value: number; tolerance: number };
+  /** État imposé d'un composant au moment de la mesure (interrupteur ouvert, ampoule dévissée…). */
+  requires?: { component: string; state: 'open' | 'closed' | 'unscrewed' | 'screwed' };
 }
 
 export interface SeriesAxis {

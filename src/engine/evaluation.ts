@@ -10,7 +10,7 @@ import { linearRegression } from './linalg';
 import { checkMeasurement, parseMeasurement, type ParsedMeasurement } from './notation';
 import type { NodeId } from './netlist';
 import { temperatureFromResistance, TUNGSTEN_ALPHA, ROOM_TEMPERATURE } from './bulb';
-import type { BenchGraph, MeterConnection, TopologyMapping } from './topology';
+import { compatible, permutations, type BenchGraph, type MeterConnection, type TopologyMapping } from './topology';
 
 export interface InstrumentMatch {
   instrumentId: string;
@@ -145,6 +145,37 @@ export function locateInstruments(
   };
 }
 
+/**
+ * Repli quand le montage complet ne correspond pas au schéma : on essaie chaque
+ * pièce compatible avec le composant visé (ex. mesurer une résistance isolée).
+ */
+export function looseLocate(
+  quantity: Quantity,
+  schema: Schema,
+  graph: BenchGraph,
+  readings: ReadonlyMap<string, Reading>,
+): LocateResult {
+  if (!('component' in quantity)) return { matches: [] };
+  const comp = schema.components.find((c) => c.id === quantity.component);
+  if (!comp) return { matches: [] };
+  const all: InstrumentMatch[] = [];
+  let hint: string | undefined;
+  for (const p of graph.components) {
+    if (!compatible(comp, p)) continue;
+    for (const perm of permutations(comp.type, true)) {
+      const nodes = new Map<string, string>();
+      comp.nodes.forEach((name, i) => {
+        if (name) nodes.set(name, graph.reduced.find(p.terminals[perm[i]]));
+      });
+      const mapping: TopologyMapping = { components: new Map([[comp.id, p.partId]]), nodes };
+      const loc = locateInstruments(quantity, schema, mapping, graph, readings);
+      for (const m of loc.matches) if (!all.some((x) => x.instrumentId === m.instrumentId)) all.push(m);
+      hint ??= loc.hint;
+    }
+  }
+  return { matches: all, hint };
+}
+
 export interface MeasureEvaluation {
   ok: boolean;
   messages: string[];
@@ -168,15 +199,22 @@ export function evaluateMeasure(
 ): MeasureEvaluation {
   const parsed = parseMeasurement(input);
   if (!parsed.ok) return { ok: false, messages: [parsed.error], adequateRange: false, errorKind: 'notation' };
-  if (!mapping) {
-    return {
-      ok: false,
-      messages: ['Ton montage ne correspond plus au schéma : impossible de savoir ce que tu mesures. Fais-le vérifier.'],
-      adequateRange: false,
-      errorKind: 'branchement',
-    };
+  let loc: LocateResult = mapping ? locateInstruments(question.quantity, schema, mapping, graph, readings) : { matches: [] };
+  if (loc.matches.length === 0) {
+    const loose = looseLocate(question.quantity, schema, graph, readings);
+    if (loose.matches.length > 0) loc = loose;
+    else if (!mapping) {
+      return {
+        ok: false,
+        messages: [
+          'Ton montage ne correspond pas au schéma : impossible de savoir ce que tu mesures. Fais-le vérifier.',
+          ...(loose.hint ? [loose.hint] : []),
+        ],
+        adequateRange: false,
+        errorKind: 'branchement',
+      };
+    }
   }
-  const loc = locateInstruments(question.quantity, schema, mapping, graph, readings);
   let matches = loc.matches;
   if (question.genre || question.instruments) {
     const modelOf = (id: string) => parts.find((p) => p.id === id)?.type;

@@ -175,13 +175,13 @@ function fmtOhm(v: number): string {
   return `${v} Ω`.replace('.', ',');
 }
 
-function compatible(e: SchemaComponent, p: PlayerComponent): boolean {
+export function compatible(e: SchemaComponent, p: PlayerComponent): boolean {
   if (e.type !== p.type) return false;
   if ((e.type === 'resistor' || e.type === 'potentiometer') && e.value !== undefined) return p.value === e.value;
   return true;
 }
 
-function permutations(type: SchemaComponentType, relaxPolarity: boolean): number[][] {
+export function permutations(type: SchemaComponentType, relaxPolarity: boolean): number[][] {
   switch (type) {
     case 'dc-source':
     case 'battery':
@@ -289,6 +289,7 @@ export function compareTopology(schema: Schema, graph: BenchGraph): TopologyResu
   const expUf = new UnionFind();
   for (const c of schema.components) for (const nd of c.nodes) if (nd) expUf.add(nd);
   for (const c of schema.components) if (c.type === 'ammeter' && c.nodes[0] && c.nodes[1]) expUf.union(c.nodes[0], c.nodes[1]);
+  for (const [alias, target] of Object.entries(schema.aliases ?? {})) expUf.union(alias, target);
 
   const rep = (node: NodeId) => graph.reduced.find(node);
   const used = graph.components.filter((p) => !graph.isolated.has(p.partId));
@@ -304,6 +305,20 @@ export function compareTopology(schema: Schema, graph: BenchGraph): TopologyResu
     degree,
   };
   const mapping = findIsomorphism({ ...base, relaxPolarity: false });
+  if (mapping) {
+    for (const c of schema.components) {
+      for (const name of c.nodes) {
+        if (name && !mapping.nodes.has(name)) {
+          const r = [...mapping.nodes.entries()].find(([k]) => expUf.same(k, name));
+          if (r) mapping.nodes.set(name, r[1]);
+        }
+      }
+    }
+    for (const alias of Object.keys(schema.aliases ?? {})) {
+      const r = [...mapping.nodes.entries()].find(([k]) => expUf.same(k, alias));
+      if (r) mapping.nodes.set(alias, r[1]);
+    }
+  }
   if (mapping) return { ok: true, messages: ['Montage conforme au schéma. Tu peux allumer la source.'], mapping };
   return { ok: false, messages: diagnoseMismatch(schema, expected, graph, base, used, degree) };
 }
