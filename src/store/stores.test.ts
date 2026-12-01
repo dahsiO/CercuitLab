@@ -237,3 +237,46 @@ describe('Indice toujours à jour', () => {
     assist.getState().close();
   });
 });
+
+describe('Compteur d’aides du carnet', () => {
+  const answerDialog = async (p: Promise<void>) => {
+    const { useConfirmStore } = await import('./confirmStore');
+    await Promise.resolve();
+    useConfirmStore.getState().answer(true);
+    await p;
+  };
+
+  it('le montage automatique seul n’incrémente que « montage automatique », l’étape suivante seule que « étape suivante »', async () => {
+    const x = () => S.exp.useExperimentStore.getState();
+    const assist = (await import('./assistStore')).useAssistStore;
+    const nb = (await import('./notebookStore')).useNotebookStore;
+    nb.setState({ aids: {} });
+
+    // Montage automatique jusqu'au bout (étapes suivantes / précédentes comprises).
+    x().openLab('labo-04');
+    x().setManip(2);
+    x().restartManip();
+    await answerDialog(assist.getState().startAuto());
+    assist.getState().togglePlay();
+    assist.getState().nextAuto();
+    assist.getState().nextAuto();
+    assist.getState().prevAuto();
+    for (let k = 0; k < 40 && assist.getState().step; k++) assist.getState().nextAuto();
+    expect(x().lastVerification?.ok).toBe(true);
+    expect(nb.getState().aids['labo-04/4c']).toEqual({ hint: 0, step: 0, auto: 1 });
+    assist.getState().close();
+
+    // Étape suivante + « Faire pour moi », trois fois.
+    x().setManip(3);
+    x().restartManip();
+    await answerDialog(assist.getState().showStep());
+    assist.getState().doStep();
+    await assist.getState().showStep();
+    assist.getState().doStep();
+    await assist.getState().showStep();
+    expect(nb.getState().aids['labo-04/4d']).toEqual({ hint: 0, step: 3, auto: 0 });
+    // Le compteur du montage automatique de 4c n'a pas bougé.
+    expect(nb.getState().aids['labo-04/4c']).toEqual({ hint: 0, step: 0, auto: 1 });
+    assist.getState().close();
+  });
+});
