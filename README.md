@@ -12,6 +12,11 @@ Le joueur prend son matériel dans une **armoire**, le câble sur une **paillass
   avec correction détaillée par Kirchhoff, superposition ou Thévenin) ou à **câbler et mesurer** au labo.
   Les 28 exercices de l'annexe A du cours (A.1 à A.28) sont disponibles, dessinés comme dans le cours (`annex.pdf`).
 - Paillasse sauvegardée par manipulation, reprise au rechargement, annuler / rétablir (Ctrl+Z / Ctrl+Y).
+- 
+<img width="1917" height="909" alt="image" src="https://github.com/user-attachments/assets/ed5690bd-17ba-4c67-b205-646d93bbb1c1" />
+<img width="1896" height="858" alt="image" src="https://github.com/user-attachments/assets/d55911a1-934f-4aa5-8e26-27e079d8f681" />
+<img width="1534" height="911" alt="image" src="https://github.com/user-attachments/assets/5f380e40-8678-4b5a-8abe-ab4188ca23bf" />
+
 
 Stack : React 18 + TypeScript (strict) + Vite, Zustand, SVG, Recharts, Vitest. Pas de backend :
 la progression est sauvegardée dans le `localStorage` du navigateur.
