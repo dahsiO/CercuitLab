@@ -74,6 +74,8 @@ export interface InstrumentDefinition {
   autoRange: boolean;
   ranges: Partial<Record<MeasureMode, RangeSpec[]>>;
   protection: 'fuse' | 'cutout' | 'none';
+  /** Calibre du fusible (A), s'il diffère du plus grand calibre de courant. */
+  fuseRating?: number;
   card: IdentityCard;
 }
 
@@ -137,7 +139,7 @@ export const FLUKE: InstrumentDefinition = {
       dr(600, 'V', 1, 2, DMM_INPUT),
       dr(1000, 'V', 1, 1, DMM_INPUT),
     ],
-    A: [dr(0.06, 'mA', 1e-3, 3, 2), dr(0.4, 'mA', 1e-3, 2, 0.3), dr(10, 'A', 1, 4, 0.01)],
+    A: [dr(0.06, 'mA', 1e-3, 3, 2), dr(0.4, 'mA', 1e-3, 2, 0.3)],
     ohm: [
       dr(600, 'Ω', 1, 2, 0),
       dr(6e3, 'kΩ', 1e3, 4, 0),
@@ -148,6 +150,7 @@ export const FLUKE: InstrumentDefinition = {
     ],
   },
   protection: 'fuse',
+  fuseRating: 0.44,
   card: {
     nom: 'Multimètre Fluke',
     genre: 'Digital',
@@ -155,16 +158,16 @@ export const FLUKE: InstrumentDefinition = {
     calibres: [
       'Calibre automatique',
       'V : 600 mV · 6 V · 60 V · 600 V · 1000 V',
-      'A : 60 mA · 400 mA · 10 A',
+      'A (borne mA) : 60 mA · 400 mA',
       'Ω : 600 Ω · 6 kΩ · 60 kΩ · 600 kΩ · 6 MΩ · 50 MΩ',
     ],
     resistanceInterne: [
       'Voltmètre : 10 MΩ',
-      'Ampèremètre : 2 Ω (60 mA) · 0,3 Ω (400 mA) · 0,01 Ω (10 A)',
+      'Ampèremètre : 2 Ω (60 mA) · 0,3 Ω (400 mA)',
     ],
     commentaires: [
       'Affichage 60 000 points : ΔX = 1 unité du dernier digit affiché.',
-      'Borne A protégée par un fusible : ne jamais brancher l’ampèremètre en parallèle !',
+      'Borne A protégée par un fusible de 440 mA : ne jamais brancher l’ampèremètre en parallèle !',
       'Un courant négatif signifie qu’il entre par COM au lieu de la borne A.',
     ],
   },
@@ -604,7 +607,7 @@ export function protectionTrips(inst: InstrumentInstance, sol: Solution): boolea
     const limit =
       inst.state.mode === 'A' && inst.state.range !== 'auto'
         ? aRanges[Math.min(inst.state.range, aRanges.length - 1)].max
-        : aRanges[aRanges.length - 1].max;
+        : (def.fuseRating ?? aRanges[aRanges.length - 1].max);
     return i > limit;
   }
   if (def.protection === 'cutout') {

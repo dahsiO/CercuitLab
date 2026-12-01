@@ -38,7 +38,7 @@ function Item({ type, suggested, label }: { type: PartType; suggested: boolean; 
       className={`item${suggested ? ' suggested' : ''}`}
       draggable
       onDragStart={(e) => onDragStart(e, { type })}
-      onDoubleClick={() => addPart(type, 400 + Math.random() * 200, 300 + Math.random() * 150)}
+      onDoubleClick={() => addPart(type, 250 + Math.round(Math.random() * 30) * 10, 200 + Math.round(Math.random() * 20) * 10)}
       title="Glisse sur la paillasse (ou double-clic)"
     >
       <span className="name">{label ?? PART_SPECS[type].name}</span>
@@ -89,7 +89,7 @@ export function Armoire() {
               className={`item${s('resistor') ? ' suggested' : ''}`}
               draggable
               onDragStart={(e) => onDragStart(e, { type: 'resistor', nominal: v })}
-              onDoubleClick={() => addPart('resistor', 400 + Math.random() * 200, 300 + Math.random() * 150, { nominal: v })}
+              onDoubleClick={() => addPart('resistor', 250 + Math.round(Math.random() * 30) * 10, 200 + Math.round(Math.random() * 20) * 10, { nominal: v })}
               title="Résistance (lis son code couleur)"
             >
               <ResistorIcon ohms={v} />

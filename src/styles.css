@@ -307,8 +307,9 @@ h4 {
   gap: 10px;
   padding: 8px;
   overflow-x: auto;
-  min-height: 210px;
-  max-height: 290px;
+  min-height: 150px;
+  max-height: 270px;
+  flex: 0 0 auto;
 }
 .dock-empty {
   margin: auto;
@@ -599,6 +600,7 @@ table.series td {
 }
 .tag {
   display: inline-block;
+  align-self: flex-start;
   font-size: 11px;
   border-radius: 999px;
   padding: 1px 8px;

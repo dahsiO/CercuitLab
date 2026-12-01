@@ -202,18 +202,20 @@ export const useBenchStore = create<BenchState>()((set, get) => {
 
     recompute: () => {
       let { parts } = get();
+      // (parts est réassigné plus bas si des événements destructifs surviennent)
       const { cables } = get();
       const graph = buildBenchGraph(parts, cables);
       const signature = topologySignature(graph);
 
-      // Montage modifié après vérification : la vérification est perdue et la source coupée.
+      // Montage modifié après vérification : la vérification est perdue (il faudra la refaire
+      // pour rallumer la source). La source n'est pas coupée : recâbler sous tension a des
+      // conséquences physiques (fusible, ampoule), comme au labo.
       const exp = useExperimentStore.getState();
       const manip = currentManip();
       if (exp.verifiedSignature !== null && signature !== exp.verifiedSignature) {
         exp.invalidateVerification();
         if (manip?.requiresVerification && anySupplyOn(parts)) {
-          parts = parts.map((p) => (p.type === 'topward' || p.type === 'grey-supply' ? { ...p, outputOn: false } : p));
-          toast('warning', 'Montage modifié : la source a été coupée. Fais re-vérifier le montage avant de la rallumer.');
+          toast('warning', 'Tu modifies le montage sous tension ! Au labo, on coupe la source avant de recâbler. Le montage devra être re-vérifié.');
         }
       }
 

@@ -109,7 +109,7 @@ export function checkMeasurement(m: ParsedMeasurement, expectedUnit: BaseUnit, r
         : 'ΔX incorrect : pour un appareil digital, ΔX vaut 1 unité du dernier digit affiché.',
     );
   }
-  const tol = Math.max(Math.abs(m.uncertainty), 1e-15) * 1e-6 + 1e-15;
+  const tol = Math.max(Math.abs(m.uncertainty), 1e-15) * 1e-4 + 1e-15;
   const intervalOk = Math.abs(m.value - reading.value) <= m.uncertainty + tol;
   if (!intervalOk) problems.push('L’intervalle (X̄ ± ΔX) ne contient pas la valeur indiquée par l’appareil. Relis l’affichage !');
   let graduationOk = true;

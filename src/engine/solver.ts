@@ -444,8 +444,10 @@ export function solveCircuit(netlist: Netlist, options: SolveOptions = {}): Solu
  */
 function diagnose(netlist: Netlist, wireUf: UnionFind): CircuitIssue[] {
   const issues: CircuitIssue[] = [];
+  // Les éléments internes des appareils comptent pour la connexité (un ampèremètre en
+  // série ferme la boucle) mais seuls les éléments du circuit sont signalés.
   const circuit: CircuitElement[] = netlist.elements.filter(
-    (e) => e.owner === undefined && e.kind !== 'wire' && !(e.kind === 'switch' && e.closed),
+    (e) => e.kind !== 'wire' && !(e.kind === 'switch' && e.closed) && !(e.kind === 'isource' && e.probe),
   );
   const rep = (node: string) => wireUf.find(node);
 
@@ -457,7 +459,7 @@ function diagnose(netlist: Netlist, wireUf: UnionFind): CircuitIssue[] {
   }
   const floating: string[] = [];
   for (const e of circuit) {
-    if (e.kind === 'switch' || e.kind === 'isource') continue;
+    if (e.kind === 'switch' || e.kind === 'isource' || e.owner !== undefined) continue;
     const nodes = e.kind === 'potentiometer' ? [e.a, e.b] : elementNodes(e);
     const dangling = nodes.filter((node) => (degree.get(rep(node)) ?? 0) <= 1);
     // Un élément dont toutes les bornes sont libres est simplement posé sur la paillasse.
@@ -474,7 +476,7 @@ function diagnose(netlist: Netlist, wireUf: UnionFind): CircuitIssue[] {
 
   // Circuit ouvert : la source n'est dans aucune boucle fermée.
   for (const s of circuit) {
-    if (s.kind !== 'vsource') continue;
+    if (s.kind !== 'vsource' || s.owner !== undefined) continue;
     const uf = new UnionFind();
     for (const e of circuit) {
       if (e === s || e.kind === 'switch') continue;

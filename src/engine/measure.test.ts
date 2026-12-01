@@ -62,6 +62,12 @@ describe('measure() — multimètres digitaux', () => {
     expect(m.reading.status).toBe('tripped');
   });
 
+  it('ampèremètre Fluke en parallèle sur une alimentation limitée à 1 A : le fusible de 440 mA fond', () => {
+    const limited: Netlist = { elements: [{ kind: 'vsource', id: 'E', pos: 'a', neg: '0', emf: 6, internalResistance: 0, currentLimit: 1 }] };
+    const m = measure(limited, { input: 'a', com: '0' }, { model: 'fluke', state: { mode: 'A' } });
+    expect(m.reading.status).toBe('tripped');
+  });
+
   it('courant supérieur au calibre manuel : le fusible fond (Wavetek 2 mA)', () => {
     const m = measure(seriesOpen, { input: 'x', com: 'y' }, { model: 'wavetek', state: { mode: 'A', range: 0 } });
     expect(m.reading.status).toBe('tripped');
@@ -130,6 +136,15 @@ describe('measure() — appareils analogiques', () => {
 });
 
 describe('simulate() — événements', () => {
+  it('un ampèremètre en série ferme la boucle : pas de « circuit ouvert »', () => {
+    const sim = simulate({
+      elements: seriesOpen.elements,
+      instruments: [{ id: 'm', model: 'fluke', state: { mode: 'A', range: 'auto', tripped: false }, nodes: { A: 'x', COM: 'y', 'VΩ': 'm.v' } }],
+      realistic: false,
+    });
+    expect(sim.solution.issues.some((i) => i.kind === 'open-circuit')).toBe(false);
+  });
+
   it('ampoule en surtension : elle grille et le circuit s’ouvre', () => {
     const sim = simulate({
       elements: [

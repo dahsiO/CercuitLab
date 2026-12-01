@@ -6,9 +6,11 @@ import { DRAG_MIME, type DragPayload } from './Armoire';
 import { Inspector } from './Inspector';
 import { PartGraphic } from './PartGraphic';
 
-const VIEW_W = 1600;
-const VIEW_H = 1000;
+/** Étendue maximale de la paillasse (unités = pixels à zoom 1). */
+const BENCH_W = 2400;
+const BENCH_H = 1600;
 const SNAP = 10;
+const ZOOMS = [0.5, 0.6, 0.75, 0.9, 1, 1.15, 1.3];
 
 const CABLE_HEX: Record<CableColor, string> = {
   red: '#e0443a',
@@ -53,6 +55,9 @@ export function Paillasse() {
   const actions = useBenchStore.getState();
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 1000, h: 600 });
+  const [zoom, setZoom] = useState(0.9);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
 
@@ -63,6 +68,18 @@ export function Paillasse() {
     const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   }, []);
+
+  // La vue suit la taille du conteneur : 1 unité = 1 pixel × zoom.
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+  const viewW = Math.min(BENCH_W, size.w / zoom);
+  const viewH = Math.min(BENCH_H, size.h / zoom);
 
   // Raccourcis clavier : R (rotation), Suppr (retour à l'armoire), Échap.
   useEffect(() => {
@@ -107,8 +124,8 @@ export function Paillasse() {
     if (pending) setPointer(p);
     if (drag) {
       const spec = PART_SPECS[parts.find((q) => q.id === drag.id)?.type ?? 'resistor'];
-      const x = Math.max(spec.width / 2, Math.min(VIEW_W - spec.width / 2, snap(p.x - drag.dx)));
-      const y = Math.max(spec.height / 2, Math.min(VIEW_H - spec.height / 2, snap(p.y - drag.dy)));
+      const x = Math.max(spec.width / 2, Math.min(viewW - spec.width / 2, snap(p.x - drag.dx)));
+      const y = Math.max(spec.height / 2 + 40, Math.min(viewH - spec.height / 2, snap(p.y - drag.dy)));
       actions.movePart(drag.id, x, y);
     }
   };
@@ -128,11 +145,11 @@ export function Paillasse() {
   const realistic = isRealistic();
 
   return (
-    <div className="paillasse" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+    <div className="paillasse" ref={boxRef} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        preserveAspectRatio="xMidYMid meet"
+        viewBox={`0 0 ${viewW} ${viewH}`}
+        preserveAspectRatio="xMinYMin meet"
         onPointerMove={onPointerMove}
         onPointerUp={() => setDrag(null)}
         onPointerDown={() => {
@@ -150,7 +167,7 @@ export function Paillasse() {
             <feGaussianBlur stdDeviation={8} />
           </filter>
         </defs>
-        <rect width={VIEW_W} height={VIEW_H} fill="url(#grid)" />
+        <rect width={BENCH_W} height={BENCH_H} fill="url(#grid)" />
 
         {parts.map((p) => {
           const sel = selection?.kind === 'part' && selection.id === p.id;
@@ -267,6 +284,15 @@ export function Paillasse() {
         {cc && <span className="pill warn">Une alimentation est en limitation de courant (CC)</span>}
         {open && !shortCircuit && <span className="pill muted">Circuit ouvert</span>}
         <span style={{ flex: 1 }} />
+        <span className="pill">
+          <button className="small" onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])} aria-label="Dézoomer">
+            −
+          </button>
+          {Math.round(zoom * 100)} %
+          <button className="small" onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])} aria-label="Zoomer">
+            +
+          </button>
+        </span>
         <button
           className="small"
           onClick={() => {
