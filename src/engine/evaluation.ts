@@ -1,0 +1,299 @@
+/**
+ * Correction des questions : retrouve l'appareil qui mesure la grandeur
+ * demandée sur la paillasse, puis valide la saisie du joueur.
+ */
+
+import type { BenchPart } from './bench';
+import type { MeasureQuestion, NumericExpectation, Quantity, Schema } from './experiment';
+import { INSTRUMENTS, type Reading } from './instruments';
+import { linearRegression } from './linalg';
+import { checkMeasurement, parseMeasurement, type ParsedMeasurement } from './notation';
+import type { NodeId } from './netlist';
+import { temperatureFromResistance, TUNGSTEN_ALPHA, ROOM_TEMPERATURE } from './bulb';
+import type { BenchGraph, MeterConnection, TopologyMapping } from './topology';
+
+export interface InstrumentMatch {
+  instrumentId: string;
+  reading: Reading;
+}
+
+export interface LocateResult {
+  matches: InstrumentMatch[];
+  /** Indice pédagogique si aucun appareil ne convient. */
+  hint?: string;
+}
+
+function componentEnds(schema: Schema, id: string): [string, string] | null {
+  const c = schema.components.find((x) => x.id === id);
+  if (!c) return null;
+  const nodes = c.type === 'potentiometer' ? [c.nodes[0], c.nodes[2]] : [c.nodes[0], c.nodes[1]];
+  if (!nodes[0] || !nodes[1]) {
+    // Potentiomètre monté en rhéostat : extrémité utilisée + curseur.
+    const used = c.nodes.filter((n): n is string => n !== null);
+    return used.length >= 2 ? [used[0], used[1]] : null;
+  }
+  return [nodes[0], nodes[1]];
+}
+
+function sameNodes(graph: BenchGraph, conn: MeterConnection, r1: string, r2: string): boolean {
+  const a = graph.reduced.find(conn.input);
+  const b = graph.reduced.find(conn.com);
+  return (a === r1 && b === r2) || (a === r2 && b === r1);
+}
+
+/** L'ampèremètre est-il en série avec la pièce `partId` (chaîne de nœuds de degré 2) ? */
+export function ammeterInSeries(graph: BenchGraph, partId: string, ammeter: MeterConnection): boolean {
+  const rep = (n: NodeId) => graph.full.find(n);
+  interface Edge {
+    id: string;
+    ends: string[];
+  }
+  const used = graph.components.filter((p) => !graph.isolated.has(p.partId));
+  const deg = new Map<string, number>();
+  const bump = (n: NodeId) => deg.set(rep(n), (deg.get(rep(n)) ?? 0) + 1);
+  for (const p of used) p.terminals.forEach(bump);
+  for (const a of graph.ammeters) {
+    bump(a.input);
+    bump(a.com);
+  }
+  const edges: Edge[] = [];
+  for (const p of used) {
+    const active = p.terminals.filter((t) => (deg.get(rep(t)) ?? 0) >= 2).map(rep);
+    edges.push({ id: p.partId, ends: active });
+  }
+  for (const a of graph.ammeters) edges.push({ id: `meter:${a.partId}`, ends: [rep(a.input), rep(a.com)] });
+  const target = `meter:${ammeter.partId}`;
+  const start = edges.find((e) => e.id === partId);
+  if (!start || start.ends.length !== 2) return false;
+  const atNode = (node: string) => edges.filter((e) => e.ends.includes(node));
+
+  for (const startNode of start.ends) {
+    let node = startNode;
+    let prev: Edge = start;
+    for (let steps = 0; steps < 64; steps++) {
+      const others = atNode(node).filter((e) => e !== prev);
+      if (others.length !== 1) break;
+      const e = others[0];
+      if (e.id === target) return true;
+      if (e.ends.length !== 2) break;
+      node = e.ends[0] === node ? e.ends[1] : e.ends[0];
+      prev = e;
+      if (e === start) break;
+    }
+  }
+  return false;
+}
+
+/** Trouve les appareils qui mesurent actuellement la grandeur demandée. */
+export function locateInstruments(
+  quantity: Quantity,
+  schema: Schema,
+  mapping: TopologyMapping,
+  graph: BenchGraph,
+  readings: ReadonlyMap<string, Reading>,
+): LocateResult {
+  const matches: InstrumentMatch[] = [];
+  let wrongMode = false;
+
+  const nodesFor = (): [string, string] | null => {
+    let names: [string, string] | null;
+    if (quantity.kind === 'voltage-between' || quantity.kind === 'resistance-between') names = quantity.nodes;
+    else if (quantity.kind === 'voltage-across' || quantity.kind === 'resistance-of') names = componentEnds(schema, quantity.component);
+    else names = null;
+    if (!names) return null;
+    const r1 = mapping.nodes.get(names[0]);
+    const r2 = mapping.nodes.get(names[1]);
+    return r1 && r2 ? [r1, r2] : null;
+  };
+
+  if (quantity.kind === 'current-through') {
+    const partId = mapping.components.get(quantity.component);
+    if (partId) {
+      for (const a of graph.ammeters) {
+        if (!ammeterInSeries(graph, partId, a)) continue;
+        const r = readings.get(a.partId);
+        if (r && (r.quantity === 'A' || r.status === 'tripped')) matches.push({ instrumentId: a.partId, reading: r });
+        else wrongMode = true;
+      }
+    }
+    return {
+      matches,
+      hint: wrongMode
+        ? 'Un appareil est bien en série, mais il n’est pas réglé en ampèremètre.'
+        : 'Aucun ampèremètre n’est branché en série dans cette branche (borne A ou + et borne COM).',
+    };
+  }
+
+  const reps = nodesFor();
+  if (!reps) return { matches, hint: 'Grandeur introuvable dans le schéma.' };
+  const isOhm = quantity.kind === 'resistance-of' || quantity.kind === 'resistance-between';
+  const conns = isOhm ? [...graph.ohmmeters, ...graph.voltmeters] : [...graph.voltmeters, ...graph.ohmmeters];
+  for (const c of conns) {
+    if (!sameNodes(graph, c, reps[0], reps[1])) continue;
+    const r = readings.get(c.partId);
+    const want = isOhm ? 'ohm' : 'V';
+    if (r && r.quantity === want) matches.push({ instrumentId: c.partId, reading: r });
+    else wrongMode = true;
+  }
+  return {
+    matches,
+    hint: wrongMode
+      ? `L’appareil est bien placé, mais il n’est pas réglé en ${isOhm ? 'ohmmètre' : 'voltmètre'}.`
+      : isOhm
+        ? 'Aucun ohmmètre n’est branché aux bornes de cet élément (bornes VΩ et COM).'
+        : 'Aucun voltmètre n’est branché aux bornes de cet élément (en parallèle).',
+  };
+}
+
+export interface MeasureEvaluation {
+  ok: boolean;
+  messages: string[];
+  parsed?: ParsedMeasurement;
+  instrumentId?: string;
+  reading?: Reading;
+  /** Calibre adapté (compétences). */
+  adequateRange: boolean;
+  /** Type d'erreur principal (pour les statistiques). */
+  errorKind?: 'notation' | 'branchement' | 'lecture' | 'incertitude' | 'unite' | 'calibre' | 'cible';
+}
+
+export function evaluateMeasure(
+  question: MeasureQuestion,
+  input: string,
+  schema: Schema,
+  mapping: TopologyMapping | null,
+  graph: BenchGraph,
+  readings: ReadonlyMap<string, Reading>,
+  parts: readonly BenchPart[],
+): MeasureEvaluation {
+  const parsed = parseMeasurement(input);
+  if (!parsed.ok) return { ok: false, messages: [parsed.error], adequateRange: false, errorKind: 'notation' };
+  if (!mapping) {
+    return {
+      ok: false,
+      messages: ['Ton montage ne correspond plus au schéma : impossible de savoir ce que tu mesures. Fais-le vérifier.'],
+      adequateRange: false,
+      errorKind: 'branchement',
+    };
+  }
+  const loc = locateInstruments(question.quantity, schema, mapping, graph, readings);
+  let matches = loc.matches;
+  if (question.genre || question.instruments) {
+    const modelOf = (id: string) => parts.find((p) => p.id === id)?.type;
+    matches = matches.filter((m) => {
+      const model = modelOf(m.instrumentId);
+      if (!model || !(model in INSTRUMENTS)) return false;
+      const def = INSTRUMENTS[model as keyof typeof INSTRUMENTS];
+      if (question.genre && def.genre !== question.genre) return false;
+      if (question.instruments && !question.instruments.includes(def.id)) return false;
+      return true;
+    });
+    if (matches.length === 0 && loc.matches.length > 0) {
+      return {
+        ok: false,
+        messages: [`Cette mesure doit être faite avec un appareil ${question.genre === 'analog' ? 'analogique' : question.genre === 'digital' ? 'digital' : 'précis'} (${(question.instruments ?? []).map((i) => INSTRUMENTS[i].name).join(', ') || 'voir consigne'}).`],
+        adequateRange: false,
+        errorKind: 'branchement',
+      };
+    }
+  }
+  if (matches.length === 0) return { ok: false, messages: [loc.hint ?? 'Aucun appareil ne mesure cette grandeur.'], adequateRange: false, errorKind: 'branchement' };
+
+  const usable = matches.filter((m) => m.reading.status === 'ok');
+  if (usable.length === 0) {
+    const st = matches[0].reading.status;
+    const msg =
+      st === 'OL'
+        ? 'L’appareil affiche « OL » (ou l’aiguille est en butée) : le calibre est trop petit.'
+        : st === 'tripped'
+          ? 'La protection de l’appareil a sauté : remplace le fusible / réarme le disjoncteur.'
+          : st === 'reverse'
+            ? 'L’aiguille est en butée à gauche : inverse les câbles.'
+            : st === 'ERR'
+              ? 'L’appareil affiche « ERR » : un ohmmètre ne s’utilise que hors tension.'
+              : 'L’appareil n’affiche rien : vérifie qu’il est allumé et réglé sur le bon mode.';
+    return { ok: false, messages: [msg], adequateRange: false, errorKind: st === 'OL' ? 'calibre' : 'branchement' };
+  }
+
+  // On garde le premier appareil dont la lecture valide la réponse, sinon le premier.
+  let best: { m: InstrumentMatch; check: ReturnType<typeof checkMeasurement> } | null = null;
+  for (const m of usable) {
+    const check = checkMeasurement(parsed.measurement, question.unit, m.reading);
+    if (!best || (check.ok && !best.check.ok)) best = { m, check };
+  }
+  const { m, check } = best as NonNullable<typeof best>;
+  const messages = [...check.problems];
+  let ok = check.ok;
+  let errorKind: MeasureEvaluation['errorKind'] = !check.unitOk
+    ? 'unite'
+    : !check.uncertaintyOk
+      ? 'incertitude'
+      : !check.intervalOk || !check.graduationOk
+        ? 'lecture'
+        : undefined;
+  if (ok && question.target) {
+    if (Math.abs(m.reading.value - question.target.value) > question.target.tolerance) {
+      ok = false;
+      errorKind = 'cible';
+      messages.push('La mesure est correcte, mais le réglage demandé n’est pas atteint : ajuste le composant.');
+    }
+  }
+  if (ok) {
+    messages.push('Mesure validée.');
+    if (!m.reading.adequateRange) messages.push('Remarque : un calibre plus petit donnerait une mesure plus précise.');
+  }
+  return {
+    ok,
+    messages,
+    parsed: parsed.measurement,
+    instrumentId: m.instrumentId,
+    reading: m.reading,
+    adequateRange: m.reading.adequateRange,
+    errorKind,
+  };
+}
+
+/* ----------------------- Questions numériques ---------------------------- */
+
+export interface RecordedMeasure {
+  value: number;
+  uncertainty: number;
+}
+
+export function computeExpectation(
+  e: NumericExpectation,
+  measures: ReadonlyMap<string, RecordedMeasure>,
+  series: ReadonlyMap<string, ReadonlyArray<{ x: number; y: number }>>,
+): number | null {
+  const get = (id: string) => measures.get(id) ?? null;
+  switch (e.kind) {
+    case 'constant':
+      return e.value;
+    case 'relative-precision': {
+      const m = get(e.of);
+      return m && m.value !== 0 ? (100 * m.uncertainty) / Math.abs(m.value) : null;
+    }
+    case 'quotient': {
+      const a = get(e.numerator);
+      const b = get(e.denominator);
+      return a && b && b.value !== 0 ? a.value / b.value : null;
+    }
+    case 'product': {
+      const a = get(e.a);
+      const b = get(e.b);
+      return a && b ? a.value * b.value : null;
+    }
+    case 'slope': {
+      const pts = series.get(e.of);
+      const reg = pts ? linearRegression(pts) : null;
+      return reg ? reg.slope : null;
+    }
+    case 'filament-temperature': {
+      const u = get(e.voltage);
+      const i = get(e.current);
+      const r0 = get(e.coldResistance);
+      if (!u || !i || !r0 || i.value === 0) return null;
+      return temperatureFromResistance({ alpha: TUNGSTEN_ALPHA, t0: ROOM_TEMPERATURE }, r0.value, u.value / i.value);
+    }
+  }
+}

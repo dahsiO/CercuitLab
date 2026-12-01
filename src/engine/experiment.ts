@@ -1,0 +1,169 @@
+/**
+ * Types décrivant une expérience (un « labo ») : schéma attendu, consignes,
+ * questions. Les fichiers JSON de `src/levels/` respectent ces types.
+ */
+
+import type { PartType } from './catalog';
+import type { Genre, InstrumentModelId } from './instruments';
+
+export type SchemaComponentType =
+  | 'dc-source'
+  | 'battery'
+  | 'resistor'
+  | 'potentiometer'
+  | 'bulb'
+  | 'switch'
+  | 'ammeter'
+  | 'voltmeter';
+
+export interface SchemaComponent {
+  id: string;
+  type: SchemaComponentType;
+  /** Valeur nominale : Ω (résistance, potentiomètre), V (source, indicatif). */
+  value?: number;
+  /**
+   * Nœuds des bornes :
+   * - dc-source / battery : [+, −]
+   * - ammeter : [entrée (A ou +), COM] ; voltmeter : [+, COM]
+   * - potentiometer : [a, curseur, b] (null = borne non utilisée)
+   * - autres : [a, b]
+   */
+  nodes: (string | null)[];
+  label?: string;
+}
+
+/* --------------------------- Dessin du schéma ---------------------------- */
+
+export type Point = [number, number];
+
+export interface SchemaSymbol {
+  /** Id du composant du schéma. */
+  ref: string;
+  /** Extrémités du symbole (bornes 1 et 2 dans l'ordre de `nodes`, hors curseur). */
+  from: Point;
+  to: Point;
+  /** Point où arrive le curseur d'un potentiomètre. */
+  wiper?: Point;
+}
+
+export interface SchemaDrawing {
+  width: number;
+  height: number;
+  symbols: SchemaSymbol[];
+  /** Fils : polylignes [x1, y1, x2, y2, …]. */
+  wires: number[][];
+  /** Points de jonction (nœuds) dessinés en gros points. */
+  dots?: Point[];
+  labels?: { text: string; at: Point }[];
+  grounds?: Point[];
+}
+
+export interface Schema {
+  components: SchemaComponent[];
+  drawing?: SchemaDrawing;
+}
+
+/* ------------------------------ Questions -------------------------------- */
+
+export type Quantity =
+  | { kind: 'voltage-across'; component: string }
+  | { kind: 'voltage-between'; nodes: [string, string] }
+  | { kind: 'current-through'; component: string }
+  | { kind: 'resistance-of'; component: string }
+  | { kind: 'resistance-between'; nodes: [string, string] };
+
+export type BaseUnit = 'V' | 'A' | 'Ω';
+
+export type CompetenceId = 'courant' | 'tension' | 'resistance' | 'montage';
+
+interface QuestionBase {
+  id: string;
+  prompt: string;
+  hint?: string;
+}
+
+export interface MeasureQuestion extends QuestionBase {
+  type: 'measure';
+  quantity: Quantity;
+  unit: BaseUnit;
+  /** Appareil imposé (genre ou modèles). */
+  genre?: Genre;
+  instruments?: InstrumentModelId[];
+  /** Valeur cible à atteindre (ex. régler le potentiomètre à 30 Ω), tolérance absolue en SI. */
+  target?: { value: number; tolerance: number };
+}
+
+export interface SeriesAxis {
+  label: string;
+  symbol: string;
+  quantity: Quantity;
+  unit: BaseUnit;
+}
+
+export interface SeriesQuestion extends QuestionBase {
+  type: 'series';
+  x: SeriesAxis;
+  y: SeriesAxis;
+  minPoints: number;
+  /** 'slope' : le joueur donne la pente de la droite de régression. */
+  analysis: 'slope' | 'none';
+  slopeUnit?: string;
+  slopePrompt?: string;
+}
+
+export interface QcmQuestion extends QuestionBase {
+  type: 'qcm';
+  choices: string[];
+  answer: number;
+  explanation: string;
+}
+
+export type NumericExpectation =
+  | { kind: 'constant'; value: number }
+  /** Précision relative ΔX/X̄ (en %) d'une mesure saisie. */
+  | { kind: 'relative-precision'; of: string }
+  /** Quotient de deux mesures saisies (ex. R = U / I). */
+  | { kind: 'quotient'; numerator: string; denominator: string }
+  /** Produit de deux mesures saisies (ex. P = U·I). */
+  | { kind: 'product'; a: string; b: string }
+  /** Pente de la régression d'une série. */
+  | { kind: 'slope'; of: string }
+  /** Température du filament à partir de U, I (chaud) et R0 (à froid). */
+  | { kind: 'filament-temperature'; voltage: string; current: string; coldResistance: string };
+
+export interface NumericQuestion extends QuestionBase {
+  type: 'numeric';
+  /** Unité attendue (texte libre, ex. "Ω", "%", "°C"). */
+  unit: string;
+  expected: NumericExpectation;
+  /** Tolérance relative (0,05 = 5 %). */
+  tolerance: number;
+  explanation?: string;
+}
+
+export type Question = MeasureQuestion | SeriesQuestion | QcmQuestion | NumericQuestion;
+
+export interface Manipulation {
+  id: string;
+  title: string;
+  instructions: string[];
+  schema: Schema;
+  /** Faut-il faire vérifier le montage avant d'allumer la source ? */
+  requiresVerification: boolean;
+  questions: Question[];
+  notes?: string[];
+}
+
+export interface Lab {
+  id: string;
+  number: number;
+  title: string;
+  status: 'playable' | 'coming-soon';
+  summary: string;
+  objectives: string[];
+  /** Matériel conseillé (mis en avant dans l'armoire). */
+  equipment: PartType[];
+  /** Mode réaliste imposé (résistances internes des appareils). */
+  forceRealistic?: boolean;
+  manipulations: Manipulation[];
+}
