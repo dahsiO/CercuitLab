@@ -1,29 +1,38 @@
 # À faire / limites connues
 
-Rien n'a été réellement bloquant. Voici ce qui reste, par ordre de priorité.
+Mis à jour à la fin de l'itération 2. Rien n'a été réellement bloquant. Par ordre de priorité :
 
 ## Fonctionnel
 
-- [ ] **Labos 5 à 10 jouables** : les JSON existent (schémas, questions) mais il manque :
-  - l'analyse « maximum » d'une série (courbe P(X) du labo 9) et l'axe en échelle logarithmique ;
-  - une grandeur « résistance interne d'un appareil selon son calibre » (graphique r = f(C), labo 7) ;
-  - un vrai test de jouabilité pour chacun (comme `playthrough.test.ts` pour les labos 1 à 4).
-- [ ] **Mode entraînement** : générateur de circuits à 2 sources et 3 résistances E12 (carte « À venir » dans le menu).
+- [ ] **Montages amont / aval (labo 7c, 7d)** : la vérification ignore les appareils de mesure, elle ne
+  distingue donc pas un voltmètre branché en amont ou en aval. Il faudrait une vérification de la position des
+  appareils pour ces manipulations.
+- [ ] **Entraînement au labo à 3 sources** : il n'y a que deux alimentations dans l'armoire. Ajouter une
+  seconde Topward (ou une alimentation double) permettrait le niveau « difficile à 3 sources » au labo.
 - [ ] **Générateur de signaux** (résistance interne 50 Ω), annoncé « plus tard » dans le cahier des charges.
 - [ ] **Ohmmètre de l'Avometer** (échelle non linéaire) : non simulé, l'Avometer n'a que V et A.
-- [ ] **Rhéostat 10 Ω – 2 A** : la limite de 2 A n'est pas surveillée (pas de surchauffe simulée).
-- [ ] **Sauvegarde de la paillasse** : seul le carnet et les compétences sont persistés ; un
-  rechargement de page vide la paillasse.
-- [ ] Remplacer les `window.confirm` (« Tout ranger », « Réinitialiser la progression ») par une modale maison.
-- [ ] Compétence « montage » : au labo 2, une seule manipulation exige une vérification (2e), donc le
-  badge s'obtient avec un seul montage. Conforme à la règle, mais peut-être trop facile : à discuter.
+- [ ] **Rhéostat** : la surchauffe au-delà de 2 A n'est qu'un avertissement (pas de destruction). Le
+  potentiomètre 55 Ω n'a pas de courant maximal surveillé.
+- [ ] **Plaque expérimentale** : seules les résistances s'enclenchent sur ses bornes (pas les ampoules ni les
+  potentiomètres).
+- [ ] **Annuler / rétablir** : les réglages des alimentations et des appareils (tension, calibre, mode) ne
+  sont pas dans l'historique.
+- [ ] Compétence « montage » : 3 montages validés du premier coup ; le seuil est une constante
+  (`MONTAGE_REQUIRED`), à ajuster selon les retours des enseignants.
 
 ## Qualité / technique
 
-- [ ] Tests de bout en bout dans un vrai navigateur (Playwright) : les parcours ont été testés à la
-  main (voir RAPPORT.md), pas automatisés.
-- [ ] Accessibilité : le câblage nécessite une souris (pas d'équivalent clavier pour tirer un câble).
+- [ ] Tests de bout en bout dans un vrai navigateur (Playwright) : les parcours sont testés à la main (voir
+  les rapports) et par les « parties automatiques » Vitest, pas automatisés dans un navigateur.
+- [ ] Accessibilité : le câblage nécessite une souris (pas d'équivalent clavier pour tirer un câble) ; le
+  curseur du rhéostat n'est pas réglable au clavier.
 - [ ] Interface pensée pour un écran d'ordinateur (≥ 1200 px) ; tablette / tactile non testés.
-- [ ] Pas d'annuler / rétablir sur la paillasse.
+- [ ] Le générateur des labos (`tools/gen_levels.py`) demande Python ; on pourrait le porter en TypeScript.
 - [ ] Configuration npm de la machine : `os=linux` dans la config globale fait installer les mauvais
   binaires natifs sous Windows (contourné avec `npm i --os=win32 --cpu=x64`, voir README).
+
+## Fait à l'itération 2 (rappel)
+
+Mode entraînement, labos 5 à 10 jouables, matériel réaliste (Topward, plaque, rhéostat à curseur, platine,
+Pekly, code couleur), sauvegarde de la paillasse, modale maison, annuler / rétablir, compétence « montage »
+à 3 montages. Détails dans [RAPPORT-iteration-2.md](RAPPORT-iteration-2.md).

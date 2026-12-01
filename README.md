@@ -3,8 +3,15 @@
 Laboratoire virtuel d'électricité en courant continu, inspiré des labos d'une haute école.
 Le joueur prend son matériel dans une **armoire**, le câble sur une **paillasse**, fait
 **vérifier son montage** avant d'allumer la source, puis mesure avec de vrais appareils
-(Fluke, Wavetek, Avometer, voltmètre analogique) et note ses résultats dans un **carnet de labo**
-sous la forme `X = (X̄ ± ΔX) unité`.
+(Fluke, Wavetek, Avometer, voltmètre analogique, ampèremètre Pekly) et note ses résultats dans un
+**carnet de labo** sous la forme `X = (X̄ ± ΔX) unité`.
+
+- **10 labos jouables** : premier circuit, prise de mesures, loi d'Ohm, circuits de base, superposition,
+  Kirchhoff, puissance et appareils réels, résistance interne d'une pile, adaptation d'impédance, Thévenin.
+- **Mode entraînement** : circuits à deux (ou trois) sources générés aléatoirement, à **calculer** (i1, i2, i3
+  avec correction détaillée par Kirchhoff, superposition ou Thévenin) ou à **câbler et mesurer** au labo.
+  Les exercices A.1, A.5, A.12, A.13, A.18 et A.28 du syllabus sont disponibles.
+- Paillasse sauvegardée par manipulation, reprise au rechargement, annuler / rétablir (Ctrl+Z / Ctrl+Y).
 
 Stack : React 18 + TypeScript (strict) + Vite, Zustand, SVG, Recharts, Vitest. Pas de backend :
 la progression est sauvegardée dans le `localStorage` du navigateur.
@@ -16,7 +23,7 @@ Prérequis : Node.js ≥ 20.19 ou ≥ 22.12 (Vite 8).
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # tests du moteur et des labos (Vitest)
+npm test           # tests du moteur, des labos et des stores (Vitest)
 npm run build      # vérification des types + build de production dans dist/
 ```
 
@@ -40,34 +47,59 @@ src/
     netlist.ts       Types de la netlist (sources, résistances, potentiomètres, fils, interrupteurs, ampoules)
     solver.ts        Analyse nodale modifiée, non-linéarités, diagnostics (court-circuit, circuit ouvert, nœuds flottants)
     bulb.ts          Modèle de l'ampoule au tungstène R(T), T = T0 + k·P^0,6
-    instruments.ts   Appareils : bornes, modes, calibres, résistances internes, résolution, fusible / disjoncteur, lecture
+    instruments.ts   Appareils : bornes, modes, calibres, résistances internes, résolution, fusibles / disjoncteur, lecture
     simulation.ts    Simulation complète avec événements (fusible, disjoncteur, ampoule grillée, calibre auto)
     measure.ts       measure(netlist, probes, instrument) → valeur affichée + valeur vraie
     catalog.ts       Matériel de l'armoire (bornes, cartes d'identité), série E12, code couleur
     bench.ts         Paillasse (pièces + câbles) → netlist
     topology.ts      Vérification du montage : isomorphisme de graphe, diagnostics pédagogiques
     notation.ts      Lecture de « (X̄ ± ΔX) unité » et validation par rapport à l'appareil
-    evaluation.ts    Quel appareil mesure quoi ? Correction des questions
+    evaluation.ts    Quel appareil mesure quoi ? Signe selon le schéma, calculs, séries (maximum, puissance)
     experiment.ts    Types d'un labo (schéma, dessin, questions)
-  store/         Stores Zustand : paillasse, expérience, carnet, compétences, interface
-  components/    Armoire, CarteIdentite, Paillasse, Multimetre, CadranAnalogique,
-                 AlimentationTopward, Schema, CarnetLabo, Graphique, Competences…
-  levels/        Un JSON par labo + validation à l'exécution + tests de jouabilité
+    training.ts      Mode entraînement : générateur, solution, corrections détaillées, exercices du syllabus
+    trainingLab.ts   Schéma d'un circuit d'entraînement et « labo » à câbler
+  store/         Stores Zustand : paillasse (+ annuler, sauvegarde), expérience, carnet, compétences,
+                 entraînement, confirmation, interface
+  components/    Armoire, CarteIdentite, CodeCouleur, Paillasse, Multimetre, CadranAnalogique,
+                 AlimentationTopward, Schema, CarnetLabo, Graphique, Competences, Entrainement…
+  levels/        Un JSON par labo + validation à l'exécution + tests de jouabilité (« parties automatiques »)
+tools/
+  gen_levels.py  Générateur des JSON des labos (source de vérité du contenu)
 ```
+
+## Sauvegarde dans le navigateur
+
+| Clé `localStorage`      | Contenu                                                        |
+| ----------------------- | -------------------------------------------------------------- |
+| `circuitlab-notebook`   | Réponses du carnet et séries de mesures                         |
+| `circuitlab-progress`   | Compétences, manipulations terminées, mode réaliste            |
+| `circuitlab-training`   | Réglages et statistiques du mode entraînement                  |
+| `circuitlab-bench`      | Paillasse de chaque manipulation (`labo/manipulation`)         |
+| `circuitlab-session`    | Dernier écran ouvert (labo, manipulation) pour la reprise       |
 
 ## Ajouter un labo
 
-1. Crée `src/levels/labo-11.json` (copie un labo existant comme modèle). Structure :
+Les labos sont écrits dans `tools/gen_levels.py` (fonctions `lab`, `manip`, `C`, `meas`, `num`, `qcm`,
+`series`…), qui génère les JSON :
+
+```bash
+python tools/gen_levels.py src/levels
+```
+
+On peut aussi écrire directement un JSON (mais il sera écrasé si l'on relance le générateur).
+
+1. Ajoute un labo `L11 = lab(11, …)` dans le générateur (ou crée `src/levels/labo-11.json`). Structure :
 
    ```jsonc
    {
      "id": "labo-11", "number": 11, "title": "…", "status": "playable",   // ou "coming-soon"
      "summary": "…", "objectives": ["…"],
      "equipment": ["topward", "resistor", "fluke"],   // matériel mis en avant dans l'armoire
-     "forceRealistic": false,                          // impose le mode réaliste
+     "forceRealistic": false,                          // impose le mode réaliste (tout le labo)
      "manipulations": [{
        "id": "11a", "title": "…", "instructions": ["…"],
        "requiresVerification": true,                   // vérification obligatoire avant d'allumer
+       "forceRealistic": false,                        // impose le mode réaliste (cette manipulation)
        "schema": {
          "components": [
            { "id": "E",  "type": "dc-source", "value": 10,   "nodes": ["A", "C"], "label": "E = 10 V" },
@@ -79,7 +111,8 @@ src/
            "width": 400, "height": 250,
            "symbols": [{ "ref": "R1", "from": [140, 50], "to": [260, 50] }],
            "wires": [[60, 100, 60, 50, 140, 50]],
-           "labels": [{ "text": "A", "at": [44, 44] }], "dots": [[200, 50]]
+           "labels": [{ "text": "A", "at": [44, 44] }], "dots": [[200, 50]],
+           "arrows": [{ "at": [100, 50], "dir": "right", "label": "I" }]   // flèches de courant
          }
        },
        "questions": [ … ]
@@ -87,25 +120,34 @@ src/
    }
    ```
 
-   - **Types de composants** : `dc-source`, `battery` (nœuds `[+, −]`), `resistor`, `bulb`,
-     `switch` (`[a, b]`), `potentiometer` (`[a, curseur, b]`, `null` = borne inutilisée,
+   - **Types de composants** : `dc-source`, `battery` (nœuds `[+, −]` ; le `from` du symbole est la borne +),
+     `resistor`, `bulb`, `switch` (`[a, b]`), `potentiometer` (`[a, curseur, b]`, `null` = borne inutilisée,
      `value` 55, 2200 ou 10 pour le rhéostat), `ammeter` (`[entrée, COM]`), `voltmeter`.
      Les appareils de mesure du schéma sont ignorés lors de la vérification.
    - **Questions** :
-     - `measure` : `quantity` = `voltage-across` / `current-through` / `resistance-of`
-       (`component`) ou `voltage-between` / `resistance-between` (`nodes`), `unit` = `V`, `A` ou `Ω`.
-       Options : `genre` (`analog`/`digital`), `instruments`, `target` (réglage à atteindre),
+     - `measure` : `quantity` = `voltage-across` / `current-through` / `resistance-of` (`component`),
+       `voltage-between` / `resistance-between` (`nodes`), `meter-range` / `meter-resistance` (calibre et
+       résistance interne de l'ampèremètre aux bornes duquel est branché un voltmètre) ; `unit` = `V`, `A` ou `Ω`.
+       Options : `signed` (le signe compte : courant dans l'ordre des nœuds du composant, U = V(1) − V(2)),
+       `genre` (`analog`/`digital`), `instruments`, `target` (réglage à atteindre),
        `requires` (interrupteur ouvert/fermé, ampoule vissée/dévissée).
-     - `series` : tableau de points (x, y) mesurés, graphique, `analysis: "slope"` pour demander la pente.
+     - `series` : points (x, y) mesurés, graphique ; `analysis` = `slope` (pente demandée), `maximum`
+       (abscisse du maximum) ou `none` ; `logX` (abscisses en échelle log) ; `transform: "power"`
+       (x = I et y = U mesurés, tracé de P = U·I en fonction de X = U/I).
      - `qcm` : `choices`, `answer` (indice), `explanation`.
-     - `numeric` : `expected` = `constant`, `relative-precision`, `quotient`, `product`,
-       `slope`, `filament-temperature` ; `tolerance` relative (0,05 = 5 %).
+     - `numeric` : `expected` = `constant`, `relative-precision`, `quotient`, `product`, `slope` (avec `scale`,
+       ex. −1), `sum` (somme algébrique, tolérance = ΣΔX ; `zero` pour une loi de Kirchhoff), `measured`,
+       `internal-resistance` ((E − U)/I), `filament-temperature` ; `tolerance` relative (0,05 = 5 %).
+       Les identifiants désignent une question de la manipulation (`u1`) ou d'une autre (`5b/i1`).
 2. Ajoute l'import dans `src/levels/index.ts` (liste `RAW`).
 3. Lance `npm test` : le fichier est validé (`validate.ts`), chaque schéma câblé à
    l'identique doit être accepté par la vérification (`levels.test.ts`) et, pour les labos
-   jouables, chaque question de mesure doit être réalisable de bout en bout (`playthrough.test.ts`).
+   jouables, chaque question de mesure doit être réalisable de bout en bout et chaque calcul doit pouvoir
+   être fait à partir des mesures (`playthrough.test.ts`).
 
 ## Ajouter un appareil de mesure
+
+Exemple suivi pour l'ampèremètre Pekly (itération 2) :
 
 1. Dans `src/engine/instruments.ts` :
    - ajoute l'identifiant au type `InstrumentModelId` ;
@@ -113,15 +155,17 @@ src/
      (`dr(...)` pour un digital : pleine échelle, unité, décimales, résistance interne ;
      `ar(...)` pour une aiguille : échelle imprimée et nombre de divisions), protection
      (`fuse` / `cutout` / `none`) et carte d'identité ;
-   - ajoute-la à `INSTRUMENTS` ;
+   - ajoute-la à `INSTRUMENTS` et donne son état initial dans `defaultInstrumentState` ;
    - si son câblage interne est particulier, complète `expandInstrument` (éléments injectés
-     dans la netlist) et `rawQuantity` / `readInstrument` (calcul de la lecture).
+     dans la netlist) et `readInstrument` (calcul de la lecture) ; une protection particulière (fusible par
+     calibre) se gère dans `simulation.ts`.
 2. Dans `src/engine/catalog.ts`, ajoute sa géométrie dans `PART_SPECS` (taille, position des
    bornes) et dans `isInstrumentType`.
 3. Dans `src/engine/topology.ts` (`buildBenchGraph`), indique quelles bornes en font un
-   ampèremètre, un voltmètre ou un ohmmètre.
+   ampèremètre, un voltmètre ou un ohmmètre ; dans `measure.ts`, sa borne d'entrée par défaut.
 4. Côté interface : son dessin sur la paillasse (`PartGraphic.tsx`), son panneau de commande
-   (`Dock.tsx`, en réutilisant `Multimetre` ou `AppareilAnalogique`) et son tiroir dans `Armoire.tsx`.
+   (`Dock.tsx`, en réutilisant `Multimetre` ou `AppareilAnalogique` ; échelles dans `instrumentDisplay.ts`)
+   et son tiroir dans `Armoire.tsx`.
 5. Ajoute des tests dans `src/engine/measure.test.ts`.
 
 ## Modèles physiques (résumé)
@@ -129,10 +173,12 @@ src/
 - **MNA** sur des nœuds fusionnés par les fils (Union-Find), une masse par composante connexe,
   GMIN = 1e-12 S pour la robustesse.
 - **Ampoule** 6 V – 0,1 A : R(T) = R0·(1 + 0,0047·(T − 20)), T = 20 + k·P^0,6, point fixe amorti ;
-  elle grille au-delà de 7,8 V.
-- **Alimentations** avec limitation de courant (passage en mode CC).
+  elle grille au-delà de 7,8 V. Calibrée sur le labo réel : 2 ampoules en parallèle + 25 Ω sous 7,4 V → 0,17 A.
+- **Alimentations** avec limitation de courant (passage en mode CC). Topward : afficheurs 09.9 V / 0.17 A.
 - **Appareils** : voltmètre digital 10 MΩ, Avometer 20 kΩ/V, voltmètre analogique 1 kΩ/V,
-  ampèremètres à shunt dépendant du calibre. Mode idéal (par défaut) : voltmètre infini,
-  ampèremètre 1 µΩ ; mode réaliste : résistances internes injectées.
+  ampèremètres à shunt dépendant du calibre (Pekly : 0,1 V à pleine échelle, un fusible par calibre).
+  Mode idéal (par défaut) : voltmètre infini, ampèremètre 1 µΩ ; mode réaliste : résistances internes injectées.
 
-Les choix de conception sont détaillés dans [DECISIONS.md](DECISIONS.md).
+Les choix de conception sont détaillés dans [DECISIONS.md](DECISIONS.md) ; les rapports d'itération dans
+[RAPPORT.md](RAPPORT.md) et [RAPPORT-iteration-2.md](RAPPORT-iteration-2.md) ; ce qui reste à faire dans
+[TODO.md](TODO.md).

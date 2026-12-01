@@ -106,3 +106,117 @@ Journal des choix faits en autonomie, avec leur justification.
 - Valeurs choisies quand l'énoncé ne les donnait pas : labo 6b (R1 = 1 kΩ, R2 = 2,2 kΩ, R3 = 470 Ω),
   labo 7a (100 Ω + 220 Ω sous 10 V), ampoule 6 V – 0,1 A partout.
 - La résistance de 5 Ω (labo 7, amont/aval) a été ajoutée à l'armoire, en plus des valeurs listées.
+- *(Itération 2 : le script est désormais versionné dans `tools/`, voir plus bas.)*
+
+---
+
+# Itération 2
+
+## Retours de test
+- La section « Mes retours de test » du cahier des charges était vide (`[à compléter]`) : rien de spécifique à
+  traiter. J'ai corrigé les défauts trouvés par mes propres tests dans le navigateur (voir RAPPORT-iteration-2.md).
+
+## Mode entraînement
+- **Topologie à deux nœuds** (N en haut, G en bas, trois branches) : source + résistance à gauche (i1),
+  source + résistance à droite (i2), branche commune (i3), avec une source facultative dans la branche commune
+  (3 sources). **Flèches fixes** : i1 entre dans N, i2 en sort vers la droite, i3 descend ; donc toujours
+  i1 = i2 + i3, et un courant négatif circule à contre-flèche, comme dans l'annexe.
+- **Exercices du syllabus** : A.1, A.5, A.12 et A.13 se reproduisent directement (E1 « + en haut », E2 « + en bas »).
+  Pour **A.18 et A.28**, l'énoncé résumé (« 390 Ω + 10 V (i2), 120 Ω + 6 V (i3) ») ne donne pas les réponses
+  officielles. Une recherche exhaustive (toutes les positions et polarités des deux sources, tous les sens de
+  flèches, sur un circuit à deux nœuds) montre qu'**une seule configuration** les reproduit : la grande source
+  (10 V, resp. 12 V) en série avec la résistance de i1 (470 Ω, resp. 5,6 kΩ), la petite (6 V, resp. 3 V) avec
+  celle de i2 (390 Ω, resp. 6,8 kΩ), la branche commune sans source (120 Ω, resp. 150 Ω). C'est cette topologie
+  qui est codée ; les six exercices donnent les réponses officielles à 1 µA près (tests).
+- **Difficultés** : *facile* = valeurs rondes (100, 220, 470 Ω, 1 ; 2,2 ; 3,3 ; 4,7 kΩ ; 2 à 12 V), sources qui
+  font tourner le courant dans le même sens dans la maille extérieure (comme A.1) ; *moyen* = toute la série E12
+  de 100 Ω à 8,2 kΩ, sources de 2 à 12 V entières ; *difficile* = sources opposées dans la maille extérieure ou
+  3 sources (une chance sur deux).
+- **Circuits jouables seulement** (tirage avec rejet, graine fixe) : chaque |i| entre 0,05 mA et 50 mA et
+  chaque résistance dissipe moins de ¼ W. Un circuit à résistances positives est toujours soluble.
+- **Réponses** en mA, tolérance 1 % (au moins 0,0015 mA pour les très petits courants). Une valeur juste au
+  signe près est signalée comme « erreur de signe ».
+- **Corrections détaillées** calculées par la méthode elle-même (et non recopiées du solveur) : Kirchhoff
+  (nœud + 2 mailles, substitution puis Cramer), superposition (une source à la fois, diviseur de courant, somme
+  algébrique), Thévenin (vu de la branche commune). Les tests vérifient qu'elles redonnent le solveur MNA sur
+  100 circuits par difficulté.
+- **Statistiques** : un circuit réussi compte pour la méthode choisie ; la méthode est verrouillée après le
+  premier essai (sinon on pourrait la choisir après coup). Les circuits du sous-mode labo sont comptés à part.
+- **Sous-mode labo** : le circuit devient un « labo » construit à la volée (`trainingLab`). Il n'y a que deux
+  alimentations dans l'armoire (Topward et grise) : en labo, « difficile » ne produit que des sources opposées,
+  jamais 3 sources.
+
+## Mesures signées
+- Nouvelle option `signed` des questions de mesure : le joueur donne la valeur **avec le signe du schéma**
+  (courant dans le sens de la flèche = ordre des nœuds du composant ; tension U = V(1er nœud) − V(2e nœud)).
+  Le signe attendu vient de la **simulation** du montage, orientée grâce à la correspondance schéma ↔ paillasse :
+  il faut donc un montage conforme (sinon un message demande de le faire vérifier). La valeur absolue est
+  toujours comparée à l'affichage de l'appareil réellement branché ; un signe faux donne un message dédié.
+
+## Labos 5 à 10
+- **Références entre manipulations** : une question numérique peut utiliser `5b/i1` (mesure d'une autre
+  manipulation du même labo).
+- **Somme algébrique** (`sum`) : la tolérance est la **somme des ΔX** des termes. Avec `zero`, le carnet indique
+  si |Σ| ≤ ΣΔX (« nulle aux erreurs de mesure près »). C'est ainsi que sont vérifiées les lois de Kirchhoff
+  (labo 6) et le théorème de superposition (labo 5).
+- **Mode réaliste par manipulation** (`forceRealistic` sur une manipulation) : 5d (l'ampèremètre perturbe la
+  mesure de i3 dans R3 = 10 Ω), 7b, 7c, 7d.
+- **Labo 5** : valeurs gardées de l'itération 1 (R3 = 10 Ω, pour que la résistance de l'ampèremètre se voie).
+  Les courants (jusqu'à ≈ 220 mA) restent sous le fusible de 440 mA du Fluke.
+- **Labo 7b, r = f(C)** : deux grandeurs nouvelles, `meter-range` (calibre de l'ampèremètre en service) et
+  `meter-resistance` (r = U/I, un voltmètre étant branché directement aux bornes de l'ampèremètre). Δr attendu :
+  r·(ΔU/U + ΔI/I), accepté entre la moitié et le double (incertitude calculée, pas lue). Graphique en échelle
+  logarithmique ; r·C ≈ 0,25 V pour l'Avometer (0,1 V pour le Pekly).
+- **Labo 7c/7d, amont/aval** : la vérification ignore les appareils et l'ampèremètre fusionne ses deux nœuds ;
+  elle **ne distingue donc pas** amont et aval. Les questions acceptent la lecture de l'appareil réellement
+  branché ; c'est la comparaison des deux R = U/I calculés qui montre l'effet (limite notée dans TODO).
+- **Fluke : calibre 600 µA ajouté** (borne mA/µA, shunt 100 Ω) : sans lui, 20 µA (1 MΩ sous 20 V) ne
+  s'affichait qu'avec 2 chiffres.
+- **Labo 8** : une résistance de protection de 5 Ω limite le courant de la pile à ≈ 0,3 A (sinon, rhéostat à
+  0 Ω, la pile débiterait plusieurs ampères et le fusible du Fluke fondrait). r = −pente (`slope` avec
+  `scale: -1`) ; deux piles en série : r = (E − U)/I (`internal-resistance`). Pas de vérification obligatoire
+  (une pile n'a pas de sortie à allumer).
+- **Labo 9** : série « puissance » : I et U sont mesurés, le carnet calcule X = U/I et P = U·I et trace P(X)
+  en échelle log. L'analyse `maximum` accepte toute valeur comprise entre les deux voisins du point le plus haut
+  (il faut des points de part et d'autre du maximum). Méthode U = E/2 : la cible porte sur la tension mesurée.
+- **Labo 10** : ETH = 6,12 V et RTH = 280,6 Ω pour E1 = 9 V, R1 = 1 kΩ, E2 = 5 V, R2 = 390 Ω ; le générateur
+  équivalent utilise le potentiomètre 2,2 kΩ réglé sur RTH ; 10e (puissance max) se calcule à partir des
+  mesures ; 10f reproduit l'expérience 10.3 (diviseur 1 kΩ/1 kΩ chargé par 1 kΩ via K).
+- **Générateur des labos versionné** (`tools/gen_levels.py`) : il était hors du dépôt à l'itération 1. Comme
+  les labos évoluent, il devient la source de vérité ; les JSON en sont la sortie (toujours validés par les tests).
+
+## Matériel
+- **Topward 3303DS** : afficheur tension `09.9`, courant en A `0.17` (résolution 10 mA), voyants CV/CC, bornes
+  dans l'ordre noire (−), verte (terre), rouge (+). Question ajoutée au labo 3a sur la résolution de l'afficheur.
+- **Ampoule** : le modèle existant donne déjà 0,166 A pour deux ampoules en parallèle + 25 Ω sous 7,4 V
+  (−2 % par rapport à 0,17 A) : **paramètres inchangés**, test ajouté. Le rhéostat 10 Ω ne pouvant pas valoir
+  25 Ω, le point de mesure du labo réel suppose le potentiomètre 55 Ω.
+- **Plaque expérimentale** : 8 bornes indépendantes (2 rangées de 4, paires noir/jaune/vert/rouge), espacées de
+  la longueur d'une résistance (100 unités). Une résistance lâchée à moins de 22 unités de deux bornes s'y
+  **enclenche** : deux « contacts » (câbles invisibles) la relient aux bornes ; ils disparaissent quand on la
+  pose ailleurs. Seules les résistances s'enclenchent.
+- **Câbles** rouge, noir, bleu (fiches bananes empilables : plusieurs câbles par borne, comme avant).
+- **Rhéostat à curseur** (tube bobiné, curseur à glisser à la souris) pour le potentiomètre 55 Ω et le rhéostat
+  10 Ω ; le potentiomètre 2,2 kΩ garde son bouton rotatif. Au-delà de 2 A dans le rhéostat : **avertissement
+  de surchauffe** (pas de destruction simulée).
+- **Ampèremètre Pekly** : bornes COM + 10 mA, 30 mA, 100 mA, 300 mA, 1 A ; shunt choisi pour une chute de 0,1 V
+  à pleine échelle ; échelles noire 0–10 et rouge 0–30 ; aiguille en butée au-delà du calibre ; **un fusible par
+  borne**, qui fond au-delà de 1,5 × le calibre (les autres calibres restent utilisables).
+- **Code couleur** : 3 anneaux + tolérance. Les résistances de 5 Ω et 1 MΩ de l'armoire sont à ±10 % (argent),
+  les autres à ±5 % (or). Affiche consultable (bouton « Code couleur » de l'armoire).
+
+## Sauvegarde, annuler, compétences
+- **Paillasse sauvegardée par manipulation** (`circuitlab-bench`, clé `labo/manipulation`) et **position du
+  joueur** (`circuitlab-session`) : au rechargement, on revient dans le labo et la manipulation, paillasse
+  restaurée. Par sécurité, **les alimentations reviennent éteintes** (la vérification n'est pas sauvegardée).
+  Passer à une manipulation sans sauvegarde **garde le montage en cours** (au labo, on modifie le montage
+  précédent plutôt que de tout ranger).
+- **« Recommencer la manipulation »** vide la paillasse et efface les réponses de la manipulation (avec
+  confirmation) ; les compétences obtenues sont conservées.
+- **Annuler / rétablir** (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, 50 étapes) : ajout, suppression, câble, rotation,
+  déplacement, curseur. Les réglages des alimentations et appareils ne sont pas dans l'historique ; une
+  alimentation qui réapparaît revient éteinte.
+- **Modale de confirmation maison** à la place de `window.confirm` (« Tout ranger », « Réinitialiser la
+  progression », « Recommencer »), fermée par Échap.
+- **Compétence « Monter en autonomie »** : au moins **3 montages validés du premier coup**, dans des
+  manipulations différentes (tous labos et entraînement confondus). Un toast indique la progression (1/3, 2/3).
