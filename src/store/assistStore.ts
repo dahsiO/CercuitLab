@@ -74,6 +74,7 @@ export function assemblyInput(): AssemblyInput | null {
     verified: exp.verifiedSignature !== null && exp.verifiedSignature === bench.signature,
     area: useAssistStore.getState().benchView,
     conventions: manip.challenge !== 'min-cables',
+    minimizeCables: manip.challenge === 'min-cables',
     ...(manip.plateLayout ? { plateLayout: manip.plateLayout } : {}),
   };
 }

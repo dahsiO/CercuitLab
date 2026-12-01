@@ -117,8 +117,8 @@ export function Paillasse() {
     useAssistStore.setState({ benchView: { width: Math.round(viewW), height: Math.round(viewH) } });
   }, [viewW, viewH]);
   const blinkTerminals = new Set(assist?.kind === 'cable' ? [`${assist.from.partId}.${assist.from.terminal}`, `${assist.to.partId}.${assist.to.terminal}`] : []);
-  const blinkPart = assist && (assist.kind === 'remove-part' || assist.kind === 'switch-off' || assist.kind === 'set-mode') ? assist.partId : null;
-  const blinkCable = assist?.kind === 'remove-cable' ? assist.cableId : null;
+  const blinkPart = assist && (assist.kind === 'remove-part' || assist.kind === 'switch-off' || assist.kind === 'set-mode' || assist.kind === 'move-part') ? assist.partId : null;
+  const blinkCable = assist?.kind === 'remove-cable' ? assist.cableId : assist?.kind === 'improve' && 'cableId' in assist.improvement ? assist.improvement.cableId : null;
 
   // Raccourcis clavier : R (rotation), Suppr (retour à l'armoire), Échap.
   useEffect(() => {

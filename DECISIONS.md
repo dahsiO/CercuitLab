@@ -270,6 +270,11 @@ Journal des choix faits en autonomie, avec leur justification.
   − arrive sur une borne noire reliée par un câble à la patte de la résistance), comme au labo.
 - **Défi « moins de câbles » (0e)** : la convention est désactivée (les couleurs ne changent rien
   électriquement) ; le minimum affiché est celui du planificateur sans convention (`minimumCables`).
+- **Le défi aboutit toujours au minimum** (`minimizeCables`) : si le montage terminé par l'aide ordinaire
+  dépasserait le minimum, l'aide commence par retirer les câbles inutiles, faire partager une borne, sinon
+  repart d'un câblage neuf : elle retire les câbles, pose la plaque si besoin et déplace chaque résistance à sa
+  place dans une disposition optimale (ou la range si toutes se gênent, l'aide la repose ensuite). Testé
+  depuis 60 montages de départ aléatoires.
 - **Disposition imposée** (`plateLayout`, manipulation 0c) pour montrer volontairement un câble entre deux bornes.
 - **Tous les câbles du montage arrivent sur une borne « principale » par nœud** (la rouge pour le +, la
   noire pour le −) : les fiches s'empilent. Si le joueur a déjà branché la source sur une autre borne, cette

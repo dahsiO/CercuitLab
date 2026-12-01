@@ -67,7 +67,7 @@ function isUseless(parts: readonly BenchPart[], cables: readonly Cable[], c: Cab
 }
 
 /** Câble entre deux bornes de la plaque, évitable en faisant partager une borne. */
-function shareable(parts: readonly BenchPart[], cables: readonly Cable[], c: Cable): Improvement | null {
+function shareable(parts: readonly BenchPart[], cables: readonly Cable[], c: Cable, conventions = true): Improvement | null {
   const plate = plateOf(parts, c.from);
   if (!plate || plateOf(parts, c.to)?.id !== plate.id) return null;
   for (const [keep, drop] of [
@@ -96,7 +96,7 @@ function shareable(parts: readonly BenchPart[], cables: readonly Cable[], c: Cab
       } else {
         // Une fiche se rebranche sur la borne gardée, sauf si elle y perd la convention de couleur.
         const sign = sourceSign(parts, other);
-        if ((sign === '+' && holeColor(drop) === 'red' && holeColor(keep) !== 'red') || (sign === '−' && holeColor(drop) === 'black' && holeColor(keep) !== 'black')) {
+        if (conventions && ((sign === '+' && holeColor(drop) === 'red' && holeColor(keep) !== 'red') || (sign === '−' && holeColor(drop) === 'black' && holeColor(keep) !== 'black'))) {
           ok = false;
           break;
         }
@@ -195,7 +195,8 @@ function uncross(parts: readonly BenchPart[], cables: readonly Cable[], c1: Cabl
 }
 
 /** Améliorations possibles d'un montage conforme au schéma (vide si le montage n'est pas conforme). */
-export function findImprovements(schema: Schema, parts: readonly BenchPart[], cables: readonly Cable[]): Improvement[] {
+export function findImprovements(schema: Schema, parts: readonly BenchPart[], cables: readonly Cable[], opts: { conventions?: boolean } = {}): Improvement[] {
+  const conventions = opts.conventions !== false;
   if (!compareTopology(schema, buildBenchGraph(parts, cables)).ok) return [];
   const out: Improvement[] = [];
   const visible = cables.filter((c) => !c.contact);
@@ -204,10 +205,10 @@ export function findImprovements(schema: Schema, parts: readonly BenchPart[], ca
       out.push({ kind: 'useless-cable', cableId: c.id, text: 'Ton montage est correct, mais un câble ne sert à rien : ses deux bornes sont déjà reliées autrement (ou il n’arrive sur rien). Tu peux le retirer.' });
       continue;
     }
-    const sh = shareable(parts, cables, c);
+    const sh = shareable(parts, cables, c, conventions);
     if (sh) out.push(sh);
   }
-  for (const c of visible) {
+  for (const c of conventions ? visible : []) {
     for (const [s, h] of [
       [c.from, c.to],
       [c.to, c.from],

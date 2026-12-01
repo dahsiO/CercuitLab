@@ -24,6 +24,7 @@ import { actualResistance, formatOhms, PART_SPECS, POT_RESISTANCE, randomBattery
 import type { Schema, SchemaComponent, SchemaSymbol } from './experiment';
 import { UnionFind } from './graph';
 import { defaultInstrumentState, INSTRUMENTS, type MeasureMode } from './instruments';
+import { applyImprovement, findImprovements, type Improvement } from './improvements';
 import { holeName, isHole, PLATE_RULES, poseBetween, slotKey, solvePlate, type PlateRule } from './plate';
 
 /* --------------------------------- Types --------------------------------- */
@@ -41,8 +42,8 @@ export interface PlannedPart {
 }
 
 export type CablePhase = 'loop' | 'branch' | 'meter';
-export type RemovePartReason = 'wrong-value' | 'wrong-component' | 'extra';
-export type RemoveCableReason = 'wrong-node' | 'wrong-terminal' | 'dangling';
+export type RemovePartReason = 'wrong-value' | 'wrong-component' | 'extra' | 'misplaced';
+export type RemoveCableReason = 'wrong-node' | 'wrong-terminal' | 'dangling' | 'surplus';
 
 export type AssemblyAction =
   | { kind: 'switch-off'; partId: string }
@@ -50,6 +51,10 @@ export type AssemblyAction =
   | { kind: 'remove-cable'; cableId: string; reason: RemoveCableReason }
   | { kind: 'place'; ref: string; part: PlannedPart }
   | { kind: 'set-mode'; ref: string; partId: string; mode: MeasureMode }
+  /** Défi : déplacer une résistance sur d'autres bornes de la plaque. */
+  | { kind: 'move-part'; ref: string; partId: string; plateId: string; holes: Record<string, string>; x: number; y: number; rotation: Rotation }
+  /** Défi : amélioration d'un montage correct (câble évitable en faisant partager une borne). */
+  | { kind: 'improve'; improvement: Improvement }
   | { kind: 'cable'; from: TerminalRef; to: TerminalRef; color: CableColor; node: string; phase: CablePhase }
   | { kind: 'verify' };
 
@@ -78,6 +83,11 @@ export interface AssemblyInput {
   conventions?: boolean;
   /** Emplacements imposés sur la plaque : résistance → [borne de a, borne de b]. */
   plateLayout?: Record<string, [string, string]>;
+  /**
+   * Défi « moins de câbles » : l'aide aboutit toujours au minimum ; elle retire
+   * d'abord les câbles en trop et déplace les résistances mal placées.
+   */
+  minimizeCables?: boolean;
 }
 
 export interface BenchState {
@@ -823,6 +833,14 @@ function placeHint(role: Role): string {
 
 /** Prochaine action pour aller de la paillasse actuelle au montage du schéma (null : rien à faire). */
 export function nextAssemblyStep(input: AssemblyInput): AssemblyStep | null {
+  if (!input.minimizeCables) return baseStep(input);
+  const base = baseStep({ ...input, conventions: false });
+  // Sécurité et erreurs d'abord, puis le défi : retirer / déplacer avant de compléter le montage.
+  if (base && (base.kind === 'switch-off' || base.kind === 'remove-part' || base.kind === 'remove-cable')) return base;
+  return challengeStep(input) ?? base;
+}
+
+function baseStep(input: AssemblyInput): AssemblyStep | null {
   const { parts } = input;
   const an = analyse(input);
   const step = workStep(input, an);
@@ -1193,6 +1211,21 @@ export function applyAssemblyAction(state: BenchState, action: AssemblyAction, s
       const id = uniqueId(`aide-c${cables.length + 1}`, ids);
       return { parts, cables: [...cables, { id, from: action.from, to: action.to, color: action.color }] };
     }
+    case 'move-part': {
+      const kept = cables.filter((c) => !(c.contact && (c.from.partId === action.partId || c.to.partId === action.partId)));
+      const ids = new Set(kept.map((c) => c.id));
+      const contacts = Object.entries(action.holes).map(([t, h]): Cable => {
+        const id = uniqueId(`aide-k-${action.partId}-${t}`, ids);
+        ids.add(id);
+        return { id, from: { partId: action.partId, terminal: t }, to: { partId: action.plateId, terminal: h }, color: 'black', contact: true };
+      });
+      return {
+        parts: parts.map((p) => (p.id === action.partId ? { ...p, x: action.x, y: action.y, rotation: action.rotation } : p)),
+        cables: [...kept, ...contacts],
+      };
+    }
+    case 'improve':
+      return applyImprovement({ parts: [...parts], cables: [...cables] }, action.improvement);
     case 'verify':
       return state;
   }
@@ -1224,6 +1257,10 @@ export function actionKey(a: AssemblyAction): string {
       return `${a.kind}:${a.ref}:${a.part.type}`;
     case 'set-mode':
       return `${a.kind}:${a.partId}:${a.mode}`;
+    case 'move-part':
+      return `${a.kind}:${a.partId}:${Object.values(a.holes).join('-')}`;
+    case 'improve':
+      return `${a.kind}:${a.improvement.kind}:${'cableId' in a.improvement ? a.improvement.cableId : ''}`;
     case 'cable':
       return `${a.kind}:${[refKey(a.from), refKey(a.to)].sort().join('|')}`;
     case 'verify':
@@ -1248,4 +1285,122 @@ export function minimumCables(schema: Schema): number {
 /** Nœud du schéma (canonique) de chaque borne de la paillasse, d'après la correspondance de l'aide. */
 export function terminalSchemaNodes(input: AssemblyInput): (r: TerminalRef) => string | undefined {
   return analyse(input).nodeOfRef;
+}
+
+/* ------------------------- Défi « moins de câbles » ------------------------ */
+
+/** Câbles du montage une fois terminé par l'aide ordinaire (sans convention de couleur). */
+function projectedCables(input: AssemblyInput): number {
+  const plain = { ...input, minimizeCables: false, conventions: false };
+  let state: BenchState = { parts: [...input.parts], cables: [...input.cables] };
+  for (const s of planAssembly(plain)) state = applyAssemblyAction(state, s);
+  return circuitCableCount(state.parts, state.cables);
+}
+
+/**
+ * Étape du défi : si le montage ne peut pas aboutir au minimum de câbles,
+ * retirer un câble en trop, faire partager une borne, ou repartir d'un câblage
+ * neuf avec les résistances aux bonnes places sur la plaque.
+ */
+function challengeStep(input: AssemblyInput): AssemblyStep | null {
+  const { schema, parts, cables } = input;
+  const min = minimumCables(schema);
+  if (projectedCables(input) <= min) return null;
+  const goal = `Défi : le minimum est de ${min} câble${min > 1 ? 's' : ''}.`;
+  const hint = 'Pour le défi, cherche les câbles que tu pourrais éviter en faisant partager des bornes aux composants.';
+
+  // 1. Montage correct mais améliorable : câble inutile, borne partageable.
+  const imps = findImprovements(schema, parts, cables, { conventions: false });
+  const useless = imps.find((x) => x.kind === 'useless-cable');
+  if (useless && useless.kind === 'useless-cable') {
+    return { kind: 'remove-cable', cableId: useless.cableId, reason: 'surplus', text: `${goal} Ce câble ne sert à rien (ses bornes sont déjà reliées autrement) : retire-le.`, hint };
+  }
+  const share = imps.find((x) => x.kind === 'shareable');
+  if (share) {
+    return { kind: 'improve', improvement: share, text: `${goal} ${share.text.replace('Ton montage est correct, mais le', 'Le')}`, hint, rules: ['shared'] };
+  }
+
+  // 2. Sinon, on repart d'un câblage neuf…
+  const meters = new Set(parts.filter((p) => 'state' in p).map((p) => p.id));
+  const extra = cables.find((c) => !c.contact && !meters.has(c.from.partId) && !meters.has(c.to.partId));
+  if (extra) {
+    return { kind: 'remove-cable', cableId: extra.id, reason: 'surplus', text: `${goal} Ce montage ne peut pas y arriver tel quel : on repart d’un câblage neuf. Retire ce câble.`, hint };
+  }
+
+  // 3. … avec les résistances aux places de la disposition optimale.
+  const an = analyse({ ...input, conventions: false });
+  const ids = new Set(parts.map((p) => p.id));
+  const plate = parts.find((p) => p.type === 'plaque');
+  const resistors = an.roles.filter((r) => r.comp.type === 'resistor' && r.nodes[0] && r.nodes[1]);
+  if (!plate) {
+    const pos = layout(schema, [{ key: '#plaque', type: 'plaque', group: resistors.map((r) => r.comp.id) }], parts, input.area ?? DEFAULT_AREA).get('#plaque') as { x: number; y: number };
+    return {
+      kind: 'place',
+      ref: '#plaque',
+      part: { id: uniqueId('aide-plaque', ids), type: 'plaque', x: pos.x, y: pos.y, rotation: 0 },
+      text: `${goal} Pose la plaque expérimentale : les résistances qui partagent des bornes économisent des câbles.`,
+      hint,
+      rules: ['independent'],
+    };
+  }
+  const offPlate = new Map<string, number>();
+  for (const r of an.roles) {
+    if (r.comp.type === 'resistor' || isMeterKind(r.kind)) continue;
+    for (const n of r.nodes) if (n) offPlate.set(n, (offPlate.get(n) ?? 0) + 1);
+  }
+  const target = solvePlate({
+    resistors: resistors.map((r) => ({ id: r.comp.id, a: r.nodes[0] as string, b: r.nodes[1] as string })),
+    fixed: new Map(),
+    occupied: new Map(),
+    offPlate,
+    convention: new Map(),
+  });
+  const contacts = contactsOf(cables, plate.id);
+  const holePos = (h: string) => terminalPosition(plate, PART_SPECS.plaque.terminals.find((t) => t.id === h) ?? PART_SPECS.plaque.terminals[0]);
+  // Résistances mal placées : on déplace d'abord celles dont la place est libre ; si toutes se gênent, on en range une.
+  const moves: { r: Role; b: Binding; t: { ha: string; hb: string; stack: number }; want: Record<string, string>; busy: boolean }[] = [];
+  const atTarget = (partId: string, h: string) =>
+    resistors.some((o) => {
+      const ob = an.bindings.get(o.comp.id);
+      const ot = target.placed.get(o.comp.id);
+      return ob?.partId === partId && ot !== undefined && contacts.get(`${partId}.${ob.terms[0]}`) === ot.ha && contacts.get(`${partId}.${ob.terms[1]}`) === ot.hb && [ot.ha, ot.hb].includes(h);
+    });
+  for (const r of resistors) {
+    const b = an.bindings.get(r.comp.id);
+    const t = target.placed.get(r.comp.id);
+    if (!b || !t) continue;
+    const want: Record<string, string> = { [b.terms[0]]: t.ha, [b.terms[1]]: t.hb };
+    if (b.terms.every((term) => contacts.get(`${b.partId}.${term}`) === want[term])) continue;
+    // Place occupée par une autre pièce qui n'est pas elle-même à sa place définitive.
+    const busy = [t.ha, t.hb].some((h) => cables.some((c) => c.contact && c.from.partId !== b.partId && c.to.partId === plate.id && c.to.terminal === h && !atTarget(c.from.partId, h)));
+    moves.push({ r, b, t, want, busy });
+  }
+  const free = moves.find((m) => !m.busy);
+  if (free) {
+    const { r, b, t, want } = free;
+    const stack = [...target.placed.entries()].filter(([id, o]) => id !== r.comp.id && slotKey(o.ha, o.hb) === slotKey(t.ha, t.hb) && o.stack < t.stack).length;
+    const pose = poseBetween(holePos(want.a), holePos(want.b), stack);
+    return {
+      kind: 'move-part',
+      ref: r.comp.id,
+      partId: b.partId,
+      plateId: plate.id,
+      holes: want,
+      ...pose,
+      text: `${goal} Déplace ${the(roleNoun(r))} entre la ${holeName(t.ha)} et la ${holeName(t.hb)} de la plaque : en partageant ses bornes, elle économise des câbles.`,
+      hint,
+      rules: ['shared'],
+    };
+  }
+  if (moves[0]) {
+    const { r, b } = moves[0];
+    return {
+      kind: 'remove-part',
+      partId: b.partId,
+      reason: 'misplaced',
+      text: `${goal} ${cap(the(roleNoun(r)))} occupe une place qui gêne la disposition optimale : range-la, l’aide la reposera au bon endroit.`,
+      hint,
+    };
+  }
+  return null;
 }
