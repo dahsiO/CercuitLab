@@ -253,3 +253,14 @@ describe('Labo 0 — la plaque expérimentale', () => {
     expect(all).toContain(PLATE_RULES.colors.short);
   });
 });
+
+describe('Textes de l’aide sur la plaque', () => {
+  it('un câble erroné entre deux bornes de la plaque nomme les deux bornes', () => {
+    const m = LABS.find((l) => l.id === 'labo-00')?.manipulations.find((x) => x.id === '0b') as Manipulation;
+    const { end } = build(m);
+    const wrong: Cable = { id: 'faux', from: { partId: 'aide-plaque', terminal: 'p1' }, to: { partId: 'aide-plaque', terminal: 'p4' }, color: 'blue' };
+    const plan = planAssembly({ schema: m.schema, parts: end.parts, cables: [...end.cables, wrong], requiresVerification: true });
+    const rm = plan.find((s) => s.kind === 'remove-cable');
+    expect(rm?.text).toMatch(/borne \S+ du (haut|bas) de la plaque et la borne \S+ du (haut|bas) de la plaque/);
+  });
+});

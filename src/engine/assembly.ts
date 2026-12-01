@@ -520,6 +520,7 @@ function terminalPhrase(parts: readonly BenchPart[], bindings: Map<string, Bindi
   const owner = bound ? roleNoun(bound.role) : partNoun(p);
   if (p.type === 'pot55' || p.type === 'pot2k2' || p.type === 'rheostat') return `la borne ${ref.terminal === 'w' ? 'c (curseur)' : ref.terminal} ${de(owner)}`;
   if (p.type === 'topward' && ref.terminal === 'terre') return `la borne de terre (verte) ${de(owner)}`;
+  if (p.type === 'plaque' && isHole(ref.terminal)) return `la ${holeName(ref.terminal)} de la plaque`;
   if (p.type === 'bornier' || p.type === 'plaque') return the(owner);
   return `la borne ${spec?.label || ref.terminal} ${de(owner)}`;
 }
