@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
+import { autoCableColor, resistorTooltip } from '../engine/equipment';
+import { useCompetenceStore } from '../store/competenceStore';
+import { benchBounds, boundsVisible, clampZoom, fitView, zoomAround } from '../engine/benchDiff';
+import type { BenchSnapshot } from '../store/benchPersistence';
 import { terminalPosition, type BenchPart, type Cable, type CableColor, type TerminalRef } from '../engine/bench';
 import { PART_SPECS, type PartType, type TerminalDef } from '../engine/catalog';
 import { AUTO_STEP_MS, useAssistStore } from '../store/assistStore';
@@ -8,14 +12,17 @@ import { useUiStore } from '../store/uiStore';
 import { useBenchNodes } from './useBenchNodes';
 import { confirmDialog } from '../store/confirmStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
-import { Inspector } from './Inspector';
+import { setBenchCenter } from './benchView';
+import { cablePath } from '../engine/cableGeometry';
+
 import { PartGraphic, SLIDER_MAX, SLIDER_MIN } from './PartGraphic';
 
 /** Étendue maximale de la paillasse (unités = pixels à zoom 1). */
 const BENCH_W = 2400;
 const BENCH_H = 1600;
 const SNAP = 10;
-const ZOOMS = [0.5, 0.6, 0.75, 0.9, 1, 1.15, 1.3];
+/** Facteur d'un cran de zoom (boutons + / −). */
+const ZOOM_STEP = 1.15;
 
 const CABLE_HEX: Record<CableColor, string> = {
   red: '#e0443a',
@@ -48,10 +55,6 @@ function terminalXY(parts: readonly BenchPart[], ref: TerminalRef): { x: number;
   return t ? terminalPosition(p, t) : null;
 }
 
-function cablePath(a: { x: number; y: number }, b: { x: number; y: number }): string {
-  const sag = Math.min(120, 30 + Math.hypot(b.x - a.x, b.y - a.y) * 0.25);
-  return `M ${a.x} ${a.y} C ${a.x} ${a.y + sag}, ${b.x} ${b.y + sag}, ${b.x} ${b.y}`;
-}
 
 export function Paillasse() {
   const parts = useBenchStore((s) => s.parts);
@@ -88,10 +91,23 @@ export function Paillasse() {
   const svgRef = useRef<SVGSVGElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1000, h: 600 });
-  const [zoom, setZoom] = useState(0.9);
-  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  /** Vue : zoom et coin haut-gauche (unités de la paillasse). */
+  const [view, setView] = useState({ zoom: 0.9, x: 0, y: 0 });
+  const zoom = view.zoom;
+  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number; before: BenchSnapshot } | null>(null);
+  /** Déplacement de la vue (glisser sur le fond, ou Espace + glisser). */
+  const pan = useRef<{ cx: number; cy: number; x: number; y: number; moved: boolean; pointerId: number } | null>(null);
+  const [panning, setPanning] = useState(false);
+  const [spaceDown, setSpaceDown] = useState(false);
+  const sliderBefore = useRef<BenchSnapshot | null>(null);
   const [slider, setSlider] = useState<string | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  /** Câble tiré en glissant d'une borne à l'autre (en plus du clic-clic). */
+  const wire = useRef<{ pointerId: number; cx: number; cy: number; moved: boolean } | null>(null);
+  const [wiring, setWiring] = useState(false);
+  /** Borne visée pendant le glisser (halo). */
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const showValues = useCompetenceStore((s) => s.showValues);
 
   const toLocal = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current;
@@ -108,10 +124,69 @@ export function Paillasse() {
     const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
     setSize({ w: el.clientWidth, h: el.clientHeight });
+    setMeasured(true);
     return () => ro.disconnect();
   }, []);
-  const viewW = Math.min(BENCH_W, size.w / zoom);
-  const viewH = Math.min(BENCH_H, size.h / zoom);
+  const viewW = size.w / zoom;
+  const viewH = size.h / zoom;
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  setBenchCenter(view.x + viewW / 2, view.y + viewH / 2);
+
+  /** Ajuste la vue pour voir tout le montage. */
+  const recenter = useCallback(() => {
+    setView(fitView(benchBounds(useBenchStore.getState().parts), sizeRef.current));
+  }, []);
+  /** Zoom autour d'un point de l'écran (curseur), ou du centre de la vue. */
+  const zoomBy = useCallback((factor: number, client?: { x: number; y: number }) => {
+    const svg = svgRef.current;
+    const rect = client && svg ? svg.getBoundingClientRect() : null;
+    setView((v) => {
+      const nz = clampZoom(v.zoom * factor);
+      if (nz === v.zoom) return v;
+      const at =
+        client && rect
+          ? { x: v.x + (client.x - rect.left) / v.zoom, y: v.y + (client.y - rect.top) / v.zoom }
+          : { x: v.x + sizeRef.current.w / 2 / v.zoom, y: v.y + sizeRef.current.h / 2 / v.zoom };
+      return { zoom: nz, ...zoomAround(v, v.zoom, nz, at) };
+    });
+  }, []);
+
+  // Molette : zoom centré sur le curseur (écouteur non passif pour bloquer le défilement de la page).
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      zoomBy(Math.pow(1.0015, -delta), { x: e.clientX, y: e.clientY });
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', onWheel);
+  }, [zoomBy]);
+
+  // Nouvelle manipulation (ou reprise) : vue par défaut, recentrée si une partie du montage serait hors de l'écran.
+  const manipKey = `${lab?.id ?? ''}/${manip?.id ?? ''}`;
+  const [measured, setMeasured] = useState(false);
+  useEffect(() => {
+    if (!measured) return;
+    const b = benchBounds(useBenchStore.getState().parts);
+    const z = 0.9;
+    const { w, h } = sizeRef.current;
+    const visible = boundsVisible(b, { x: 0, y: 40 / z, w: w / z, h: (h - 40) / z });
+    setView(visible ? { zoom: z, x: 0, y: 0 } : fitView(b, sizeRef.current));
+  }, [manipKey, measured]);
+
+  // Pièce posée par l'aide au montage hors de la vue : on recentre.
+  const partCount = parts.length;
+  const prevCount = useRef(partCount);
+  useEffect(() => {
+    if (partCount > prevCount.current) {
+      const b = benchBounds(useBenchStore.getState().parts);
+      if (!boundsVisible(b, { x: view.x, y: view.y, w: viewW, h: viewH })) recenter();
+    }
+    prevCount.current = partCount;
+  }, [partCount]); // eslint-disable-line react-hooks/exhaustive-deps
   // L'aide au montage place les composants dans la partie visible de la paillasse.
   useEffect(() => {
     useAssistStore.setState({ benchView: { width: Math.round(viewW), height: Math.round(viewH) } });
@@ -127,6 +202,13 @@ export function Paillasse() {
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
       const st = useBenchStore.getState();
       const mod = e.ctrlKey || e.metaKey;
+      if (e.key === ' ' && !mod) {
+        // Espace maintenu : glisser déplace la vue (comme dans les logiciels de dessin).
+        if (el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
+        setSpaceDown(true);
+        e.preventDefault();
+        return;
+      }
       if (mod && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
         st.undo();
         e.preventDefault();
@@ -151,8 +233,18 @@ export function Paillasse() {
         st.select(null);
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === ' ') setSpaceDown(false);
+    };
+    const onBlur = () => setSpaceDown(false);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
   }, []);
 
   const onDrop = (e: DragEvent) => {
@@ -171,9 +263,34 @@ export function Paillasse() {
     actions.snapPart(id);
   };
 
+  const startPan = (e: RPointerEvent) => {
+    pan.current = { cx: e.clientX, cy: e.clientY, x: view.x, y: view.y, moved: false, pointerId: e.pointerId };
+    svgRef.current?.setPointerCapture(e.pointerId);
+  };
+
   const onPointerMove = (e: RPointerEvent) => {
+    const pn = pan.current;
+    if (pn && pn.pointerId === e.pointerId) {
+      const dx = e.clientX - pn.cx;
+      const dy = e.clientY - pn.cy;
+      if (!pn.moved && Math.hypot(dx, dy) < 4) return;
+      if (!pn.moved) setPanning(true);
+      pn.moved = true;
+      setView((v) => ({ ...v, x: pn.x - dx / v.zoom, y: pn.y - dy / v.zoom }));
+      return;
+    }
     const p = toLocal(e.clientX, e.clientY);
     if (pending) setPointer(p);
+    const w = wire.current;
+    if (w && w.pointerId === e.pointerId) {
+      if (!w.moved && Math.hypot(e.clientX - w.cx, e.clientY - w.cy) > 6) {
+        w.moved = true;
+        setWiring(true);
+      }
+      const t = terminalAt(e.clientX, e.clientY);
+      setDropTarget(t ? `${t.partId}.${t.terminal}` : null);
+      return;
+    }
     if (slider) {
       const part = parts.find((q) => q.id === slider);
       if (part && 'position' in part) {
@@ -187,8 +304,9 @@ export function Paillasse() {
     }
     if (drag) {
       const spec = PART_SPECS[parts.find((q) => q.id === drag.id)?.type ?? 'resistor'];
-      const x = Math.max(spec.width / 2, Math.min(viewW - spec.width / 2, snap(p.x - drag.dx)));
-      const y = Math.max(spec.height / 2 + 40, Math.min(viewH - spec.height / 2, snap(p.y - drag.dy)));
+      // La pièce reste dans la partie visible de la paillasse (sous la barre d'outils).
+      const x = Math.max(view.x + spec.width / 2, Math.min(view.x + viewW - spec.width / 2, snap(p.x - drag.dx)));
+      const y = Math.max(view.y + spec.height / 2 + 40 / zoom, Math.min(view.y + viewH - spec.height / 2, snap(p.y - drag.dy)));
       actions.movePart(drag.id, x, y);
     }
   };
@@ -196,13 +314,26 @@ export function Paillasse() {
   const startDrag = (e: RPointerEvent, part: BenchPart) => {
     e.stopPropagation();
     actions.select({ kind: 'part', id: part.id });
-    actions.checkpoint();
     const p = toLocal(e.clientX, e.clientY);
-    setDrag({ id: part.id, dx: p.x - part.x, dy: p.y - part.y });
+    const st = useBenchStore.getState();
+    setDrag({ id: part.id, dx: p.x - part.x, dy: p.y - part.y, before: { parts: st.parts, cables: st.cables } });
     svgRef.current?.setPointerCapture(e.pointerId);
   };
 
+  /** Borne sous le pointeur (zone de clic élargie comprise). */
+  const terminalAt = (clientX: number, clientY: number): TerminalRef | null => {
+    const el = document.elementFromPoint(clientX, clientY)?.closest('[data-term]');
+    const key = el?.getAttribute('data-term');
+    if (!key) return null;
+    const [partId, terminal] = key.split('|');
+    return { partId, terminal };
+  };
+
   const pendingXY = pending ? terminalXY(parts, pending) : null;
+  const pendingColor = pending ? (cableColor === 'auto' ? autoCableColor(parts, pending) : cableColor) : 'red';
+  const valuesOn = showValues && !isRealistic();
+  /** Zone de clic invisible : au moins 24 px de diamètre à l'écran, quel que soit le zoom. */
+  const hitR = Math.max(12, 12 / zoom);
   const shortCircuit = sim.solution.issues.some((i) => i.kind === 'short-circuit') || !sim.solution.ok;
   const cc = [...sim.solution.sourceMode.entries()].some(([id, m]) => m === 'CC' && parts.some((p) => p.id === id));
   const open = sim.solution.issues.some((i) => i.kind === 'open-circuit');
@@ -212,18 +343,55 @@ export function Paillasse() {
     <div className="paillasse" ref={boxRef} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${viewW} ${viewH}`}
+        viewBox={`${view.x} ${view.y} ${viewW} ${viewH}`}
         preserveAspectRatio="xMinYMin meet"
+        className={panning ? 'panning' : spaceDown ? 'pan-ready' : undefined}
         onPointerMove={onPointerMove}
-        onPointerUp={() => {
-          if (drag) actions.snapPart(drag.id);
+        onPointerUp={(e) => {
+          const pn = pan.current;
+          if (pn && pn.pointerId === e.pointerId) {
+            pan.current = null;
+            setPanning(false);
+            // Simple clic sur le fond : on désélectionne (comme avant).
+            if (!pn.moved) {
+              actions.select(null);
+              actions.cancelPending();
+            }
+            return;
+          }
+          const w = wire.current;
+          if (w && w.pointerId === e.pointerId) {
+            wire.current = null;
+            setWiring(false);
+            setDropTarget(null);
+            if (w.moved) {
+              // Glisser borne → borne : le câble se termine sur la borne lâchée (ou est abandonné ailleurs).
+              const target = terminalAt(e.clientX, e.clientY);
+              const from = useBenchStore.getState().pending;
+              if (target && from && !(target.partId === from.partId && target.terminal === from.terminal)) actions.clickTerminal(target);
+              else actions.cancelPending();
+            }
+            // Simple clic : la borne reste en attente (clic-clic, ou tap-tap au toucher).
+            return;
+          }
+          if (drag) {
+            actions.snapPart(drag.id);
+            actions.commitHistory(drag.before);
+          }
+          if (slider && sliderBefore.current) actions.commitHistory(sliderBefore.current);
+          sliderBefore.current = null;
           setDrag(null);
           setSlider(null);
         }}
-        onPointerDown={() => {
-          actions.select(null);
-          actions.cancelPending();
+        onPointerDownCapture={(e) => {
+          // Espace maintenu ou bouton du milieu : déplacement de la vue, même au-dessus d'une pièce.
+          if (spaceDown || e.button === 1) {
+            e.stopPropagation();
+            e.preventDefault();
+            startPan(e);
+          }
         }}
+        onPointerDown={(e) => startPan(e)}
         role="application"
         aria-label="Paillasse de laboratoire"
       >
@@ -235,7 +403,7 @@ export function Paillasse() {
             <feGaussianBlur stdDeviation={8} />
           </filter>
         </defs>
-        <rect width={BENCH_W} height={BENCH_H} fill="url(#grid)" />
+        <rect x={-BENCH_W} y={-BENCH_H} width={3 * BENCH_W} height={3 * BENCH_H} fill="url(#grid)" />
 
         {[...parts.filter((p) => p.type === 'plaque'), ...parts.filter((p) => p.type !== 'plaque')].map((p) => {
           const sel = selection?.kind === 'part' && selection.id === p.id;
@@ -275,6 +443,7 @@ export function Paillasse() {
                     strokeWidth={2}
                   />
                 )}
+                {p.type === 'resistor' && valuesOn && <title>{resistorTooltip(p.nominal)}</title>}
                 <PartGraphic
                   part={p}
                   reading={sim.readings.get(p.id)}
@@ -282,7 +451,8 @@ export function Paillasse() {
                   onSliderDown={(e) => {
                     e.stopPropagation();
                     actions.select({ kind: 'part', id: p.id });
-                    actions.checkpoint();
+                    const st = useBenchStore.getState();
+                    sliderBefore.current = { parts: st.parts, cables: st.cables };
                     setSlider(p.id);
                     svgRef.current?.setPointerCapture(e.pointerId);
                   }}
@@ -370,13 +540,22 @@ export function Paillasse() {
           PART_SPECS[p.type].terminals.map((t) => {
             const pos = terminalPosition(p, t);
             const isPending = pending?.partId === p.id && pending.terminal === t.id;
+            const key = `${p.id}.${t.id}`;
+            const aimed = dropTarget === key || (!wiring && hover?.terminal === key);
             return (
               <g
-                key={`${p.id}.${t.id}`}
+                key={key}
+                data-term={`${p.id}|${t.id}`}
                 onPointerDown={(e) => {
                   e.stopPropagation();
+                  const hadPending = useBenchStore.getState().pending !== null;
                   actions.clickTerminal({ partId: p.id, terminal: t.id });
                   setPointer(toLocal(e.clientX, e.clientY));
+                  // Premier appui : on peut aussi glisser jusqu'à la seconde borne.
+                  if (!hadPending) {
+                    wire.current = { pointerId: e.pointerId, cx: e.clientX, cy: e.clientY, moved: false };
+                    svgRef.current?.setPointerCapture(e.pointerId);
+                  }
                 }}
                 onPointerEnter={() => {
                   const key = `${p.id}.${t.id}`;
@@ -385,7 +564,8 @@ export function Paillasse() {
                 onPointerLeave={() => setHover(null)}
                 style={{ cursor: 'crosshair' }}
               >
-                <circle cx={pos.x} cy={pos.y} r={12} fill="transparent" />
+                <circle cx={pos.x} cy={pos.y} r={hitR} fill="transparent" />
+                {aimed && <circle className="terminal-halo" cx={pos.x} cy={pos.y} r={13} fill="rgba(255,203,107,0.22)" stroke="var(--accent-2)" strokeWidth={2.5} pointerEvents="none" />}
                 {(() => {
                   const tint = nodeTint(`${p.id}.${t.id}`);
                   const strong = hoverClass !== null && nodes.classOf(`${p.id}.${t.id}`) === hoverClass;
@@ -409,7 +589,15 @@ export function Paillasse() {
         )}
 
         {pendingXY && pointer && (
-          <path d={cablePath(pendingXY, pointer)} fill="none" stroke={CABLE_HEX[cableColor]} strokeWidth={3} strokeDasharray="8 6" pointerEvents="none" />
+          <path
+            d={cablePath(pendingXY, pointer)}
+            fill="none"
+            stroke={CABLE_HEX[pendingColor]}
+            strokeWidth={wiring ? 4 : 3}
+            strokeDasharray={wiring ? undefined : '8 6'}
+            strokeLinecap="round"
+            pointerEvents="none"
+          />
         )}
       </svg>
 
@@ -434,6 +622,14 @@ export function Paillasse() {
         </button>
         <span className="pill">
           Câble :
+          <button
+            className={`small swatch-auto${cableColor === 'auto' ? ' on' : ''}`}
+            onClick={() => actions.setCableColor('auto')}
+            aria-pressed={cableColor === 'auto'}
+            title="Couleur automatique : noir depuis COM ou −, rouge depuis + / VΩ / A, bleu sinon"
+          >
+            Auto
+          </button>
           {CABLE_CHOICES.map((c) => (
             <button
               key={c}
@@ -441,33 +637,31 @@ export function Paillasse() {
               style={{ background: CABLE_HEX[c] }}
               onClick={() => actions.setCableColor(c)}
               aria-label={`Câble ${CABLE_NAMES[c]}`}
-              title={`Câble ${CABLE_NAMES[c]} (fiches bananes empilables : plusieurs câbles par borne)`}
+              title={`Forcer les câbles en ${CABLE_NAMES[c]} (fiches bananes empilables : plusieurs câbles par borne)`}
             />
           ))}
         </span>
-        <span className="pill muted">
+        <span className="pill muted kbd-hints">
           <span className="kbd">R</span> rotation · <span className="kbd">Suppr</span> ranger · <span className="kbd">Échap</span> annuler ·{' '}
           <span className="kbd">Ctrl+Z</span> / <span className="kbd">Ctrl+Y</span>
         </span>
-        {pending && <span className="pill warn">Clique sur une seconde borne pour terminer le câble</span>}
-        {realistic && <span className="pill warn">Mode réaliste : résistances internes des appareils actives</span>}
-        {shortCircuit && <span className="pill danger">Court-circuit !</span>}
-        {cc && <span className="pill warn">Une alimentation est en limitation de courant (CC)</span>}
-        {open && !shortCircuit && <span className="pill muted">Circuit ouvert</span>}
         <span style={{ flex: 1 }} />
         <span className="pill">
-          <button className="small" onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])} aria-label="Dézoomer">
+          <button className="small" onClick={() => zoomBy(1 / ZOOM_STEP)} aria-label="Dézoomer" title="Dézoomer (ou molette)">
             −
           </button>
-          {Math.round(zoom * 100)} %
-          <button className="small" onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])} aria-label="Zoomer">
+          <span className="zoom-value">{Math.round(zoom * 100)} %</span>
+          <button className="small" onClick={() => zoomBy(ZOOM_STEP)} aria-label="Zoomer" title="Zoomer (ou molette)">
             +
           </button>
         </span>
-        <button className="small" onClick={actions.undo} disabled={past === 0} title="Annuler (Ctrl+Z)" aria-label="Annuler">
+        <button className="small" onClick={recenter} title="Ajuste la vue pour voir tout le montage. Glisse sur le fond (ou Espace + glisser) pour déplacer la vue.">
+          ⌖ Recentrer
+        </button>
+        <button className="small" onClick={() => actions.undo()} disabled={past === 0} title="Annuler (Ctrl+Z)" aria-label="Annuler">
           ↶
         </button>
-        <button className="small" onClick={actions.redo} disabled={future === 0} title="Rétablir (Ctrl+Y)" aria-label="Rétablir">
+        <button className="small" onClick={() => actions.redo()} disabled={future === 0} title="Rétablir (Ctrl+Y)" aria-label="Rétablir">
           ↷
         </button>
         <button
@@ -485,7 +679,14 @@ export function Paillasse() {
         </button>
       </div>
 
-      <Inspector />
+      {/* Messages d'état en surimpression : la barre d'outils ne bouge pas quand ils apparaissent. */}
+      <div className="bench-status" aria-live="polite">
+        {pending && <span className="pill warn">Clique sur une seconde borne pour terminer le câble (Échap pour annuler)</span>}
+        {realistic && <span className="pill warn">Mode réaliste : résistances internes des appareils actives</span>}
+        {shortCircuit && <span className="pill danger">Court-circuit !</span>}
+        {cc && <span className="pill warn">Une alimentation est en limitation de courant (CC)</span>}
+        {open && !shortCircuit && <span className="pill muted">Circuit ouvert</span>}
+      </div>
     </div>
   );
 }

@@ -10,6 +10,8 @@ import { ExperiencePanel } from './components/ExperiencePanel';
 import { Menu } from './components/Menu';
 import { Paillasse } from './components/Paillasse';
 import { Toasts } from './components/Toasts';
+import { RulesSheet, WhyPanel } from './components/Why';
+import { PredictionDialog } from './components/Prediction';
 import { useBenchStore } from './store/benchStore';
 import { COMPETENCES, useCompetenceStore } from './store/competenceStore';
 import { currentLab, useExperimentStore } from './store/experimentStore';
@@ -21,8 +23,12 @@ export function App() {
   const backToMenu = useExperimentStore((s) => s.backToMenu);
   const realistic = useCompetenceStore((s) => s.realistic);
   const setRealistic = useCompetenceStore((s) => s.setRealistic);
+  const showValues = useCompetenceStore((s) => s.showValues);
+  const setShowValues = useCompetenceStore((s) => s.setShowValues);
   const badges = useCompetenceStore((s) => s.badges);
   const setTab = useUiStore((s) => s.setTab);
+  const drawer = useUiStore((s) => s.drawer);
+  const setDrawer = useUiStore((s) => s.setDrawer);
   const lab = currentLab();
   const manipIndex = useExperimentStore((s) => s.manipIndex);
   const forced = view === 'lab' && (lab?.forceRealistic === true || lab?.manipulations[manipIndex]?.forceRealistic === true);
@@ -47,7 +53,20 @@ export function App() {
             <strong>{lab.id === TRAINING_LAB_ID ? lab.title : `Labo ${lab.number} — ${lab.title}`}</strong>
           </>
         )}
+        {view === 'lab' && lab && (
+          <span className="drawer-btns">
+            <button className={`small${drawer === 'armoire' ? ' active' : ''}`} onClick={() => setDrawer(drawer === 'armoire' ? null : 'armoire')} aria-expanded={drawer === 'armoire'}>
+              🧰 Armoire
+            </button>
+            <button className={`small${drawer === 'enonce' ? ' active' : ''}`} onClick={() => setDrawer(drawer === 'enonce' ? null : 'enonce')} aria-expanded={drawer === 'enonce'}>
+              📋 Énoncé
+            </button>
+          </span>
+        )}
         <span className="spacer" />
+        <button className="small rules-btn" onClick={() => useUiStore.getState().setRulesOpen(true)} title="Les règles de sécurité et de mesure du labo, expliquées">
+          📘 Règles d’or
+        </button>
         <label className="toggle" title="Les résistances internes des appareils sont injectées dans le circuit">
           <input
             type="checkbox"
@@ -60,22 +79,61 @@ export function App() {
           />
           Mode réaliste{forced ? ' (imposé)' : ''}
         </label>
+        <label
+          className="toggle"
+          title={
+            realistic || forced
+              ? 'Indisponible en mode réaliste : lis le code couleur, ou mesure !'
+              : 'Au survol d’une résistance : sa valeur et son code couleur décodé'
+          }
+        >
+          <input type="checkbox" checked={showValues && !(realistic || forced)} disabled={realistic || forced} onChange={(e) => setShowValues(e.target.checked)} />
+          Afficher les valeurs
+        </label>
         <button
           className="small"
           onClick={() => {
-            if (view === 'lab') setTab('competences');
+            if (view === 'lab') {
+              setTab('competences');
+              if (window.matchMedia('(max-width: 1100px)').matches) setDrawer('enonce');
+            }
           }}
           title="Compétences obtenues"
         >
           🏅 {earned}/{COMPETENCES.length}
         </button>
+        <details className="topbar-more">
+          <summary aria-label="Options">⋯</summary>
+          <div className="topbar-more-menu">
+            <button className="small" onClick={() => useUiStore.getState().setRulesOpen(true)}>
+              📘 Règles d’or
+            </button>
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={realistic || forced}
+                disabled={forced}
+                onChange={(e) => {
+                  setRealistic(e.target.checked);
+                  useBenchStore.getState().recompute();
+                }}
+              />
+              Mode réaliste{forced ? ' (imposé)' : ''}
+            </label>
+            <label className="toggle">
+              <input type="checkbox" checked={showValues && !(realistic || forced)} disabled={realistic || forced} onChange={(e) => setShowValues(e.target.checked)} />
+              Afficher les valeurs
+            </label>
+          </div>
+        </details>
       </header>
       {view === 'training' ? (
         <Entrainement />
       ) : view === 'menu' || !lab ? (
         <Menu />
       ) : (
-        <div className="lab-layout">
+        <div className={`lab-layout${drawer ? ` drawer-${drawer}` : ''}`}>
+          {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(null)} aria-hidden="true" />}
           <Armoire />
           <div className="center-col">
             <Paillasse />
@@ -88,6 +146,9 @@ export function App() {
       <CodeCouleur />
       <ConfirmDialog />
       <ZoomCadran />
+      <WhyPanel />
+      <RulesSheet />
+      <PredictionDialog />
       <Toasts />
     </div>
   );

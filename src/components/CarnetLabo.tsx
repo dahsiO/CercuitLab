@@ -4,7 +4,10 @@ import { plottedPoints } from '../engine/evaluation';
 import { formatSI } from '../engine/notation';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
 import { PlaqueFigure } from './PlaqueFigure';
+import { WhyButton } from './Why';
+import type { WhyId } from '../content/why';
 import { answerKey, useNotebookStore, type AnswerState } from '../store/notebookStore';
+import { hasLabTutor } from '../engine/tutor/labTutor';
 // Recharts n'est chargé qu'à l'ouverture d'une série de mesures (bundle initial plus léger).
 const Graphique = lazy(() => import('./Graphique').then((m) => ({ default: m.Graphique })));
 
@@ -75,7 +78,9 @@ function QcmQ({ q, k }: { q: QcmQuestion; k: string }) {
   const done = a?.status === 'correct';
   return (
     <div className={`question${statusClass(a)}`}>
-      <div className="prompt">{q.prompt}</div>
+      <div className="prompt">
+        {q.why && <span className="why-chip">Pourquoi ?</span>} {q.prompt}
+      </div>
       {q.figure && <PlaqueFigure figure={q.figure} />}
       <div className="choices" role="radiogroup">
         {q.choices.map((c, i) => (
@@ -91,19 +96,35 @@ function QcmQ({ q, k }: { q: QcmQuestion; k: string }) {
         </button>
       </div>
       <Feedback a={a} />
+      {q.why && a && <WhyButton id={q.why as WhyId} label="Revoir la règle" />}
     </div>
   );
 }
 
-function NumericQ({ q, k }: { q: NumericQuestion; k: string }) {
+const LabTutorOverlay = lazy(() => import('./tutor/LabTutorOverlay'));
+
+function NumericQ({ q, k, labId, manip }: { q: NumericQuestion; k: string; labId: string; manip: Manipulation }) {
   const a = useNotebookStore((s) => s.answers[k]);
   const submit = useExperimentStore((s) => s.submitNumeric);
+  const [tutor, setTutor] = useState(false);
+  const lab = currentLab();
+  const tutorable = hasLabTutor(labId, manip.id, q.id);
   return (
     <div className={`question${statusClass(a)}`}>
       <div className="prompt">{q.prompt}</div>
       <TextAnswer a={a} placeholder={`valeur ${q.unit}`.trim()} onSubmit={(t) => submit(q, t)} />
       {q.hint && <div className="hint">{q.hint}</div>}
       <Feedback a={a} />
+      {tutorable && (
+        <button className="small" style={{ marginTop: 6 }} onClick={() => setTutor(true)}>
+          🧮 Résoudre pas à pas
+        </button>
+      )}
+      {tutor && lab && (
+        <Suspense fallback={null}>
+          <LabTutorOverlay lab={lab} manip={manip} questionId={q.id} onClose={() => setTutor(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -219,7 +240,7 @@ function QuestionView({ q, labId, manip }: { q: Question; labId: string; manip: 
     case 'qcm':
       return <QcmQ q={q} k={k} />;
     case 'numeric':
-      return <NumericQ q={q} k={k} />;
+      return <NumericQ q={q} k={k} labId={labId} manip={manip} />;
     case 'series':
       return <SeriesQ q={q} k={k} />;
   }

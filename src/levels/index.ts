@@ -16,6 +16,8 @@ import labo08 from './labo-08.json';
 import labo09 from './labo-09.json';
 import labo10 from './labo-10.json';
 import { asLab } from './validate';
+import { WHY_QUESTIONS } from '../content/pedagogy';
+import { DEPANNAGE_LAB } from '../content/depannage';
 
 const RAW: [string, unknown][] = [
   ['labo-00.json', labo00],
@@ -31,7 +33,18 @@ const RAW: [string, unknown][] = [
   ['labo-10.json', labo10],
 ];
 
-export const LABS: Lab[] = RAW.map(([file, raw]) => asLab(raw, file)).sort((a, b) => a.number - b.number);
+/** Ajoute aux carnets les questions de compréhension « pourquoi » (content/pedagogy.ts). */
+function withWhyQuestions(lab: Lab): Lab {
+  return {
+    ...lab,
+    manipulations: lab.manipulations.map((m) => {
+      const extra = WHY_QUESTIONS[`${lab.id}/${m.id}`];
+      return extra ? { ...m, questions: [...m.questions, ...extra] } : m;
+    }),
+  };
+}
+
+export const LABS: Lab[] = [...RAW.map(([file, raw]) => withWhyQuestions(asLab(raw, file))), DEPANNAGE_LAB].sort((a, b) => a.number - b.number);
 
 export function getLab(id: string): Lab | undefined {
   return LABS.find((l) => l.id === id);

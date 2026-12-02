@@ -73,7 +73,7 @@ export function wire(m: Manipulation, ammeterOn?: string, reverseAmmeter = false
 export function partFor(c: SchemaComponent, id: string): BenchPart {
   switch (c.type) {
     case 'dc-source':
-      return { id, type: 'topward', ...at, voltage: c.value ?? 5, currentLimit: 1, outputOn: true };
+      return { id, type: 'topward', ...at, voltage: c.value ?? 5, currentLimit: 2, outputOn: true };
     case 'battery':
       return { id, type: 'battery', ...at, emf: 1.52, internalResistance: 0.4 };
     case 'resistor':
@@ -177,7 +177,14 @@ export function play(m: Manipulation, q: MeasureQuestion, opts: PlayOptions = {}
       }
     }
   }
-  const sim = simulate({ ...benchToNetlist(parts, cables), realistic });
+  let sim = simulate({ ...benchToNetlist(parts, cables), realistic });
+  // Courant de plus de 1 A (ex. 7d : 5 Ω sous 5 V) : le Fluke disjoncte, on prend le Wavetek sur son calibre 10 A.
+  if (isCurrent && sim.events.some((e) => e.type === 'protection-tripped')) {
+    const i = parts.findIndex((p) => p.id === 'amm');
+    const ranges = INSTRUMENTS.wavetek.ranges.A ?? [];
+    parts[i] = { id: 'amm', type: 'wavetek', ...at, state: { ...defaultInstrumentState('wavetek'), mode: 'A', range: ranges.length - 1 } } as BenchPart;
+    sim = simulate({ ...benchToNetlist(parts, cables), realistic });
+  }
   const graph = buildBenchGraph(parts, cables);
   const topo = compareTopology(m.schema, graph);
   const meterId = isCurrent ? 'amm' : 'vm';

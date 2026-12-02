@@ -41,3 +41,7 @@ Mis à jour à la fin de l'itération 2. Rien n'a été réellement bloquant. Pa
 Mode entraînement, labos 5 à 10 jouables, matériel réaliste (Topward, plaque, rhéostat à curseur, platine,
 Pekly, code couleur), sauvegarde de la paillasse, modale maison, annuler / rétablir, compétence « montage »
 à 3 montages. Détails dans [RAPPORT-iteration-2.md](RAPPORT-iteration-2.md).
+
+## Après l'itération 3
+- Tuteur : tester sur téléphone ; couvrir les questions calculées à partir des mesures ; Thévenin avec une autre branche de charge ; détail terme à terme aussi pour les étapes de valeur de Thévenin (seule la superposition et Kirchhoff en ont).
+- Aide au montage : déplacer une résistance mal posée pour respecter les contraintes 0d/0d2.

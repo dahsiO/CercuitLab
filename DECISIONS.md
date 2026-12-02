@@ -296,3 +296,153 @@ Journal des choix faits en autonomie, avec leur justification.
 - **Labo 0** : écrit dans `tools/gen_levels.py` *après* les autres labos, pour ne pas décaler le mélange des
   réponses des QCM des labos 1 à 10 (même générateur aléatoire). Le labo d'entraînement se reconnaît
   désormais à son identifiant (il avait aussi le numéro 0).
+
+# Itération 2 (suite) — confort, pédagogie du « pourquoi », URL, responsive
+
+Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusionnée dans `main`).
+
+## Paillasse et vue
+- **Vue = `viewBox` (zoom + coin haut-gauche)**, zoom 25–200 %, centré sur le curseur à la molette (écouteur
+  non passif), sur le centre avec + / −. **Déplacement** : glisser sur le fond (un clic sans mouvement
+  désélectionne et annule le câble en attente), Espace + glisser ou clic du milieu. « ⌖ Recentrer » cadre tout
+  le montage (`fitView`). En changeant de manipulation, la vue revient à 90 % et se recadre si le montage
+  n'est pas visible ; quand l'aide pose une pièce hors de la vue, elle se recadre aussi.
+- **Messages d'état en surimpression** en bas de la paillasse (câble en attente, mode réaliste, court-circuit,
+  CC, circuit ouvert) : la barre d'outils ne bouge plus quand un message apparaît.
+- **Carte d'information (inspecteur) dans le dock**, avant les appareils, fermable par × ou Échap : elle ne
+  couvre plus jamais la paillasse.
+- **Annuler / rétablir** : toast « Annulé : câble − de la Topward → lampe » avec bouton Rétablir (et
+  « Rétabli : … » avec Annuler). La description est calculée en comparant deux paillasses (`describeChange`).
+  Les glisser (pièce, curseur) ne créent qu'une entrée d'historique, au relâchement, et seulement si quelque
+  chose a changé.
+- **Schémas jamais coupés** : le `viewBox` d'un schéma est l'union du dessin et de la boîte réelle du contenu
+  (mesurée avec `getBBox`). Vérifié sur 150 circuits d'entraînement.
+- **Câblage par glisser** d'une borne à l'autre (câble affiché en direct) en plus du clic-clic ; zone de clic
+  invisible d'au moins 24 px à l'écran quel que soit le zoom, halo au survol.
+- **Couleur automatique des câbles** (choix « Auto », par défaut) : noir depuis COM / −, rouge depuis + / VΩ / A,
+  sinon selon la borne d'arrivée, sinon bleu. Les pastilles de couleur forcent une couleur.
+- **Pièces ajoutées par double-clic ou tap** : posées au centre de la vue actuelle (pas à une position fixe qui
+  peut être hors écran).
+
+## Matériel conseillé, valeurs, consignes
+- **Liseré « matériel conseillé »** calculé depuis le schéma de la manipulation (`manipEquipment`) : seulement
+  ce qu'il faut (résistances par valeur, plaque s'il y a des résistances, appareils des questions de mesure).
+- **« Afficher les valeurs »** (désactivé par défaut, indisponible en mode réaliste) : au survol d'une
+  résistance, valeur et code couleur décodé. Cela assouplit la règle de l'itération 1 (« jamais la valeur ») :
+  c'est une option volontaire du joueur, coupée dès que le mode réaliste est actif.
+- **Consigne des sources** : bandeau explicite (« Règle la source sur 6 V (elle démarre à 0 V) »). Les
+  sources démarrent toujours à 0 V ; la valeur 5,77 V vue au test venait d'une ancienne paillasse sauvegardée.
+- **Alerte LEAD** (façon Fluke) : mode A avec le câble sur VΩ, ou mode V / Ω avec un câble sur A → « LEAD »
+  clignote, message, bip (WebAudio) coupable par 🔊 / 🔇 (option sauvegardée).
+
+## Pédagogie du « pourquoi »
+- **Contenu centralisé** dans `src/content/why.ts` (7 sujets : voltmètre en parallèle, ampèremètre en série,
+  ohmmètre hors tension, circuit ouvert / fermé, câbler alimentation éteinte, limite CC, calibre), chacun avec
+  règle, 3 à 5 lignes, conséquence d'une erreur et mini-schéma SVG (`Why.tsx`). Les boutons « Pourquoi ? »
+  sont placés automatiquement après les consignes qui en parlent (mots-clés, `whyTopicsFor`).
+- **Erreurs laissées faire, puis expliquées** (`mistakes.ts`), sans modifier le solveur : on relance la
+  simulation sur une variante (appareil remplacé par un fil, composants retirés) pour savoir si l'appareil est
+  mal placé. Voltmètre en série, ohmmètre sous tension (ERR), ohmmètre sur un composant encore câblé. Limite :
+  R1 // R2 entre les pointes n'est pas signalé (indiscernable d'une mesure volontaire de Req, labo 4b).
+  Chaque erreur compte comme **incident** (« erreur de mesure ») et empêche le badge de la manipulation.
+- **Seul changement du moteur** : un multimètre digital au fusible grillé ne bloque plus que le mode A ; V et Ω
+  fonctionnent encore (comme en vrai : le fusible est dans le circuit du shunt).
+- **Prédictions** (`pedagogy.ts`, 1b, 1c, 1d, 3b, 4c, 4d) : posées au premier allumage de la source de la
+  manipulation, comparées à la réalité quand la question liée du carnet est validée (ou sur « Comparer
+  maintenant »).
+- **Questions « pourquoi »** ajoutées aux carnets par code (`WHY_QUESTIONS`, labos 2 à 5) plutôt que dans les
+  JSON : le générateur Python reste inchangé et ses QCM gardent leur mélange. L'explication est toujours
+  affichée après validation.
+- **Compétence « Comprendre »** : au moins 5 réponses justes du premier coup (questions « pourquoi » ou
+  prédictions) réparties dans au moins 3 labos (`UNDERSTAND_REQUIRED`, `UNDERSTAND_LABS`).
+
+## Labo 11 « Dépannage »
+- Construit en TypeScript (`content/depannage.ts`) : le montage correct est produit par l'aide au montage
+  (`planAssembly`), puis **une** panne est injectée. Nouveau champ `initialBench` d'une manipulation : la
+  paillasse de départ quand rien n'est sauvegardé (et après « Recommencer »).
+- **Pas de vérification obligatoire** (elle donnerait la panne) ; la source arrive réglée, éteinte.
+- Six pannes : câble manquant, K ouvert, ampèremètre sur VΩ, source inversée, court-circuit de R2, 220 Ω à
+  la place de 2,2 kΩ. Question QCM « Quelle était la panne ? » puis mesure de contrôle après réparation.
+
+## URL, partage, responsive
+- **Routage maison** (History API, `router.ts`) plutôt qu'une bibliothèque : 4 routes, aucune dépendance.
+  Changer de labo ou de vue = nouvelle entrée d'historique ; changer de manipulation = remplacement (le bouton
+  retour ne fait pas défiler les manipulations). `/` reprend la dernière session (comportement de
+  l'itération 1) ; une URL explicite l'emporte sur la session.
+- **Open Graph** : `og:image` doit être absolue ; l'URL du site est injectée au build (`VITE_SITE_URL`, sinon
+  `VERCEL_PROJECT_PRODUCTION_URL`). Image 1200×630 générée depuis une page HTML, favicon SVG (source, résistance).
+- **Responsive** : ≤ 1100 px, la paillasse prend toute la largeur, armoire et énoncé deviennent des tiroirs
+  (boutons « 🧰 Armoire » et « 📋 Énoncé ») ; ≤ 820 px, options de l'en-tête dans un menu « ⋯ » ; ≤ 480 px,
+  dock en colonne. Au toucher, le glisser-déposer HTML5 n'existe pas : un tap sur un élément de l'armoire le
+  pose (et ferme le tiroir) ; câblage tap-tap.
+
+# Itération 3
+
+- **Documents du cours** : le cahier cite `docs/syllabus-labos.pdf`, `docs/annexe-exercices.pdf` et
+  `docs/symboles.png`, absents du dépôt. J'ai utilisé le PDF des labos trouvé sur la machine
+  (`laboratoires_T104`, version la plus récente) et `annex.pdf`, copiés dans `docs/`. Le Tableau 1.1 des
+  symboles est à la page 12 du syllabus (pas d'image séparée). Les PDF de `docs/` **ne sont pas versionnés**
+  (`.gitignore`) : 4,7 Mo de documents du cours ; `annex.pdf` reste versionné comme avant.
+- **Rendu des pages** : `pdftoppm` n'est pas installé ; les pages ont été lues directement (lecteur PDF de
+  l'outil) et le texte extrait avec `pdftotext`.
+
+## Plaque expérimentale : arbitrages (bloc 2)
+- **Minimum de câbles prioritaire** (remplace « convention appliquée strictement » et le cas particulier du défi
+  0e) : `solvePlate` classe les dispositions par (câbles, résistances hors plaque, nœuds dont la couleur ne
+  respecte pas la convention, bornes utilisées). La convention n'ajoute plus jamais de borne ni de câble : elle
+  départage seulement des dispositions à nombre de câbles égal. Un circuit à une résistance se monte donc avec
+  2 câbles (au lieu de 3). Le défi 0e garde seulement ce qui lui est propre : partir d'un montage du joueur et
+  le ramener au minimum (`minimizeCables`).
+- **L'ancienne règle reste calculable** (`strictConventions`, `minimumCablesWithConvention`) pour une seule
+  chose : savoir si la convention coûterait un câble. L'indice ne signale une couleur « mal choisie » que s'il
+  existe une disposition qui la respecte avec au plus autant de câbles que le montage du joueur
+  (`conventionAffordable`). Une suggestion « partager une borne » (un câble de moins) n'est plus jamais
+  bloquée par la couleur.
+- **Croisements sur les courbes dessinées** (`cableGeometry.ts`) : la courbe de Bézier d'un câble (la même que
+  celle dessinée par la paillasse) est échantillonnée en 20 segments ; deux câbles se croisent si deux
+  segments se coupent ailleurs qu'à moins de 8 unités d'une borne commune. Un échange d'extrémités n'est
+  proposé que s'il diminue le nombre total de points de croisement.
+- **Contraintes de paillasse par manipulation** (`constraints.ts`, champ `constraints` d'une manipulation) :
+  vérifiées après la vérification topologique, qui reste inchangée. Deux contraintes pour l'instant :
+  `share-both` (deux composants sur les deux mêmes bornes de la plaque) et `share-none` (aucune borne commune).
+  Les composants du schéma sont retrouvés sur la paillasse par leur valeur (unique dans ces manipulations).
+- **0d découpée en deux manipulations** plutôt qu'en deux « étapes » internes : `0d` (empilées) et `0d2`
+  (reliées par des câbles), validées séparément par la vérification habituelle, sans nouveau mécanisme
+  d'étapes. L'identifiant `0d` est conservé pour la première variante (sauvegardes existantes) ; `0d2` reçoit une
+  disposition imposée (comme 0c) pour que l'aide au montage produise bien la variante câblée. Si le montage est
+  juste électriquement mais pas dans la variante demandée, la vérification et l'indice l'expliquent ; l'aide
+  ne déplace pas elle-même la résistance mal placée (voir TODO).
+
+## Schémas alignés sur le syllabus (itération 3, bloc 3)
+
+- Figures comparées une à une : 2.2, 3.2, 3.3, 3.4, 3.6, 4.7, 6.2, 7.2, 8.3, 10.2 et 10.3.
+- **2e / 3d** : Uin, rhéostat 55 Ω en série, ampèremètre, ampoule et voltmètre. Uin réglée à 6 V ; en 3d on fait varier le rhéostat, et « à 6 V » devient « rhéostat au minimum ».
+- **3b** : Uin = 11 V, R1 = 1 kΩ, R2 = 100 Ω, K entre B2 et C1, points A1, A2, B1, B2, C1, C2. A2 = B1 et A1 = C2 sont des alias. Tensions signées UA1A2, UB1B2, UC1C2 et UC1B2, plus le bilan de la maille.
+- **4f** : 8 V, potentiomètre réglé à environ 25 Ω, deux ampoules en parallèle, sans ampèremètre.
+  - On mesure les tensions aux bornes des ampoules et du potentiomètre, avec deux ampoules puis une seule.
+  - Bonne réponse du QCM : L1 brille plus fort quand L2 est dévissée, car le potentiomètre est en série.
+- **6b** : E1 = 10 V, E2 = 8 V (− en haut), R1 = 100 Ω, R2 = 220 Ω, R3 = 390 Ω, nœud A. i1 et i2 entrent dans A, i3 descend. Loi des nœuds : i1 + i2 = i3.
+- **7a** : montage des expériences 2.7 et 2.8 (Uin, potentiomètre réglé sur 30 Ω, ampoule). Le bilan de puissance se fait sur le potentiomètre et l'ampoule.
+- **7d** : 5 Ω sous Uin = 5 V. Le courant dépasse 1 A et le Fluke disjoncte, donc l'énoncé demande le Wavetek (calibre 10 A) et une limite Topward à 2 A. Le kit de test bascule sur le Wavetek dans ce cas.
+- **8a / 8b** : pile LR20, K, ampèremètre, rhéostat X 0–55 Ω comme seule charge. La résistance de protection de 5 Ω est supprimée.
+- **10a–10e** : d'après la figure 10.2, la charge est Rcharge = 390 Ω (entre A et B) et la branche de droite est 2,2 kΩ avec 5 V. Les nœuds N/G deviennent A/B, et ETH, RTH (687,5 Ω) et Pmax sont recalculés.
+- **10f** : figure 10.3, soit 5 V, 1000 Ω + 1000 Ω et Rcharge = 390 Ω entre A et B, sans interrupteur. On compare UAB mesurée avec la prévision de Thévenin (2,5 V, 500 Ω).
+- Étiquettes : « Uin » quand la figure dit Uin (labo 3 aussi), aucun nom de point absent de la figure, masses ajoutées comme dans les figures.
+- Symboles : Schema.tsx dessinait déjà les résistances en zigzag et un seul symbole de source DC (cercle avec + et −, tableau 1.1). Rien à changer.
+
+### Schémas alignés sur le syllabus — suite (labos 1, 4 et 5)
+- 1a–1d suivent les figures 1.2 et 1.3 : source étiquetée « Uin », aucun point nommé, masse. 1c et 1d gardent le potentiomètre en série, comme les figures 1.3a et 1.3b : les questions et les prédictions comparent maintenant à l'ampoule seule de 1a (en parallèle, chaque ampoule brille un peu moins fort, car le potentiomètre prend plus de tension).
+- 4c, 4d et 4e suivent les figures 4.3, 4.5 et 4.6 : source étiquetée par sa valeur, flèches I, i1, i2, masse, sans points. En 4e, les noms suivent la figure : R3 = 100 Ω en série, R1 = 1 kΩ ∥ R2 = 2,2 kΩ (le tuteur de 4e est adapté).
+- Les résistances gardent leur nom (« R1 = 1 kΩ ») parce que l'énoncé du syllabus et les questions les nomment.
+- 4a et 4b n'ont pas de figure dans le syllabus : les points A–D restent, car les questions les citent.
+- Labo 5 suit la figure 5.1 : trois branches verticales, i1 et i2 vers le haut, i3 vers le bas. i2 est donc positif dans le circuit complet ; la question « courant négatif » passe en 5b, où i2' est négatif. 5a demande à la place la loi des nœuds (i1 + i2 = i3).
+- Le mélange des QCM est déterministe : ajouter une question décale l'ordre des choix des labos suivants, sans effet sur les réponses.
+- Labo 9 suit la figure 9.3 (I, masse, sans points). Les appareils de mesure de la figure ne sont pas imposés dans le schéma : l'élève les place lui-même. 2c et 7b n'ont pas de figure : leurs points, que les questions ne citaient pas, sont retirés.
+
+### Tuteur : corrections après test dans le navigateur
+- Aide de niveau 3 : en plus de la solution, une liste explique chaque terme et son signe (champ `details` des étapes). Le sens de parcours d'une maille est annoncé (on monte de M à N par la première branche, on redescend par la seconde) ; l'autre sens reste accepté.
+- Noms visibles : le schéma du tuteur affiche N et M (point et lettre) et les noms des composants (« R1 = 3300 Ω », « E1 = 5 V »). Le schéma des modes Calcul et Labo de l'entraînement reste celui du cours (valeurs seules). Un test vérifie que chaque nom R?/E? cité par une étape figure sur le schéma.
+- Loi des nœuds avec tous les courants du même signe : diagnostic dédié qui rappelle la règle (entrants d'un côté, sortants de l'autre) et souligne les trois termes. Si un seul signe est faux, on désigne toujours ce courant.
+- Le message de vérification reste affiché, grisé, quand le joueur modifie sa réponse (« réponse modifiée : clique sur Vérifier »). Les boutons Vérifier / indice sont placés juste sous la zone de réponse, avant le message et l'aide : rien ne s'insère au-dessus d'eux, ils ne bougent plus sous la souris.
+- Fiches de formules : chaque fiche garde son rappel d'une ligne (« En bref ») et gagne un exemple chiffré complet (données, étapes, résultat, vérification). Les exemples de superposition et de Thévenin reprennent les circuits des figures 5.1 et 10.2. La fiche se ferme avec Échap.
+- Les points 1, 3, 4 et 5 partagent un commit : ils modifient les mêmes fichiers (`circuitTutor.ts`, `Tutor.tsx`), séparer les morceaux aurait demandé un `git add -p` interactif, indisponible ici.

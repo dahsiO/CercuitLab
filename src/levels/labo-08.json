@@ -11,8 +11,7 @@
   ],
   "equipment": [
     "battery",
-    "rheostat",
-    "resistor",
+    "pot55",
     "switch",
     "fluke",
     "wavetek"
@@ -22,10 +21,10 @@
       "id": "8a",
       "title": "Caractéristique U(I) de la pile",
       "instructions": [
-        "Branche la pile, l'interrupteur K, un ampèremètre, le rhéostat 10 Ω (extrémité a + curseur) et une résistance de protection de 5 Ω en série.",
+        "Monte le circuit de la figure 8.3 : la pile LR20 (E, r), l'interrupteur K, un ampèremètre et le rhéostat X 0–55 Ω comme charge.",
         "Place un voltmètre directement aux bornes de la pile.",
-        "K ouvert : mesure la f.é.m. E (aucun courant). K fermé : relève U et I pour au moins 5 positions du curseur.",
-        "Trace U(I) : c'est une droite U = E − r·I. Sa pente vaut −r."
+        "K ouvert : mesure la f.é.m. E (aucun courant). K fermé : relève U et I pour au moins 5 positions du curseur (I entre 0,2 et 0,5 A).",
+        "Ne laisse pas K fermé trop longtemps. Trace U(I) : c'est une droite U = E − r·I. Sa pente vaut −r."
       ],
       "schema": {
         "components": [
@@ -34,10 +33,10 @@
             "type": "battery",
             "nodes": [
               "A",
-              "F"
+              "G"
             ],
             "value": 1.5,
-            "label": "pile"
+            "label": "E"
           },
           {
             "id": "K",
@@ -58,39 +57,29 @@
             "label": "A"
           },
           {
-            "id": "Rh",
+            "id": "X",
             "type": "potentiometer",
             "nodes": [
               "D",
-              "E",
+              "G",
               null
             ],
-            "value": 10,
-            "label": "Rh 10 Ω"
-          },
-          {
-            "id": "R",
-            "type": "resistor",
-            "nodes": [
-              "E",
-              "F"
-            ],
-            "value": 5,
-            "label": "R = 5 Ω"
+            "value": 55,
+            "label": "X"
           },
           {
             "id": "V1",
             "type": "voltmeter",
             "nodes": [
               "A",
-              "F"
+              "G"
             ],
-            "label": "V"
+            "label": "U"
           }
         ],
         "drawing": {
           "width": 480,
-          "height": 260,
+          "height": 250,
           "symbols": [
             {
               "ref": "P",
@@ -126,40 +115,29 @@
               ]
             },
             {
-              "ref": "Rh",
+              "ref": "X",
               "from": [
-                390,
-                80
+                380,
+                90
               ],
               "to": [
-                390,
+                380,
                 170
               ],
               "wiper": [
-                420,
-                125
-              ]
-            },
-            {
-              "ref": "R",
-              "from": [
-                300,
-                220
-              ],
-              "to": [
-                200,
-                220
+                410,
+                130
               ]
             },
             {
               "ref": "V1",
               "from": [
-                130,
-                120
+                140,
+                110
               ],
               "to": [
-                130,
-                180
+                140,
+                170
               ]
             }
           ],
@@ -173,6 +151,12 @@
               50
             ],
             [
+              60,
+              160,
+              60,
+              210
+            ],
+            [
               160,
               50,
               200,
@@ -181,72 +165,44 @@
             [
               280,
               50,
-              390,
+              380,
               50,
-              390,
-              80
+              380,
+              90
             ],
             [
-              420,
-              125,
-              440,
-              125,
-              440,
-              220,
-              300,
-              220
-            ],
-            [
-              200,
-              220,
+              410,
+              130,
+              430,
+              130,
+              430,
+              210,
               60,
-              220,
-              60,
-              160
+              210
             ],
             [
               60,
               75,
-              130,
+              140,
               75,
-              130,
-              120
+              140,
+              110
             ],
             [
-              130,
-              180,
-              130,
-              220
+              140,
+              170,
+              140,
+              210
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "D",
-              "at": [
-                300,
-                38
-              ]
-            },
-            {
-              "text": "E",
-              "at": [
-                452,
-                120
-              ]
-            },
-            {
-              "text": "F",
-              "at": [
-                44,
-                236
-              ]
+                320,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
           ],
           "dots": [
@@ -255,8 +211,14 @@
               75
             ],
             [
-              130,
-              220
+              140,
+              210
+            ]
+          ],
+          "grounds": [
+            [
+              260,
+              210
             ]
           ]
         }
@@ -286,7 +248,7 @@
             "symbol": "I",
             "quantity": {
               "kind": "current-through",
-              "component": "R"
+              "component": "X"
             },
             "unit": "A"
           },
@@ -322,10 +284,10 @@
           "prompt": "Pourquoi la tension de la pile baisse-t-elle quand elle débite ?",
           "choices": [
             "Le voltmètre consomme du courant",
-            "Une partie de la f.é.m. est perdue dans sa résistance interne : U = E − r·I",
-            "La pile se vide instantanément"
+            "La pile se vide instantanément",
+            "Une partie de la f.é.m. est perdue dans sa résistance interne : U = E − r·I"
           ],
-          "answer": 1,
+          "answer": 2,
           "explanation": "Une pile réelle = source idéale E en série avec une résistance r."
         }
       ]
@@ -334,8 +296,8 @@
       "id": "8b",
       "title": "Deux piles en série",
       "instructions": [
-        "Branche deux piles en série (le + de la première sur le − de la seconde), puis le même circuit de charge.",
-        "K ouvert : mesure la f.é.m. totale. K fermé : mesure U et I pour un réglage du rhéostat.",
+        "Place deux piles en série (le + de la première sur le − de la seconde) dans le montage de la figure 8.3.",
+        "K ouvert : mesure la f.é.m. totale. K fermé : mesure U et I pour un réglage du rhéostat X.",
         "Calcule la résistance interne totale r = (E − U)/I."
       ],
       "schema": {
@@ -345,7 +307,7 @@
             "type": "battery",
             "nodes": [
               "M",
-              "F"
+              "G"
             ],
             "value": 1.5,
             "label": "pile 1"
@@ -379,39 +341,29 @@
             "label": "A"
           },
           {
-            "id": "Rh",
+            "id": "X",
             "type": "potentiometer",
             "nodes": [
               "D",
-              "E",
+              "G",
               null
             ],
-            "value": 10,
-            "label": "Rh 10 Ω"
-          },
-          {
-            "id": "R",
-            "type": "resistor",
-            "nodes": [
-              "E",
-              "F"
-            ],
-            "value": 5,
-            "label": "R = 5 Ω"
+            "value": 55,
+            "label": "X"
           },
           {
             "id": "V1",
             "type": "voltmeter",
             "nodes": [
               "A",
-              "F"
+              "G"
             ],
-            "label": "V"
+            "label": "U"
           }
         ],
         "drawing": {
           "width": 480,
-          "height": 260,
+          "height": 250,
           "symbols": [
             {
               "ref": "P2",
@@ -439,58 +391,47 @@
               "ref": "K",
               "from": [
                 100,
-                40
+                50
               ],
               "to": [
                 160,
-                40
+                50
               ]
             },
             {
               "ref": "A1",
               "from": [
                 200,
-                40
+                50
               ],
               "to": [
                 280,
-                40
+                50
               ]
             },
             {
-              "ref": "Rh",
+              "ref": "X",
               "from": [
-                390,
-                80
+                380,
+                90
               ],
               "to": [
-                390,
+                380,
                 170
               ],
               "wiper": [
-                420,
-                125
-              ]
-            },
-            {
-              "ref": "R",
-              "from": [
-                300,
-                220
-              ],
-              "to": [
-                200,
-                220
+                410,
+                130
               ]
             },
             {
               "ref": "V1",
               "from": [
-                130,
+                140,
                 110
               ],
               "to": [
-                130,
+                140,
                 170
               ]
             }
@@ -500,41 +441,9 @@
               60,
               70,
               60,
-              40,
+              50,
               100,
-              40
-            ],
-            [
-              160,
-              40,
-              200,
-              40
-            ],
-            [
-              280,
-              40,
-              390,
-              40,
-              390,
-              80
-            ],
-            [
-              420,
-              125,
-              440,
-              125,
-              440,
-              220,
-              300,
-              220
-            ],
-            [
-              200,
-              220,
-              60,
-              220,
-              60,
-              190
+              50
             ],
             [
               60,
@@ -544,50 +453,73 @@
             ],
             [
               60,
-              55,
+              190,
+              60,
+              210
+            ],
+            [
+              160,
+              50,
+              200,
+              50
+            ],
+            [
+              280,
+              50,
+              380,
+              50,
+              380,
+              90
+            ],
+            [
+              410,
               130,
-              55,
+              430,
               130,
+              430,
+              210,
+              60,
+              210
+            ],
+            [
+              60,
+              60,
+              140,
+              60,
+              140,
               110
             ],
             [
-              130,
+              140,
               170,
-              130,
-              220
+              140,
+              210
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                34
-              ]
-            },
-            {
-              "text": "M",
-              "at": [
-                44,
-                130
-              ]
-            },
-            {
-              "text": "F",
-              "at": [
-                44,
-                236
-              ]
+                320,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
           ],
           "dots": [
             [
               60,
-              55
+              60
             ],
             [
-              130,
-              220
+              140,
+              210
+            ]
+          ],
+          "grounds": [
+            [
+              260,
+              210
             ]
           ]
         }
@@ -602,7 +534,7 @@
             "kind": "voltage-between",
             "nodes": [
               "A",
-              "F"
+              "G"
             ]
           },
           "unit": "V",
@@ -619,7 +551,7 @@
             "kind": "voltage-between",
             "nodes": [
               "A",
-              "F"
+              "G"
             ]
           },
           "unit": "V",
@@ -634,7 +566,7 @@
           "prompt": "K fermé : courant I",
           "quantity": {
             "kind": "current-through",
-            "component": "R"
+            "component": "X"
           },
           "unit": "A",
           "requires": {
@@ -660,8 +592,8 @@
           "id": "serie",
           "prompt": "Deux piles en série :",
           "choices": [
-            "la f.é.m. reste celle d'une pile",
             "les f.é.m. s'additionnent, la résistance interne reste celle d'une pile",
+            "la f.é.m. reste celle d'une pile",
             "les f.é.m. et les résistances internes s'additionnent"
           ],
           "answer": 2,

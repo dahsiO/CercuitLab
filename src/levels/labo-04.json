@@ -15,6 +15,7 @@
     "resistor",
     "bornier",
     "bulb",
+    "pot55",
     "fluke",
     "wavetek"
   ],
@@ -350,7 +351,7 @@
       "id": "4c",
       "title": "Diviseur de tension",
       "instructions": [
-        "Monte le diviseur de tension : 10 V, R1 = 1 kΩ et R2 = 100 Ω en série.",
+        "Câble le circuit de la figure 4.3 : 10 V, R1 = 1 kΩ et R2 = 100 Ω en série.",
         "Calcule U2 théorique, puis mesure U1 et U2."
       ],
       "schema": {
@@ -360,10 +361,10 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "C"
+              "G"
             ],
             "value": 10,
-            "label": "E = 10 V"
+            "label": "10 V"
           },
           {
             "id": "R1",
@@ -380,7 +381,7 @@
             "type": "resistor",
             "nodes": [
               "B",
-              "C"
+              "G"
             ],
             "value": 100,
             "label": "R2 = 100 Ω"
@@ -452,33 +453,20 @@
               170
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                16
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                314,
-                136
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                264
-              ]
+                60,
+                70
+              ],
+              "dir": "up",
+              "label": "I"
             }
           ],
-          "dots": [
+          "grounds": [
             [
-              300,
-              132
+              110,
+              250
             ]
           ]
         }
@@ -534,8 +522,8 @@
       "id": "4d",
       "title": "Diviseur de courant",
       "instructions": [
-        "Monte R1 = 1 kΩ et R2 = 2,2 kΩ en parallèle sur la source (10 V).",
-        "Insère successivement l'ampèremètre en série dans la branche de la source, de R1, puis de R2."
+        "Câble le circuit de la figure 4.5 : R1 = 1 kΩ et R2 = 2,2 kΩ en parallèle sur la source (10 V).",
+        "Insère successivement l'ampèremètre en série dans la branche de la source (I), de R1 (i1), puis de R2 (i2)."
       ],
       "schema": {
         "components": [
@@ -544,17 +532,17 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "B"
+              "G"
             ],
             "value": 10,
-            "label": "E = 10 V"
+            "label": "10 V"
           },
           {
             "id": "R1",
             "type": "resistor",
             "nodes": [
               "A",
-              "B"
+              "G"
             ],
             "value": 1000,
             "label": "R1 = 1 kΩ"
@@ -564,7 +552,7 @@
             "type": "resistor",
             "nodes": [
               "A",
-              "B"
+              "G"
             ],
             "value": 2200,
             "label": "R2 = 2,2 kΩ"
@@ -589,22 +577,22 @@
               "ref": "R1",
               "from": [
                 200,
-                90
+                80
               ],
               "to": [
                 200,
-                170
+                160
               ]
             },
             {
               "ref": "R2",
               "from": [
                 340,
-                90
+                80
               ],
               "to": [
                 340,
-                170
+                160
               ]
             }
           ],
@@ -613,59 +601,75 @@
               60,
               100,
               60,
-              50,
+              40,
               340,
-              50,
+              40,
               340,
-              90
+              80
             ],
             [
               200,
-              50,
+              40,
               200,
-              90
+              80
             ],
             [
               340,
-              170,
+              160,
               340,
-              210,
+              215,
               60,
-              210,
+              215,
               60,
               160
             ],
             [
               200,
-              170,
+              160,
               200,
-              210
+              215
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
+                60,
+                70
+              ],
+              "dir": "up",
+              "label": "I"
             },
             {
-              "text": "B",
               "at": [
-                44,
-                226
-              ]
+                200,
+                190
+              ],
+              "dir": "down",
+              "label": "i1"
+            },
+            {
+              "at": [
+                340,
+                190
+              ],
+              "dir": "down",
+              "label": "i2"
             }
           ],
           "dots": [
             [
               200,
-              50
+              40
             ],
             [
               200,
-              210
+              215
+            ]
+          ],
+          "grounds": [
+            [
+              110,
+              215
             ]
           ]
         }
@@ -697,7 +701,7 @@
         {
           "type": "measure",
           "id": "i1",
-          "prompt": "Courant I1 dans R1",
+          "prompt": "Courant i1 dans R1",
           "quantity": {
             "kind": "current-through",
             "component": "R1"
@@ -707,7 +711,7 @@
         {
           "type": "measure",
           "id": "i2",
-          "prompt": "Courant I2 dans R2",
+          "prompt": "Courant i2 dans R2",
           "quantity": {
             "kind": "current-through",
             "component": "R2"
@@ -717,7 +721,7 @@
         {
           "type": "qcm",
           "id": "noeuds",
-          "prompt": "Que vaut I1 + I2 ?",
+          "prompt": "Que vaut i1 + i2 ?",
           "choices": [
             "0",
             "I/2",
@@ -732,8 +736,8 @@
       "id": "4e",
       "title": "Circuit mixte 12 V",
       "instructions": [
-        "Monte R1 = 100 Ω en série avec l'association parallèle R2 = 1 kΩ // R3 = 2,2 kΩ, sous 12 V.",
-        "Mesure le courant total et les tensions."
+        "Câble le circuit de la figure 4.6 : R3 = 100 Ω en série avec l'association parallèle R1 = 1 kΩ // R2 = 2,2 kΩ, sous 12 V.",
+        "Mesure le courant total I et les tensions."
       ],
       "schema": {
         "components": [
@@ -745,17 +749,27 @@
               "C"
             ],
             "value": 12,
-            "label": "E = 12 V"
+            "label": "12 V"
           },
           {
-            "id": "R1",
+            "id": "R3",
             "type": "resistor",
             "nodes": [
               "A",
               "B"
             ],
             "value": 100,
-            "label": "R1 = 100 Ω"
+            "label": "R3 = 100 Ω"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "B",
+              "C"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
           },
           {
             "id": "R2",
@@ -764,18 +778,8 @@
               "B",
               "C"
             ],
-            "value": 1000,
-            "label": "R2 = 1 kΩ"
-          },
-          {
-            "id": "R3",
-            "type": "resistor",
-            "nodes": [
-              "B",
-              "C"
-            ],
             "value": 2200,
-            "label": "R3 = 2,2 kΩ"
+            "label": "R2 = 2,2 kΩ"
           }
         ],
         "drawing": {
@@ -794,36 +798,36 @@
               ]
             },
             {
-              "ref": "R1",
+              "ref": "R3",
               "from": [
-                120,
-                50
+                110,
+                40
               ],
               "to": [
-                220,
-                50
+                210,
+                40
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                290,
+                80
+              ],
+              "to": [
+                290,
+                160
               ]
             },
             {
               "ref": "R2",
               "from": [
-                290,
-                90
-              ],
-              "to": [
-                290,
-                170
-              ]
-            },
-            {
-              "ref": "R3",
-              "from": [
                 390,
-                90
+                80
               ],
               "to": [
                 390,
-                170
+                160
               ]
             }
           ],
@@ -832,72 +836,75 @@
               60,
               100,
               60,
-              50,
-              120,
-              50
+              40,
+              110,
+              40
             ],
             [
-              220,
-              50,
-              390,
-              50,
-              390,
-              90
-            ],
-            [
-              290,
-              50,
-              290,
-              90
-            ],
-            [
-              390,
-              170,
-              390,
               210,
+              40,
+              390,
+              40,
+              390,
+              80
+            ],
+            [
+              290,
+              40,
+              290,
+              80
+            ],
+            [
+              390,
+              160,
+              390,
+              215,
               60,
-              210,
+              215,
               60,
               160
             ],
             [
               290,
-              170,
+              160,
               290,
-              210
+              215
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
+                250,
+                40
+              ],
+              "dir": "right",
+              "label": "I"
             },
             {
-              "text": "B",
               "at": [
-                240,
-                38
-              ]
+                290,
+                190
+              ],
+              "dir": "down",
+              "label": "i1"
             },
             {
-              "text": "C",
               "at": [
-                44,
-                226
-              ]
+                390,
+                190
+              ],
+              "dir": "down",
+              "label": "i2"
             }
           ],
           "dots": [
             [
               290,
-              50
+              40
             ],
             [
               290,
-              210
+              215
             ]
           ]
         }
@@ -918,12 +925,22 @@
         {
           "type": "measure",
           "id": "i",
-          "prompt": "Courant total",
+          "prompt": "Courant total I",
           "quantity": {
             "kind": "current-through",
-            "component": "R1"
+            "component": "R3"
           },
           "unit": "A"
+        },
+        {
+          "type": "measure",
+          "id": "u3",
+          "prompt": "Tension aux bornes de R3",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "R3"
+          },
+          "unit": "V"
         },
         {
           "type": "measure",
@@ -936,19 +953,9 @@
           "unit": "V"
         },
         {
-          "type": "measure",
-          "id": "u2",
-          "prompt": "Tension aux bornes de R2",
-          "quantity": {
-            "kind": "voltage-across",
-            "component": "R2"
-          },
-          "unit": "V"
-        },
-        {
           "type": "qcm",
           "id": "par",
-          "prompt": "Les tensions aux bornes de R2 et de R3 sont…",
+          "prompt": "Les tensions aux bornes de R1 et de R2 sont…",
           "choices": [
             "nulles",
             "différentes",
@@ -961,10 +968,11 @@
     },
     {
       "id": "4f",
-      "title": "Ampoules en parallèle : en dévisser une",
+      "title": "Retour sur les ampoules : deux ampoules en parallèle",
       "instructions": [
-        "Monte deux ampoules en parallèle sous 6 V, avec un ampèremètre en série avec la source.",
-        "Mesure le courant total, puis dévisse L2 et mesure-le à nouveau."
+        "Monte le circuit de la figure 4.7 : Uin en série avec le potentiomètre 0–55 Ω, qui alimente deux ampoules en parallèle.",
+        "Règle le potentiomètre sur environ 25 Ω (à l'ohmmètre, hors circuit) et la source sur 8 V.",
+        "Mesure la tension aux bornes des ampoules et du potentiomètre, puis dévisse L2 et refais les mesures."
       ],
       "schema": {
         "components": [
@@ -973,17 +981,28 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "B"
+              "G"
             ],
-            "value": 6,
-            "label": "E = 6 V"
+            "value": 8,
+            "label": "Uin"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 55,
+            "label": "0–55 Ω"
           },
           {
             "id": "L1",
             "type": "bulb",
             "nodes": [
-              "A",
-              "B"
+              "B",
+              "G"
             ],
             "label": "L1"
           },
@@ -991,14 +1010,14 @@
             "id": "L2",
             "type": "bulb",
             "nodes": [
-              "A",
-              "B"
+              "B",
+              "G"
             ],
             "label": "L2"
           }
         ],
         "drawing": {
-          "width": 400,
+          "width": 440,
           "height": 250,
           "symbols": [
             {
@@ -1013,24 +1032,39 @@
               ]
             },
             {
-              "ref": "L1",
+              "ref": "P",
               "from": [
-                200,
-                90
+                110,
+                50
               ],
               "to": [
                 200,
+                50
+              ],
+              "wiper": [
+                155,
+                20
+              ]
+            },
+            {
+              "ref": "L1",
+              "from": [
+                300,
+                90
+              ],
+              "to": [
+                300,
                 170
               ]
             },
             {
               "ref": "L2",
               "from": [
-                340,
+                390,
                 90
               ],
               "to": [
-                340,
+                390,
                 170
               ]
             }
@@ -1041,55 +1075,55 @@
               100,
               60,
               50,
-              340,
+              110,
+              50
+            ],
+            [
+              155,
+              20,
+              250,
+              20,
+              250,
               50,
-              340,
+              390,
+              50,
+              390,
               90
             ],
             [
-              200,
+              300,
               50,
-              200,
+              300,
               90
             ],
             [
-              340,
+              300,
               170,
-              340,
+              300,
+              210
+            ],
+            [
+              390,
+              170,
+              390,
               210,
               60,
               210,
               60,
               160
-            ],
-            [
-              200,
-              170,
-              200,
-              210
             ]
-          ],
-          "labels": [
-            {
-              "text": "A",
-              "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                44,
-                226
-              ]
-            }
           ],
           "dots": [
             [
-              200,
+              300,
               50
             ],
+            [
+              300,
+              210
+            ]
+          ],
+          "grounds": [
             [
               200,
               210
@@ -1101,13 +1135,27 @@
       "questions": [
         {
           "type": "measure",
-          "id": "i2",
-          "prompt": "Courant total, deux ampoules vissées",
+          "id": "rp",
+          "prompt": "Résistance du potentiomètre réglée sur ≈ 25 Ω",
           "quantity": {
-            "kind": "current-through",
-            "component": "E"
+            "kind": "resistance-of",
+            "component": "P"
           },
-          "unit": "A",
+          "unit": "Ω",
+          "target": {
+            "value": 25,
+            "tolerance": 3
+          }
+        },
+        {
+          "type": "measure",
+          "id": "ul2",
+          "prompt": "Deux ampoules vissées : tension aux bornes des ampoules",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "L1"
+          },
+          "unit": "V",
           "requires": {
             "component": "L2",
             "state": "screwed"
@@ -1115,41 +1163,63 @@
         },
         {
           "type": "measure",
-          "id": "i1",
-          "prompt": "Courant total, L2 dévissée",
+          "id": "up2",
+          "prompt": "Deux ampoules vissées : tension aux bornes du potentiomètre",
           "quantity": {
-            "kind": "current-through",
-            "component": "E"
+            "kind": "voltage-between",
+            "nodes": [
+              "A",
+              "B"
+            ]
           },
-          "unit": "A",
+          "unit": "V",
+          "requires": {
+            "component": "L2",
+            "state": "screwed"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "ul1",
+          "prompt": "L2 dévissée : tension aux bornes de L1",
+          "quantity": {
+            "kind": "voltage-across",
+            "component": "L1"
+          },
+          "unit": "V",
           "requires": {
             "component": "L2",
             "state": "unscrewed"
           }
         },
         {
-          "type": "numeric",
-          "id": "rapport",
-          "prompt": "Rapport I(2 ampoules) / I(1 ampoule)",
-          "unit": "",
-          "expected": {
-            "kind": "quotient",
-            "numerator": "i2",
-            "denominator": "i1"
+          "type": "measure",
+          "id": "up1",
+          "prompt": "L2 dévissée : tension aux bornes du potentiomètre",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "A",
+              "B"
+            ]
           },
-          "tolerance": 0.03
+          "unit": "V",
+          "requires": {
+            "component": "L2",
+            "state": "unscrewed"
+          }
         },
         {
           "type": "qcm",
           "id": "lum",
           "prompt": "Quand on dévisse L2, L1…",
           "choices": [
-            "continue de briller de la même façon",
             "brille plus fort",
+            "brille exactement de la même façon",
             "s'éteint"
           ],
           "answer": 0,
-          "explanation": "L1 reste sous la même tension ; seul le courant total change."
+          "explanation": "Le courant total diminue, donc la chute de tension dans le potentiomètre aussi : L1 reçoit une plus grande partie de Uin."
         }
       ]
     }

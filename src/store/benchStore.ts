@@ -24,6 +24,13 @@ import { buildBenchGraph, topologySignature, type BenchGraph } from '../engine/t
 import { useCompetenceStore } from './competenceStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
 import { toast } from './toastStore';
+import { describeChange } from '../engine/benchDiff';
+import { autoCableColor } from '../engine/equipment';
+import { detectMistakes } from '../engine/mistakes';
+import { PREDICTIONS } from '../content/pedagogy';
+import { useNotebookStore } from './notebookStore';
+import type { WhyId } from '../content/why';
+import { useUiStore } from './uiStore';
 import { loadBench, maxIdNumber, saveBench, type BenchSnapshot } from './benchPersistence';
 
 /** Omit distributif : conserve les propriétés propres à chaque type de pièce. */
@@ -41,7 +48,8 @@ interface BenchState {
   cables: Cable[];
   selection: Selection;
   pending: TerminalRef | null;
-  cableColor: CableColor;
+  /** Couleur des prochains câbles : 'auto' = selon la borne de départ (noir depuis COM / −, rouge depuis + / VΩ / A). */
+  cableColor: CableColor | 'auto';
   sim: SimulationResult;
   graph: BenchGraph;
   signature: string;
@@ -55,7 +63,7 @@ interface BenchState {
   select: (sel: Selection) => void;
   clickTerminal: (ref: TerminalRef) => void;
   cancelPending: () => void;
-  setCableColor: (c: CableColor) => void;
+  setCableColor: (c: CableColor | 'auto') => void;
   updatePart: (id: string, patch: PartPatch) => void;
   setOutput: (id: string, on: boolean) => void;
   setMode: (id: string, mode: MeasureMode) => void;
@@ -68,14 +76,19 @@ interface BenchState {
   future: BenchSnapshot[];
   /** Mémorise l'état actuel avant une modification (pour Ctrl+Z). */
   checkpoint: () => void;
-  undo: () => void;
-  redo: () => void;
+  /** Ajoute à l'historique l'état d'avant un geste (glisser, curseur), seulement s'il a changé quelque chose. */
+  commitHistory: (before: BenchSnapshot) => void;
+  /** Annule (avec un toast « Annulé : … » et un bouton Rétablir, sauf `silent`). */
+  undo: (silent?: boolean) => void;
+  redo: (silent?: boolean) => void;
   /** Charge la paillasse sauvegardée pour cette clé (labo/manipulation), si elle existe. */
   restore: (key: string) => boolean;
   /** Vide la paillasse et sa sauvegarde. */
   resetFor: (key: string) => void;
   /** Paillasse vide, sans historique (manipulation jamais montée). */
   loadEmpty: () => void;
+  /** Charge un montage donné (paillasse initiale d'une manipulation), sans historique. */
+  loadSnapshot: (snap: BenchSnapshot) => void;
   /** Enclenche une résistance posée sur deux bornes de la plaque expérimentale. */
   snapPart: (id: string) => void;
   /** Exécute une action de l'aide au montage (une seule entrée dans l'historique : Ctrl+Z l'annule). */
@@ -146,6 +159,11 @@ function defaultPart(type: PartType, id: string, x: number, y: number, opts: New
   }
 }
 
+/** Bouton « Pourquoi ? » d'un toast d'erreur. */
+const why = (id: WhyId) => ({ label: 'Pourquoi ?', run: () => useUiStore.getState().openWhy(id) });
+/** Erreurs de mesure en cours (signalées une fois, re-signalées si elles réapparaissent). */
+const activeMistakes = new Set<string>();
+
 /** Rhéostats déjà signalés en surchauffe (pour ne pas répéter l'avertissement). */
 const overheated = new Set<string>();
 export const RHEOSTAT_MAX_CURRENT = 2;
@@ -179,7 +197,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     cables: [],
     selection: null,
     pending: null,
-    cableColor: 'red',
+    cableColor: 'auto',
     sim: emptySim,
     graph: emptyGraph,
     signature: '',
@@ -188,10 +206,24 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     future: [],
     checkpoint: () =>
       set((s) => ({ past: [...s.past, { parts: s.parts, cables: s.cables }].slice(-HISTORY_LIMIT), future: [] })),
-    undo: () => {
+    commitHistory: (before) => {
+      const { parts, cables } = get();
+      if (before.parts === parts && before.cables === cables) return;
+      set((s) => ({ past: [...s.past, before].slice(-HISTORY_LIMIT), future: [] }));
+    },
+    undo: (silent = false) => {
       const { past, parts, cables } = get();
       const prev = past[past.length - 1];
-      if (!prev) return;
+      if (!prev) {
+        if (!silent) toast('info', 'Rien à annuler.', { key: 'history' });
+        return;
+      }
+      if (!silent) {
+        toast('info', `Annulé : ${describeChange(prev, { parts, cables })}`, {
+          key: 'history',
+          action: { label: 'Rétablir', run: () => get().redo() },
+        });
+      }
       mutate((s) => ({
         past: past.slice(0, -1),
         future: [...s.future, { parts, cables }],
@@ -200,10 +232,16 @@ export const useBenchStore = create<BenchState>()((set, get) => {
         pending: null,
       }));
     },
-    redo: () => {
+    redo: (silent = false) => {
       const { future, parts, cables } = get();
       const next = future[future.length - 1];
       if (!next) return;
+      if (!silent) {
+        toast('info', `Rétabli : ${describeChange({ parts, cables }, next)}`, {
+          key: 'history',
+          action: { label: 'Annuler', run: () => get().undo() },
+        });
+      }
       mutate((s) => ({
         future: future.slice(0, -1),
         past: [...s.past, { parts, cables }],
@@ -219,6 +257,11 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       set({ parts: snap.parts, cables: snap.cables, past: [], future: [], selection: null, pending: null });
       get().recompute();
       return true;
+    },
+    loadSnapshot: (snap) => {
+      counter = Math.max(counter, maxIdNumber(snap));
+      set({ parts: snap.parts, cables: snap.cables, past: [], future: [], selection: null, pending: null });
+      get().recompute();
     },
     loadEmpty: () => {
       set({ parts: [], cables: [], past: [], future: [], selection: null, pending: null });
@@ -270,7 +313,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     },
     select: (sel) => set({ selection: sel }),
     clickTerminal: (ref) => {
-      const { pending, cableColor } = get();
+      const { pending, cableColor, parts } = get();
       if (!pending) {
         set({ pending: ref });
         return;
@@ -282,7 +325,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       get().checkpoint();
       const id = newId('cable');
       mutate((s) => ({
-        cables: [...s.cables, { id, from: pending, to: ref, color: cableColor }],
+        cables: [...s.cables, { id, from: pending, to: ref, color: cableColor === 'auto' ? autoCableColor(parts, pending, ref) : cableColor }],
         pending: null,
         selection: { kind: 'cable', id },
       }));
@@ -297,6 +340,12 @@ export const useBenchStore = create<BenchState>()((set, get) => {
         const manip = currentManip();
         if (manip?.requiresVerification && exp.verifiedSignature !== get().signature) {
           toast('warning', 'Comme au labo : fais d’abord vérifier ton montage (bouton « Faire vérifier le montage ») avant d’allumer la source.');
+          return;
+        }
+        // « Prédis avant de mesurer » : la prédiction est demandée avant le premier allumage.
+        const key = benchKey();
+        if (key && PREDICTIONS[key] && !useNotebookStore.getState().predictions[key]) {
+          useUiStore.getState().askPrediction({ key, partId: id });
           return;
         }
       }
@@ -383,7 +432,11 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       if (exp.verifiedSignature !== null && signature !== exp.verifiedSignature) {
         exp.invalidateVerification();
         if (manip?.requiresVerification && anySupplyOn(parts)) {
-          toast('warning', 'Tu modifies le montage sous tension ! Au labo, on coupe la source avant de recâbler. Le montage devra être re-vérifié.');
+          toast('warning', 'Tu modifies le montage sous tension ! Au labo, on coupe la source avant de recâbler. Le montage devra être re-vérifié.', {
+            action: why('alim-eteinte'),
+            duration: 9000,
+          });
+          exp.recordIncident('error');
         }
       }
 
@@ -407,7 +460,12 @@ export const useBenchStore = create<BenchState>()((set, get) => {
             if (def.protection === 'cutout') {
               toast('danger', `Le disjoncteur de l’${def.name} a sauté ! Courant ou tension trop grand pour le calibre. Corrige le branchement ou le calibre, puis réarme-le.`);
             } else {
-              toast('danger', `Le fusible du ${def.name} a fondu (${ev.current.toFixed(2)} A dans le shunt) ! Un ampèremètre se branche en série, jamais en parallèle, avec un calibre suffisant. Remplace le fusible.`);
+              const cc = [...sim.solution.sourceMode.values()].includes('CC');
+              toast(
+                'danger',
+                `Le fusible du ${def.name} a fondu (${ev.current.toFixed(2)} A dans le shunt) !${cc ? ' L’alimentation est passée en limitation de courant (CC).' : ''} Un ampèremètre se branche en série, jamais en parallèle, avec un calibre suffisant. Il reste inutilisable en A= tant que tu n’as pas remplacé le fusible.`,
+                { action: why('amperemetre-serie') },
+              );
             }
             exp.recordIncident(def.protection === 'cutout' ? 'cutout' : 'fuse');
           } else {
@@ -432,6 +490,17 @@ export const useBenchStore = create<BenchState>()((set, get) => {
           toast('warning', `Le rhéostat est traversé par ${i.toFixed(2)} A, plus que les 2 A admissibles : le bobinage surchauffe ! Augmente la résistance ou baisse la tension.`);
         } else if (i <= RHEOSTAT_MAX_CURRENT) overheated.delete(p.id);
       }
+      // Erreurs de mesure : on laisse la conséquence physique se produire, puis on l'explique.
+      const mistakes = graph.voltmeters.length + graph.ohmmeters.length > 0 ? detectMistakes(parts, cables, graph, sim, isRealistic()) : [];
+      const now = new Set(mistakes.map((m) => `${m.kind}:${m.instrumentId}`));
+      for (const m of mistakes) {
+        const key = `${m.kind}:${m.instrumentId}`;
+        if (activeMistakes.has(key)) continue;
+        toast('danger', m.message, { action: why(m.topic), duration: 10000 });
+        exp.recordIncident('error');
+      }
+      activeMistakes.clear();
+      now.forEach((k) => activeMistakes.add(k));
       set({ parts, sim, graph, signature });
       scheduleSave();
     },

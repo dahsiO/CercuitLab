@@ -57,6 +57,16 @@ interface NotebookState {
   setSeriesFeedback: (key: string, feedback: string[]) => void;
   setSlope: (key: string, a: AnswerState) => void;
   clearLab: (labId: string) => void;
+  /** Prédictions « Prédis avant de mesurer » (`labId/manipId`). */
+  predictions: Record<string, PredictionState>;
+  setPrediction: (key: string, p: PredictionState) => void;
+}
+
+export interface PredictionState {
+  choice: number;
+  correct: boolean;
+  /** Comparaison avec la réalité affichée. */
+  revealed?: boolean;
 }
 
 export const answerKey = (labId: string, manipId: string, questionId: string) => `${labId}/${manipId}/${questionId}`;
@@ -76,6 +86,8 @@ export const useNotebookStore = create<NotebookState>()(
       series: {},
       aids: {},
       plateRulesSeen: [],
+      predictions: {},
+      setPrediction: (key, p) => set((s) => ({ predictions: { ...s.predictions, [key]: p } })),
       markRulesSeen: (rules) =>
         set((s) => (rules.every((r) => s.plateRulesSeen.includes(r)) ? s : { plateRulesSeen: [...new Set([...s.plateRulesSeen, ...rules])] })),
       countAid: (manipKey, kind) =>

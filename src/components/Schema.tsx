@@ -6,12 +6,27 @@
  * voltmètre, interrupteur, masse.
  */
 
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { drawingNodes } from '../engine/nodes';
 import type { Point, Schema as SchemaT, SchemaComponent, SchemaSymbol } from '../engine/experiment';
 
 const INK = '#1d1b17';
+/** Marge à droite avant la première mesure (étiquettes des composants verticaux au bord). */
 const SCHEMA_RIGHT_MARGIN = 60;
+/** Marge autour du contenu réel (traits, étiquettes, flèches). */
+const SCHEMA_PAD = 6;
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** viewBox qui contient le dessin nominal ET tout ce qui est réellement dessiné (étiquettes comprises). */
+export function schemaViewBox(width: number, height: number, content: Box | null): Box {
+  if (!content) return { x: 0, y: 0, w: width + SCHEMA_RIGHT_MARGIN, h: height };
+  const x0 = Math.min(0, content.x - SCHEMA_PAD);
+  const y0 = Math.min(0, content.y - SCHEMA_PAD);
+  const x1 = Math.max(width, content.x + content.w + SCHEMA_PAD);
+  const y1 = Math.max(height, content.y + content.h + SCHEMA_PAD);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
 const DIR_ANGLE = { right: 0, down: 90, left: 180, up: 270 } as const;
 
 /** « i1 » → i avec l'indice 1 ; « UAB » reste tel quel. */
@@ -202,16 +217,122 @@ export interface SchemaNodeOverlay {
   focus?: { node: string; color: string } | null;
 }
 
-export function Schema({ schema, overlay }: { schema: SchemaT; overlay?: SchemaNodeOverlay }) {
+/** Mise en évidence pour le tuteur pas à pas (étape en cours). */
+export interface SchemaDecor {
+  lit?: ReadonlySet<string>;
+  /** Sources remplacées par un fil (animation). */
+  wired?: ReadonlySet<string>;
+  /** Composants retirés (charge enlevée). */
+  hidden?: ReadonlySet<string>;
+  /** Composant survolé (depuis l'équation). */
+  hover?: string | null;
+  onComponentClick?: (id: string) => void;
+  onComponentHover?: (id: string | null) => void;
+  mesh?: { components: string[]; clockwise: boolean; label: string };
+  merge?: { components: string[]; label: string };
+  arrowsLit?: boolean;
+}
+
+function DecoratedSymbol({ sym, decor, children }: { sym: SchemaSymbol; decor: SchemaDecor; children: ReactNode }) {
+  const id = sym.ref;
+  const [x1, y1] = sym.from;
+  const [x2, y2] = sym.to;
+  const wired = decor.wired?.has(id);
+  const hidden = decor.hidden?.has(id);
+  const lit = decor.lit?.has(id) || decor.hover === id;
+  const cls = ['tut-sym', lit ? 'lit' : '', decor.hover === id ? 'hover' : '', hidden ? 'gone' : '', wired ? 'wired' : '', decor.onComponentClick && !hidden ? 'clickable' : '']
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <g
+      className={cls}
+      onClick={decor.onComponentClick && !hidden ? () => decor.onComponentClick?.(id) : undefined}
+      onMouseEnter={decor.onComponentHover ? () => decor.onComponentHover?.(id) : undefined}
+      onMouseLeave={decor.onComponentHover ? () => decor.onComponentHover?.(null) : undefined}
+    >
+      {lit && !hidden && <line className="tut-glow" x1={x1} y1={y1} x2={x2} y2={y2} />}
+      <g className="tut-body">{children}</g>
+      {wired && <line className="tut-wire-in" x1={x1} y1={y1} x2={x2} y2={y2} />}
+      {decor.onComponentClick && !hidden && <line className="tut-hit" x1={x1} y1={y1} x2={x2} y2={y2} />}
+      <title>{wired ? `${id} : remplacée par un fil` : hidden ? `${id} : retiré` : id}</title>
+    </g>
+  );
+}
+
+function symbolBox(symbols: SchemaSymbol[], ids: string[]): Box | null {
+  const pts = symbols.filter((s) => ids.includes(s.ref)).flatMap((s) => [s.from, s.to]);
+  if (pts.length === 0) return null;
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+function DecorOverlay({ decor, symbols }: { decor: SchemaDecor; symbols: SchemaSymbol[] }) {
+  const out: ReactElement[] = [];
+  if (decor.merge) {
+    const b = symbolBox(symbols, decor.merge.components);
+    if (b) {
+      const pad = 16;
+      out.push(
+        <g key="merge" className="tut-merge" pointerEvents="none">
+          <rect x={b.x - pad} y={b.y - pad} width={b.w + 2 * pad} height={b.h + 2 * pad} rx={12} />
+          <text x={b.x + b.w / 2} y={b.y - pad - 6} textAnchor="middle">
+            {decor.merge.label}
+          </text>
+        </g>,
+      );
+    }
+  }
+  if (decor.mesh) {
+    const mids = symbols.filter((s) => decor.mesh?.components.includes(s.ref)).map((s) => [(s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2]);
+    if (mids.length) {
+      const cx = mids.reduce((a, p) => a + p[0], 0) / mids.length;
+      const cy = mids.reduce((a, p) => a + p[1], 0) / mids.length;
+      const r = 20;
+      const dir = decor.mesh.clockwise ? 1 : -1;
+      out.push(
+        <g key="mesh" className="tut-mesh" transform={`translate(${cx} ${cy})`} pointerEvents="none">
+          <g className={decor.mesh.clockwise ? 'spin-cw' : 'spin-ccw'}>
+            <path d={`M ${r} 0 A ${r} ${r} 0 1 ${dir > 0 ? 1 : 0} ${r * Math.cos(-1.1 * dir)} ${r * Math.sin(-1.1 * dir)}`} fill="none" />
+            <path className="head" d={`M ${r * Math.cos(-1.1 * dir)} ${r * Math.sin(-1.1 * dir)} l ${-6 * dir} ${-5} l ${8 * dir} ${-1} z`} />
+          </g>
+          <text x={0} y={0} textAnchor="middle" dominantBaseline="central">
+            {decor.mesh.label}
+          </text>
+        </g>,
+      );
+    }
+  }
+  return <>{out}</>;
+}
+
+export function Schema({ schema, overlay, decor }: { schema: SchemaT; overlay?: SchemaNodeOverlay; decor?: SchemaDecor }) {
   const d = schema.drawing;
   const geometry = useMemo(() => drawingNodes(schema), [schema]);
+  const contentRef = useRef<SVGGElement>(null);
+  const [content, setContent] = useState<Box | null>(null);
+  // Mesure du contenu après rendu : aucune étiquette (ex. « 1000 Ω » au bord droit) n'est coupée.
+  useLayoutEffect(() => {
+    const g = contentRef.current;
+    if (!g || typeof g.getBBox !== 'function') return;
+    try {
+      const b = g.getBBox();
+      const next = { x: b.x, y: b.y, w: b.width, h: b.height };
+      setContent((prev) => (prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h ? prev : next));
+    } catch {
+      // getBBox indisponible (SVG non affiché) : on garde la marge par défaut.
+    }
+  });
   if (!d) return null;
   const cours = d.style === 'cours';
   const byId = new Map(schema.components.map((c) => [c.id, c]));
+  const vb = schemaViewBox(d.width, d.height, content);
   return (
     <div className="schema-box">
-      {/* Marge à droite : les étiquettes des composants verticaux placés au bord ne sont pas coupées. */}
-      <svg viewBox={`0 0 ${d.width + (cours ? 0 : SCHEMA_RIGHT_MARGIN)} ${d.height}`} width="100%" role="img" aria-label="Schéma du circuit">
+      <svg viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} width="100%" role="img" aria-label="Schéma du circuit" data-content-box={content ? `${content.x} ${content.y} ${content.w} ${content.h}` : undefined}>
+        <g ref={contentRef}>
         {overlay &&
           [...geometry].map(([node, g]) => {
             const focused = overlay.focus?.node === node;
@@ -236,7 +357,15 @@ export function Schema({ schema, overlay }: { schema: SchemaT; overlay?: SchemaN
         ))}
         {d.symbols.map((s) => {
           const comp = byId.get(s.ref);
-          return comp ? <Symbol key={s.ref} sym={s} comp={comp} others={d.symbols} cours={cours} /> : null;
+          if (!comp) return null;
+          const el = <Symbol key={s.ref} sym={s} comp={comp} others={d.symbols} cours={cours} />;
+          return decor ? (
+            <DecoratedSymbol key={s.ref} sym={s} decor={decor}>
+              {el}
+            </DecoratedSymbol>
+          ) : (
+            el
+          );
         })}
         {(d.dots ?? []).map(([x, y], i) => (
           <circle key={i} cx={x} cy={y} r={4} fill={INK} />
@@ -258,7 +387,7 @@ export function Schema({ schema, overlay }: { schema: SchemaT; overlay?: SchemaN
           const horizontal = Math.abs(uy) < 0.3;
           const [lx, ly] = a.labelAt ?? [x + (horizontal ? 0 : 14), y + (horizontal ? -12 : 0)];
           return (
-            <g key={`arrow-${i}`}>
+            <g key={`arrow-${i}`} className={decor?.arrowsLit ? 'tut-arrow-lit' : undefined}>
               <path d={`M ${tip[0]} ${tip[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} Z`} fill={cours ? INK : '#1f5fbf'} />
               <text
                 x={lx}
@@ -278,6 +407,8 @@ export function Schema({ schema, overlay }: { schema: SchemaT; overlay?: SchemaN
             {l.text}
           </text>
         ))}
+        {decor && <DecorOverlay decor={decor} symbols={d.symbols} />}
+        </g>
       </svg>
     </div>
   );

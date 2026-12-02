@@ -61,28 +61,28 @@
           }
         ],
         "drawing": {
-          "width": 400,
+          "width": 420,
           "height": 250,
           "symbols": [
             {
               "ref": "E",
               "from": [
                 60,
-                100
+                110
               ],
               "to": [
                 60,
-                160
+                170
               ]
             },
             {
               "ref": "r",
               "from": [
-                140,
+                120,
                 50
               ],
               "to": [
-                260,
+                240,
                 50
               ]
             },
@@ -90,64 +90,57 @@
               "ref": "X",
               "from": [
                 340,
-                90
+                100
               ],
               "to": [
                 340,
-                170
+                180
               ]
             }
           ],
           "wires": [
             [
               60,
-              100,
+              110,
               60,
               50,
-              140,
+              120,
               50
             ],
             [
-              260,
+              240,
               50,
               340,
               50,
               340,
-              90
+              100
             ],
             [
               340,
-              170,
+              180,
               340,
-              210,
+              215,
               60,
-              210,
+              215,
               60,
-              160
+              170
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                352,
-                44
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
+                280,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
+          ],
+          "grounds": [
+            [
+              200,
+              215
+            ]
           ]
         }
       },
@@ -251,28 +244,28 @@
           }
         ],
         "drawing": {
-          "width": 400,
+          "width": 420,
           "height": 250,
           "symbols": [
             {
               "ref": "E",
               "from": [
                 60,
-                100
+                110
               ],
               "to": [
                 60,
-                160
+                170
               ]
             },
             {
               "ref": "r",
               "from": [
-                140,
+                120,
                 50
               ],
               "to": [
-                260,
+                240,
                 50
               ]
             },
@@ -280,64 +273,57 @@
               "ref": "X",
               "from": [
                 340,
-                90
+                100
               ],
               "to": [
                 340,
-                170
+                180
               ]
             }
           ],
           "wires": [
             [
               60,
-              100,
+              110,
               60,
               50,
-              140,
+              120,
               50
             ],
             [
-              260,
+              240,
               50,
               340,
               50,
               340,
-              90
+              100
             ],
             [
               340,
-              170,
+              180,
               340,
-              210,
+              215,
               60,
-              210,
+              215,
               60,
-              160
+              170
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                352,
-                44
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
+                280,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
+          ],
+          "grounds": [
+            [
+              200,
+              215
+            ]
           ]
         }
       },
@@ -395,10 +381,10 @@
           "prompt": "Pourquoi la méthode U = E/2 donne-t-elle la résistance interne ?",
           "choices": [
             "Parce que la puissance est nulle",
-            "Parce que le courant est maximal",
-            "Si U = E/2, la chute dans r vaut aussi E/2 : r et X sont parcourues par le même courant, donc X = r"
+            "Si U = E/2, la chute dans r vaut aussi E/2 : r et X sont parcourues par le même courant, donc X = r",
+            "Parce que le courant est maximal"
           ],
-          "answer": 2,
+          "answer": 1,
           "explanation": "Diviseur de tension : U = E·X/(r + X) = E/2 ⇔ X = r."
         }
       ]

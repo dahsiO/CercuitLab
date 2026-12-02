@@ -16,7 +16,7 @@ import { wire } from './playthroughKit';
 
 const m = LABS.find((l) => l.id === 'labo-00')?.manipulations.find((x) => x.id === '0e') as Manipulation;
 const MIN = minimumCables(m.schema);
-const challenge = { schema: m.schema, requiresVerification: true, conventions: false, minimizeCables: true };
+const challenge = { schema: m.schema, requiresVerification: true, minimizeCables: true };
 
 function finish(start: BenchState): { end: BenchState; steps: number } {
   const steps = planAssembly({ ...challenge, ...start });
@@ -34,10 +34,10 @@ function expectMinimal(start: BenchState, label: string) {
   expect(planAssembly({ ...challenge, ...end, verified: true }), label).toEqual([]);
 }
 
-/** Montage du planificateur ordinaire (avec la convention de couleur : plus de câbles que le minimum). */
+/** Montage avec la convention de couleur IMPOSÉE (ancienne règle : un câble de plus que le minimum). */
 function conventional(): BenchState {
   let st: BenchState = { parts: [], cables: [] };
-  for (const s of planAssembly({ schema: m.schema, parts: [], cables: [], requiresVerification: false })) st = applyAssemblyAction(st, s);
+  for (const s of planAssembly({ schema: m.schema, parts: [], cables: [], requiresVerification: false, strictConventions: true })) st = applyAssemblyAction(st, s);
   return st;
 }
 
@@ -75,7 +75,13 @@ describe('Défi 0e : l’aide aboutit toujours au minimum de câbles', () => {
 
   it('depuis une paillasse vide', () => expectMinimal({ parts: [], cables: [] }, 'vide'));
 
-  it('depuis le montage avec la convention de couleur (câbles en trop)', () => {
+  it('l’aide ordinaire atteint déjà le minimum : la convention ne coûte plus de câble', () => {
+    let st: BenchState = { parts: [], cables: [] };
+    for (const s of planAssembly({ schema: m.schema, parts: [], cables: [], requiresVerification: false })) st = applyAssemblyAction(st, s);
+    expect(circuitCableCount(st.parts, st.cables)).toBe(MIN);
+  });
+
+  it('depuis un montage qui impose la convention de couleur (câble en trop)', () => {
     const st = conventional();
     expect(circuitCableCount(st.parts, st.cables)).toBeGreaterThan(MIN);
     const first = nextAssemblyStep({ ...challenge, ...st });

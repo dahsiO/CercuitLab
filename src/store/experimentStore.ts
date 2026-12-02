@@ -26,6 +26,7 @@ import { linearRegression } from '../engine/linalg';
 import { formatSI, parseNumber } from '../engine/notation';
 import { circuitCableCount, minimumCables } from '../engine/assembly';
 import { compareTopology } from '../engine/topology';
+import { firstViolation } from '../engine/constraints';
 import { TRAINING_LAB_ID } from '../engine/trainingLab';
 import { LABS } from '../levels';
 import { benchKey, flushBenchSave, useBenchStore } from './benchStore';
@@ -35,7 +36,8 @@ import { answerKey, isAssisted, useNotebookStore, type AnswerState } from './not
 import { toast } from './toastStore';
 import { useTrainingStore } from './trainingStore';
 
-export type IncidentKind = 'fuse' | 'cutout' | 'bulb';
+/** Incidents d'une manipulation ; `error` = erreur de mesure laissée faire puis expliquée (voltmètre en série…). */
+export type IncidentKind = 'fuse' | 'cutout' | 'bulb' | 'error';
 export type Incidents = Record<IncidentKind, number>;
 
 interface ExperimentState {
@@ -96,7 +98,9 @@ function restoreBench(): boolean {
   const key = benchKey();
   const bench = useBenchStore.getState();
   if (key && bench.restore(key)) return true;
-  bench.loadEmpty();
+  const initial = currentManip()?.initialBench;
+  if (initial) bench.loadSnapshot(initial);
+  else bench.loadEmpty();
   return false;
 }
 
@@ -113,7 +117,7 @@ export function restoreSession(): void {
     useExperimentStore.setState({ view: 'training', dynamicLab: s.dynamicLab });
   }
 }
-const noIncidents = (): Incidents => ({ fuse: 0, cutout: 0, bulb: 0 });
+const noIncidents = (): Incidents => ({ fuse: 0, cutout: 0, bulb: 0, error: 0 });
 
 function competenceOf(q: Quantity): CompetenceId {
   if (q.kind === 'current-through') return 'courant';
@@ -126,7 +130,13 @@ const COMPETENCE_LABEL: Record<CompetenceId, string> = {
   tension: 'Mesurer une tension',
   resistance: 'Mesurer une résistance',
   montage: 'Monter en autonomie',
+  comprendre: 'Comprendre',
 };
+
+/** Réponse juste du premier coup à une question « pourquoi » ou une prédiction : compétence « Comprendre ». */
+export function recordUnderstanding(key: string): void {
+  if (useCompetenceStore.getState().recordUnderstanding(key)) toast('success', `Compétence obtenue : ${COMPETENCE_LABEL.comprendre} !`);
+}
 
 /** Mesures validées du labo (pour les calculs) : `qid` (manipulation courante) et `manip/qid`. */
 function recordedMeasures(lab: Lab, manip: Manipulation): Map<string, RecordedMeasure> {
@@ -240,6 +250,8 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const key = benchKey();
       if (!ctx || !key) return;
       useBenchStore.getState().resetFor(key);
+      // Dépannage : on retrouve le montage en panne de départ.
+      if (ctx.manip.initialBench) useBenchStore.getState().loadSnapshot(ctx.manip.initialBench);
       useNotebookStore.getState().clearManip(ctx.lab.id, ctx.manip.id);
       set({ lastVerification: null, verifiedSignature: null });
     },
@@ -259,7 +271,10 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const key = manipKey(lab, manip);
       const attempts = (get().verifyAttempts[key] ?? 0) + 1;
       const bench = useBenchStore.getState();
-      const res = compareTopology(manip.schema, bench.graph);
+      const topo = compareTopology(manip.schema, bench.graph);
+      // Contraintes propres à la manipulation (ex. 0d : bornes partagées ou non), en plus des nœuds.
+      const violation = topo.ok ? firstViolation(manip.schema, manip.constraints, bench.parts, bench.cables) : null;
+      const res = violation ? { ok: false, messages: [violation.message] } : topo;
       // Défi « moins de câbles » : score du joueur et minimum possible.
       const messages = [...res.messages];
       if (res.ok && manip.challenge === 'min-cables') {
@@ -310,7 +325,7 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const key = manipKey(ctx.lab, ctx.manip);
       set((s) => {
         const cur = s.incidents[key] ?? noIncidents();
-        return { incidents: { ...s.incidents, [key]: { ...cur, [kind]: cur[kind] + 1 } } };
+        return { incidents: { ...s.incidents, [key]: { ...noIncidents(), ...cur, [kind]: (cur[kind] ?? 0) + 1 } } };
       });
     },
 
@@ -339,7 +354,7 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       nb.setAnswer(key, answer);
       if (!ev.ok) return;
       const incidents = get().incidents[manipKey(lab, manip)] ?? noIncidents();
-      const clean = incidents.fuse + incidents.cutout + incidents.bulb === 0;
+      const clean = incidents.fuse + incidents.cutout + incidents.bulb + (incidents.error ?? 0) === 0;
       if (attempts === 1 && ev.adequateRange && clean) {
         const c = competenceOf(q.quantity);
         if (useCompetenceStore.getState().award(c, `${lab.title} — ${q.prompt}`)) {
@@ -358,13 +373,17 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const prev = nb.answers[key];
       if (prev?.status === 'correct') return;
       const ok = choice === q.answer;
-      nb.setAnswer(key, {
-        status: ok ? 'correct' : 'wrong',
-        attempts: (prev?.attempts ?? 0) + 1,
-        input: String(choice),
-        choice,
-        feedback: ok ? ['Bonne réponse.', q.explanation] : ['Ce n’est pas la bonne réponse. Réfléchis encore (ou fais l’expérience !).'],
-      });
+      const attempts = (prev?.attempts ?? 0) + 1;
+      // Question « pourquoi » : l'explication s'affiche toujours, bonne ou mauvaise réponse.
+      const feedback = q.why
+        ? ok
+          ? ['Bonne réponse.', q.explanation]
+          : [`Ce n’est pas la bonne réponse. La bonne réponse : « ${q.choices[q.answer]} ».`, q.explanation]
+        : ok
+          ? ['Bonne réponse.', q.explanation]
+          : ['Ce n’est pas la bonne réponse. Réfléchis encore (ou fais l’expérience !).'];
+      nb.setAnswer(key, { status: ok ? 'correct' : 'wrong', attempts, input: String(choice), choice, feedback });
+      if (ok && q.why && attempts === 1) recordUnderstanding(key);
       if (ok) checkCompletion(lab, manip);
     },
 

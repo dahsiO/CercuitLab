@@ -2,9 +2,32 @@ import { useState, type DragEvent, type ReactNode } from 'react';
 import { PART_SPECS, RESISTOR_VALUES, type PartType } from '../engine/catalog';
 import { useAssistStore } from '../store/assistStore';
 import { useBenchStore } from '../store/benchStore';
-import { currentLab, useExperimentStore } from '../store/experimentStore';
+import { manipEquipment, resistorTooltip } from '../engine/equipment';
+import { isRealistic } from '../store/benchStore';
+import { useCompetenceStore } from '../store/competenceStore';
+import { currentLab, currentManip, useExperimentStore } from '../store/experimentStore';
 import { useUiStore } from '../store/uiStore';
 import { ResistorIcon } from './ResistorBody';
+import { dropPoint } from './benchView';
+
+/** Ajoute la pièce au centre de la vue ; au toucher, referme le tiroir pour voir la paillasse. */
+function addAtCenter(type: PartType, opts?: { nominal: number }) {
+  const { x, y } = dropPoint();
+  useBenchStore.getState().addPart(type, x, y, opts);
+  useUiStore.getState().setDrawer(null);
+}
+
+/** Dernier type de pointeur utilisé sur l'armoire (souris, doigt, stylet). */
+let lastPointer = 'mouse';
+/** Au toucher (pas de glisser-déposer HTML5) : un tap sur un élément le pose sur la paillasse. */
+const tapToAdd = (add: () => void) => ({
+  onPointerUp: (e: { pointerType: string }) => {
+    lastPointer = e.pointerType;
+  },
+  onClick: () => {
+    if (lastPointer === 'touch' || lastPointer === 'pen') add();
+  },
+});
 
 export const DRAG_MIME = 'application/x-circuitlab';
 
@@ -46,15 +69,15 @@ function Drawer({ title, children, initiallyOpen = true, types = [] }: { title: 
 
 function Item({ type, suggested, label }: { type: PartType; suggested: boolean; label?: string }) {
   const openCard = useUiStore((s) => s.openCard);
-  const addPart = useBenchStore((s) => s.addPart);
   const target = useAssistTarget();
   return (
     <div
       className={`item${suggested ? ' suggested' : ''}${target?.type === type ? ' assist-target' : ''}`}
       draggable
       onDragStart={(e) => onDragStart(e, { type })}
-      onDoubleClick={() => addPart(type, 250 + Math.round(Math.random() * 30) * 10, 200 + Math.round(Math.random() * 20) * 10)}
-      title="Glisse sur la paillasse (ou double-clic)"
+      onDoubleClick={() => addAtCenter(type)}
+      {...tapToAdd(() => addAtCenter(type))}
+      title="Glisse sur la paillasse (ou double-clic, ou tap au toucher)"
     >
       <span className="name">{label ?? PART_SPECS[type].name}</span>
       <button
@@ -74,11 +97,15 @@ function Item({ type, suggested, label }: { type: PartType; suggested: boolean; 
 
 export function Armoire() {
   useExperimentStore((s) => s.labId);
-  const equipment = new Set(currentLab()?.equipment ?? []);
-  const addPart = useBenchStore((s) => s.addPart);
+  useExperimentStore((s) => s.manipIndex);
+  useCompetenceStore((s) => s.realistic);
+  const showValues = useCompetenceStore((s) => s.showValues) && !isRealistic();
+  const lab = currentLab();
+  // Liseré « conseillé » : seulement le matériel que la manipulation en cours utilise vraiment.
+  const needed = lab ? manipEquipment(lab, currentManip()) : { types: new Set<PartType>(), resistors: new Set<number>() };
   const openCard = useUiStore((s) => s.openCard);
   const setPoster = useUiStore((s) => s.setColorPoster);
-  const s = (t: PartType) => equipment.has(t);
+  const s = (t: PartType) => needed.types.has(t);
   const target = useAssistTarget();
 
   return (
@@ -105,11 +132,12 @@ export function Armoire() {
           {RESISTOR_VALUES.map((v) => (
             <div
               key={v}
-              className={`item${s('resistor') ? ' suggested' : ''}${target?.type === 'resistor' && target.nominal === v ? ' assist-target' : ''}`}
+              className={`item${needed.resistors.has(v) ? ' suggested' : ''}${target?.type === 'resistor' && target.nominal === v ? ' assist-target' : ''}`}
               draggable
               onDragStart={(e) => onDragStart(e, { type: 'resistor', nominal: v })}
-              onDoubleClick={() => addPart('resistor', 250 + Math.round(Math.random() * 30) * 10, 200 + Math.round(Math.random() * 20) * 10, { nominal: v })}
-              title="Résistance (lis son code couleur)"
+              onDoubleClick={() => addAtCenter('resistor', { nominal: v })}
+              {...tapToAdd(() => addAtCenter('resistor', { nominal: v }))}
+              title={showValues ? resistorTooltip(v) : 'Résistance (lis son code couleur)'}
             >
               <ResistorIcon ohms={v} />
             </div>
@@ -125,7 +153,7 @@ export function Armoire() {
         <Item type="bulb" suggested={s('bulb')} />
         <Item type="switch" suggested={s('switch')} />
         <Item type="bornier" suggested={s('bornier')} />
-        <Item type="plaque" suggested={s('plaque') || s('resistor')} />
+        <Item type="plaque" suggested={s('plaque')} />
       </Drawer>
       <Drawer title="Appareils de mesure" types={['fluke', 'wavetek', 'avometer', 'analog-voltmeter', 'pekly']}>
         <Item type="fluke" suggested={s('fluke')} />

@@ -6,20 +6,31 @@ Le joueur prend son matériel dans une **armoire**, le câble sur une **paillass
 (Fluke, Wavetek, Avometer, voltmètre analogique, ampèremètre Pekly) et note ses résultats dans un
 **carnet de labo** sous la forme `X = (X̄ ± ΔX) unité`.
 
-- **10 labos jouables** : premier circuit, prise de mesures, loi d'Ohm, circuits de base, superposition,
-  Kirchhoff, puissance et appareils réels, résistance interne d'une pile, adaptation d'impédance, Thévenin.
+- **12 labos jouables** : labo 0 (tutoriel de la plaque expérimentale, défi « moins de câbles »), premier
+  circuit, prise de mesures, loi d'Ohm, circuits de base, superposition, Kirchhoff, puissance et appareils
+  réels, résistance interne d'une pile, adaptation d'impédance, Thévenin, et **labo 11 « Dépannage »**
+  (6 montages déjà câblés avec une panne à trouver en mesurant).
 - **Mode entraînement** : circuits à deux (ou trois) sources générés aléatoirement, à **calculer** (i1, i2, i3
-  avec correction détaillée par Kirchhoff, superposition ou Thévenin) ou à **câbler et mesurer** au labo.
-  Les 28 exercices de l'annexe A du cours (A.1 à A.28) sont disponibles, dessinés comme dans le cours (`annex.pdf`).
-- Paillasse sauvegardée par manipulation, reprise au rechargement, annuler / rétablir (Ctrl+Z / Ctrl+Y).
-- 
+  avec correction détaillée par Kirchhoff, superposition ou Thévenin), à **résoudre pas à pas** avec le tuteur
+  de calcul, ou à **câbler et mesurer** au labo. Les 28 exercices de l'annexe A du cours (A.1 à A.28) sont
+  disponibles, dessinés comme dans le cours.
+- **Aide au montage** sur 3 niveaux (indice, étape suivante, montage automatique animé), plaque
+  expérimentale avec disposition optimale des résistances, nœuds en surbrillance.
+- **Pédagogie du « pourquoi »** : boutons « Pourquoi ? » (règle + mini-schéma), erreurs laissées faire puis
+  expliquées (voltmètre en série, ohmmètre sous tension, fusible grillé…), « Prédis avant de mesurer »,
+  questions « pourquoi » dans les carnets, fiche « Règles d'or », 5e compétence « Comprendre ».
+- Paillasse sauvegardée **par manipulation**, reprise au rechargement, annuler / rétablir (Ctrl+Z / Ctrl+Y)
+  avec toast « Annulé : … ».
+- **URL** partageables (`/labo/1?m=1b`, `/entrainement`), bouton retour du navigateur, aperçu Open Graph,
+  **responsive** (armoire et énoncé en tiroirs sous 1100 px, tap pour poser, tap-tap pour câbler).
+
 <img width="1917" height="909" alt="image" src="https://github.com/user-attachments/assets/ed5690bd-17ba-4c67-b205-646d93bbb1c1" />
 <img width="1896" height="858" alt="image" src="https://github.com/user-attachments/assets/d55911a1-934f-4aa5-8e26-27e079d8f681" />
 <img width="1534" height="911" alt="image" src="https://github.com/user-attachments/assets/5f380e40-8678-4b5a-8abe-ab4188ca23bf" />
 
-
-Stack : React 18 + TypeScript (strict) + Vite, Zustand, SVG, Recharts, Vitest. Pas de backend :
-la progression est sauvegardée dans le `localStorage` du navigateur.
+Stack : React 18 + TypeScript (strict) + Vite 8, Zustand 5, SVG, Recharts, Vitest.
+Pas de backend : la progression est sauvegardée dans le `localStorage` du navigateur. Déploiement statique
+(Vercel : `vercel.json` renvoie toutes les URL vers `index.html`).
 
 ## Lancer le projet
 
@@ -47,6 +58,7 @@ npm install --os=win32 --cpu=x64
 
 ```
 src/
+  main.tsx, router.ts   Démarrage ; routage par URL (History API, sans dépendance)
   engine/        Moteur pur TypeScript, sans React (testé avec Vitest)
     linalg.ts        Élimination de Gauss avec pivot partiel, régression linéaire
     netlist.ts       Types de la netlist (sources, résistances, potentiomètres, fils, interrupteurs, ampoules)
@@ -65,16 +77,31 @@ src/
     notation.ts      Lecture de « (X̄ ± ΔX) unité » et validation par rapport à l'appareil
     evaluation.ts    Quel appareil mesure quoi ? Signe selon le schéma, calculs, séries (maximum, puissance)
     experiment.ts    Types d'un labo (schéma, dessin, questions)
+    equipment.ts     Matériel conseillé par manipulation, consigne des sources, couleur auto des câbles, alerte LEAD
+    mistakes.ts      Erreurs de mesure détectées (voltmètre en série, ohmmètre sous tension / sur composant câblé)
+    benchDiff.ts     Description d'une modification (toast « Annulé : … ») et géométrie de la vue (zoom, recadrage)
     training.ts      Mode entraînement : 5 dispositions du cours, générateur, solution, corrections, exercices A.1 à A.28
     trainingLab.ts   Dessin des 5 dispositions (relevé sur annex.pdf) et « labo » à câbler
+  content/       Contenus pédagogiques : why.ts (« Pourquoi ? »), pedagogy.ts (questions « pourquoi »,
+                 prédictions), depannage.ts (labo 11, montages en panne construits par l'aide au montage)
   store/         Stores Zustand : paillasse (+ annuler, sauvegarde), expérience, carnet, compétences,
-                 entraînement, confirmation, interface
-  components/    Armoire, CarteIdentite, CodeCouleur, Paillasse, Multimetre, CadranAnalogique,
-                 AlimentationTopward, Schema, CarnetLabo, Graphique, Competences, Entrainement…
+                 entraînement, aide au montage, toasts, confirmation, interface
+  components/    Armoire, Paillasse, Dock, Multimetre, CadranAnalogique, AlimentationTopward, Schema, CarnetLabo,
+                 AideMontage, Why, Prediction, Competences, Entrainement…
   levels/        Un JSON par labo + validation à l'exécution + tests de jouabilité (« parties automatiques »)
 tools/
   gen_levels.py  Générateur des JSON des labos (source de vérité du contenu)
+docs/            Documents du cours, non versionnés (syllabus des labos, annexe des exercices)
 ```
+
+## URL
+
+| URL                     | Écran                                                   |
+| ----------------------- | ------------------------------------------------------- |
+| `/`                     | Liste des labos (ou reprise de la dernière session)     |
+| `/labo/1?m=1b`          | Labo 1, manipulation 1b (le labo 11 est le Dépannage)   |
+| `/entrainement`         | Mode entraînement                                       |
+| `/entrainement/labo`    | Circuit d'entraînement câblé au labo                    |
 
 ## Sauvegarde dans le navigateur
 
@@ -85,6 +112,10 @@ tools/
 | `circuitlab-training`   | Réglages et statistiques du mode entraînement                  |
 | `circuitlab-bench`      | Paillasse de chaque manipulation (`labo/manipulation`)         |
 | `circuitlab-session`    | Dernier écran ouvert (labo, manipulation) pour la reprise       |
+
+Le carnet contient aussi les prédictions (`predictions`) ; la progression, les réponses « comprises »
+(`understood`) et les options « Afficher les valeurs » et son. Tout nouveau champ a une valeur par défaut : les
+anciennes sauvegardes restent lisibles sans migration.
 
 ## Ajouter un labo
 
@@ -188,6 +219,17 @@ Exemple suivi pour l'ampèremètre Pekly (itération 2) :
   ampèremètres à shunt dépendant du calibre (Pekly : 0,1 V à pleine échelle, un fusible par calibre).
   Mode idéal (par défaut) : voltmètre infini, ampèremètre 1 µΩ ; mode réaliste : résistances internes injectées.
 
-Les choix de conception sont détaillés dans [DECISIONS.md](DECISIONS.md) ; les rapports d'itération dans
-[RAPPORT.md](RAPPORT.md) et [RAPPORT-iteration-2.md](RAPPORT-iteration-2.md) ; ce qui reste à faire dans
-[TODO.md](TODO.md).
+## Reprendre le projet
+
+- Les choix de conception (à ne pas défaire sans raison) sont dans [DECISIONS.md](DECISIONS.md), par thème et
+  par itération.
+- Les rapports d'itération : [RAPPORT.md](RAPPORT.md), [RAPPORT-iteration-2.md](RAPPORT-iteration-2.md)
+  (et les suivants).
+- Ce qui reste à faire : [TODO.md](TODO.md).
+- En développement, `window.circuitlab` (stores `bench`, `experiment`, `notebook`, `assist`, `training`) est
+  accessible dans la console du navigateur.
+- Fins de ligne : le dépôt mélange CRLF et LF selon les fichiers ; garder celles du fichier modifié.
+- Les labos se modifient dans `tools/gen_levels.py`, puis `python tools/gen_levels.py src/levels`.
+
+## Tuteur pas à pas (itération 3)
+Entraînement → « Pas à pas » : Kirchhoff, superposition ou Thévenin, étape par étape (équations vérifiées, diagnostics, aide en 3 niveaux, fiches 📐 Formules). Dans les labos, « 🧮 Résoudre pas à pas » sur les questions de calcul couvertes. Moteur : `src/engine/tutor/`, interface : `src/components/tutor/`. Voir RAPPORT-iteration-3.md.

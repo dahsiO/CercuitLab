@@ -301,10 +301,34 @@ describe('Fin du montage automatique', () => {
     assist.getState().nextAuto();
     expect(assist.getState().step).toBeNull();
     expect(x().lastVerification?.ok).toBe(true);
-    expect(A.doneMessage()).toBe('Montage vérifié ✓, tu peux régler la source et l’allumer.');
+    expect(A.doneMessage()).toBe('Montage vérifié ✓, règle la source et allume-la.');
     // Le montage change : la vérification est perdue, le message aussi.
     S.bench.useBenchStore.getState().addPart('resistor', 900, 500, { nominal: 330 });
     expect(A.doneMessage()).not.toMatch(/vérifié ✓/);
     assist.getState().close();
+  });
+});
+
+describe('Contraintes de paillasse (0d / 0d2)', () => {
+  it('la vérification refuse la variante non demandée, avec un message clair, et accepte la bonne', async () => {
+    const { applyAssemblyAction, planAssembly } = await import('../engine/assembly');
+    const b = () => S.bench.useBenchStore.getState();
+    const x = () => S.exp.useExperimentStore.getState();
+    x().openLab('labo-00');
+    const lab = (await import('../levels')).LABS.find((l) => l.id === 'labo-00');
+    const build = (id: string) => {
+      const m = lab?.manipulations.find((q) => q.id === id);
+      let st = { parts: [] as import('../engine/bench').BenchPart[], cables: [] as import('../engine/bench').Cable[] };
+      for (const s of planAssembly({ schema: m!.schema, parts: [], cables: [], requiresVerification: false, plateLayout: m!.plateLayout })) st = applyAssemblyAction(st, s);
+      return st;
+    };
+    x().setManip(lab!.manipulations.findIndex((m) => m.id === '0d2'));
+    b().loadSnapshot(build('0d'));
+    x().verify();
+    expect(x().lastVerification?.ok).toBe(false);
+    expect(x().lastVerification?.messages.join(' ')).toMatch(/AUCUNE borne/);
+    b().loadSnapshot(build('0d2'));
+    x().verify();
+    expect(x().lastVerification?.ok).toBe(true);
   });
 });

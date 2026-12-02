@@ -135,8 +135,8 @@
           "prompt": "Sur cette plaque, R1 et R2 sont-elles reliées entre elles ?",
           "choices": [
             "Non : elles n'ont aucune borne en commun et les bornes de la plaque ne sont pas reliées à l'intérieur",
-            "Oui : les bornes d'une même rangée sont reliées",
-            "Oui : elles sont posées sur la même plaque"
+            "Oui : elles sont posées sur la même plaque",
+            "Oui : les bornes d'une même rangée sont reliées"
           ],
           "answer": 0,
           "explanation": "Chaque borne est un nœud indépendant : sans borne commune ni câble, deux résistances ne sont pas reliées.",
@@ -480,11 +480,11 @@
           "id": "type",
           "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
           "choices": [
-            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "Ni en série ni en parallèle : elles ne sont pas reliées"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Le câble relie les deux bornes : elles forment un seul nœud, où seules R1 et R2 arrivent. Elles sont en série.",
           "figure": {
             "resistors": [
@@ -543,11 +543,11 @@
     },
     {
       "id": "0d",
-      "title": "Deux résistances en parallèle",
+      "title": "Parallèle (1) : les deux mêmes bornes",
       "instructions": [
-        "Pose R1 = 1 kΩ entre deux bornes, puis R2 = 2,2 kΩ entre les DEUX MÊMES bornes : elle s'empile sur R1. Elles sont en parallèle.",
-        "Relie le + et le −, puis fais vérifier.",
-        "Ensuite, déplace R2 sur deux autres bornes et relie chacune d'elles par un câble à une borne de R1 : avec « Voir les nœuds », les couleurs (les nœuds) n'ont pas changé, et la vérification accepte toujours le montage."
+        "Pose R1 = 1 kΩ entre deux bornes, puis R2 = 2,2 kΩ entre les DEUX MÊMES bornes : elle s'empile sur R1.",
+        "Les deux résistances partagent leurs deux bornes : elles sont en parallèle, sans aucun câble entre elles.",
+        "Relie le + et le −, puis fais vérifier : la vérification contrôle aussi que R1 et R2 partagent bien leurs deux bornes."
       ],
       "schema": {
         "components": [
@@ -689,11 +689,195 @@
           "id": "type",
           "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
           "choices": [
-            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "Ni en série ni en parallèle : elles ne sont pas reliées"
           ],
-          "answer": 1,
+          "answer": 0,
+          "explanation": "Empilées sur les deux mêmes bornes, leurs pattes arrivent sur les deux mêmes nœuds : elles sont en parallèle.",
+          "figure": {
+            "resistors": [
+              {
+                "label": "R1",
+                "holes": [
+                  "p2",
+                  "p3"
+                ]
+              },
+              {
+                "label": "R2",
+                "holes": [
+                  "p2",
+                  "p3"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "share-both",
+          "components": [
+            "R1",
+            "R2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0d2",
+      "title": "Parallèle (2) : reliées par des câbles",
+      "instructions": [
+        "Même circuit, autre variante : pose R1 entre deux bornes et R2 entre deux AUTRES bornes (aucune borne commune).",
+        "Relie chaque borne de R2 par un câble à une borne de R1 : avec « Voir les nœuds », les couleurs (les nœuds) sont les mêmes qu'en 0d.",
+        "Relie le + et le −, puis fais vérifier : la vérification contrôle que R1 et R2 ne partagent aucune borne."
+      ],
+      "schema": {
+        "components": [
+          {
+            "id": "E",
+            "type": "dc-source",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 10,
+            "label": "E = 10 V"
+          },
+          {
+            "id": "R1",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 1000,
+            "label": "R1 = 1 kΩ"
+          },
+          {
+            "id": "R2",
+            "type": "resistor",
+            "nodes": [
+              "A",
+              "B"
+            ],
+            "value": 2200,
+            "label": "R2 = 2,2 kΩ"
+          }
+        ],
+        "drawing": {
+          "width": 400,
+          "height": 250,
+          "symbols": [
+            {
+              "ref": "E",
+              "from": [
+                60,
+                100
+              ],
+              "to": [
+                60,
+                160
+              ]
+            },
+            {
+              "ref": "R1",
+              "from": [
+                200,
+                90
+              ],
+              "to": [
+                200,
+                170
+              ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                340,
+                90
+              ],
+              "to": [
+                340,
+                170
+              ]
+            }
+          ],
+          "wires": [
+            [
+              60,
+              100,
+              60,
+              50,
+              340,
+              50,
+              340,
+              90
+            ],
+            [
+              200,
+              50,
+              200,
+              90
+            ],
+            [
+              340,
+              170,
+              340,
+              210,
+              60,
+              210,
+              60,
+              160
+            ],
+            [
+              200,
+              170,
+              200,
+              210
+            ]
+          ],
+          "labels": [
+            {
+              "text": "A",
+              "at": [
+                44,
+                44
+              ]
+            },
+            {
+              "text": "B",
+              "at": [
+                44,
+                226
+              ]
+            }
+          ],
+          "dots": [
+            [
+              200,
+              50
+            ],
+            [
+              200,
+              210
+            ]
+          ]
+        }
+      },
+      "requiresVerification": true,
+      "questions": [
+        {
+          "type": "qcm",
+          "id": "type",
+          "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
+          "choices": [
+            "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
+            "Ni en série ni en parallèle : elles ne sont pas reliées"
+          ],
+          "answer": 0,
           "explanation": "Chaque patte de R1 est reliée par un câble à une patte de R2 : elles sont entre les deux mêmes nœuds, en parallèle.",
           "figure": {
             "resistors": [
@@ -729,8 +913,42 @@
               }
             ]
           }
+        },
+        {
+          "type": "qcm",
+          "id": "equiv",
+          "prompt": "Ce montage est-il équivalent à celui de la manipulation 0d (résistances empilées) ?",
+          "choices": [
+            "Non : en parallèle, les résistances doivent se toucher",
+            "Non : les câbles ajoutent une résistance",
+            "Oui : mêmes nœuds, donc même circuit (avec deux câbles de plus)"
+          ],
+          "answer": 2,
+          "explanation": "Seuls les nœuds comptent : bornes partagées ou bornes reliées par des câbles, c'est le même circuit."
         }
-      ]
+      ],
+      "notes": [
+        "Les câbles entre les bornes sont voulus ici : c'est la variante « reliées par des câbles »."
+      ],
+      "constraints": [
+        {
+          "kind": "share-none",
+          "components": [
+            "R1",
+            "R2"
+          ]
+        }
+      ],
+      "plateLayout": {
+        "R1": [
+          "p4",
+          "p3"
+        ],
+        "R2": [
+          "p6",
+          "p5"
+        ]
+      }
     },
     {
       "id": "0e",
@@ -888,11 +1106,11 @@
           "id": "type",
           "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
           "choices": [
+            "Ni en série ni en parallèle : elles ne sont pas reliées",
             "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
-            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
-            "Ni en série ni en parallèle : elles ne sont pas reliées"
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Empilées sur les deux mêmes bornes, leurs pattes arrivent sur les deux mêmes nœuds : elles sont en parallèle.",
           "figure": {
             "resistors": [

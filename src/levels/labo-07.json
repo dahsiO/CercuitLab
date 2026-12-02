@@ -13,6 +13,8 @@
     "topward",
     "resistor",
     "rheostat",
+    "pot55",
+    "bulb",
     "fluke",
     "wavetek",
     "avometer"
@@ -20,10 +22,10 @@
   "manipulations": [
     {
       "id": "7a",
-      "title": "Bilan de puissance",
+      "title": "Bilan de puissance (montage des expériences 2.7 et 2.8)",
       "instructions": [
-        "E = 10 V, R1 = 100 Ω et R2 = 220 Ω en série.",
-        "Mesure le courant, la tension aux bornes de la source et de chaque résistance.",
+        "Reprends le montage de l'expérience 2.8 : Uin, le potentiomètre de 55 Ω réglé sur 30 Ω (expérience 2.7) et l'ampoule en série.",
+        "Règle Uin = 6 V. Mesure le courant I, la tension aux bornes de la source, du potentiomètre et de l'ampoule.",
         "Calcule les puissances : P = U·I."
       ],
       "schema": {
@@ -33,34 +35,34 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "C"
+              "G"
             ],
-            "value": 10,
-            "label": "E = 10 V"
+            "value": 6,
+            "label": "Uin"
           },
           {
-            "id": "R1",
-            "type": "resistor",
+            "id": "P",
+            "type": "potentiometer",
             "nodes": [
               "A",
-              "B"
+              "B",
+              null
             ],
-            "value": 100,
-            "label": "R1 = 100 Ω"
+            "value": 55,
+            "label": "55 Ω"
           },
           {
-            "id": "R2",
-            "type": "resistor",
+            "id": "L",
+            "type": "bulb",
             "nodes": [
               "B",
-              "C"
+              "G"
             ],
-            "value": 220,
-            "label": "R2 = 220 Ω"
+            "label": "L"
           }
         ],
         "drawing": {
-          "width": 400,
+          "width": 430,
           "height": 250,
           "symbols": [
             {
@@ -75,24 +77,28 @@
               ]
             },
             {
-              "ref": "R1",
+              "ref": "P",
               "from": [
-                140,
+                100,
                 50
               ],
               "to": [
-                260,
+                190,
                 50
+              ],
+              "wiper": [
+                145,
+                20
               ]
             },
             {
-              "ref": "R2",
+              "ref": "L",
               "from": [
-                340,
+                370,
                 90
               ],
               "to": [
-                340,
+                370,
                 170
               ]
             }
@@ -103,21 +109,25 @@
               100,
               60,
               50,
-              140,
+              100,
               50
             ],
             [
-              260,
+              145,
+              20,
+              240,
+              20,
+              240,
               50,
-              340,
+              370,
               50,
-              340,
+              370,
               90
             ],
             [
-              340,
+              370,
               170,
-              340,
+              370,
               210,
               60,
               210,
@@ -125,28 +135,21 @@
               160
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                352,
-                44
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
+                345,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
+          ],
+          "grounds": [
+            [
+              200,
+              210
+            ]
           ]
         }
       },
@@ -154,11 +157,25 @@
       "questions": [
         {
           "type": "measure",
+          "id": "rp",
+          "prompt": "Résistance du potentiomètre réglée sur 30 Ω",
+          "quantity": {
+            "kind": "resistance-of",
+            "component": "P"
+          },
+          "unit": "Ω",
+          "target": {
+            "value": 30,
+            "tolerance": 3
+          }
+        },
+        {
+          "type": "measure",
           "id": "i",
           "prompt": "Courant I",
           "quantity": {
             "kind": "current-through",
-            "component": "R1"
+            "component": "L"
           },
           "unit": "A"
         },
@@ -175,20 +192,23 @@
         {
           "type": "measure",
           "id": "u1",
-          "prompt": "Tension aux bornes de R1",
+          "prompt": "Tension aux bornes du potentiomètre",
           "quantity": {
-            "kind": "voltage-across",
-            "component": "R1"
+            "kind": "voltage-between",
+            "nodes": [
+              "A",
+              "B"
+            ]
           },
           "unit": "V"
         },
         {
           "type": "measure",
           "id": "u2",
-          "prompt": "Tension aux bornes de R2",
+          "prompt": "Tension aux bornes de l'ampoule",
           "quantity": {
             "kind": "voltage-across",
-            "component": "R2"
+            "component": "L"
           },
           "unit": "V"
         },
@@ -207,7 +227,7 @@
         {
           "type": "numeric",
           "id": "p1",
-          "prompt": "Puissance dissipée dans R1",
+          "prompt": "Puissance dissipée dans le potentiomètre",
           "unit": "W",
           "expected": {
             "kind": "product",
@@ -219,7 +239,7 @@
         {
           "type": "numeric",
           "id": "p2",
-          "prompt": "Puissance dissipée dans R2",
+          "prompt": "Puissance dissipée dans l'ampoule",
           "unit": "W",
           "expected": {
             "kind": "product",
@@ -231,7 +251,7 @@
         {
           "type": "numeric",
           "id": "bilan",
-          "prompt": "P1 + P2",
+          "prompt": "P(potentiomètre) + P(ampoule)",
           "unit": "W",
           "expected": {
             "kind": "sum",
@@ -251,13 +271,13 @@
         {
           "type": "qcm",
           "id": "bilanq",
-          "prompt": "Comparer PE et P1 + P2 :",
+          "prompt": "Comparer PE et P(potentiomètre) + P(ampoule) :",
           "choices": [
+            "Elles sont égales : toute la puissance fournie est dissipée (effet Joule, lumière)",
             "PE est deux fois plus grande",
-            "P1 + P2 est plus grande que PE",
-            "Elles sont égales : toute la puissance fournie est dissipée par effet Joule"
+            "La somme est plus grande que PE"
           ],
-          "answer": 2,
+          "answer": 0,
           "explanation": "Conservation de l'énergie : bilan de puissance."
         }
       ]
@@ -405,29 +425,6 @@
               140
             ]
           ],
-          "labels": [
-            {
-              "text": "A",
-              "at": [
-                100,
-                38
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                260,
-                38
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
-            }
-          ],
           "dots": [
             [
               100,
@@ -498,9 +495,9 @@
       "id": "7c",
       "title": "Grande résistance (1 MΩ) : amont ou aval ?",
       "instructions": [
-        "Mode réaliste imposé. E = 20 V et R = 1 MΩ.",
-        "Montage amont : le voltmètre englobe l'ampèremètre et R (entre A et C). Mesure U et I, puis calcule R = U/I.",
-        "Montage aval : le voltmètre est directement aux bornes de R (entre B et C). Mesure U et I, puis calcule R = U/I.",
+        "Mode réaliste imposé. Uin = 20 V et R = 1 MΩ (figure 7.2).",
+        "Montage amont (a) : le voltmètre englobe l'ampèremètre et R. Mesure U et I, puis calcule R = U/I.",
+        "Montage aval (b) : le voltmètre est directement aux bornes de R. Mesure U et I, puis calcule R = U/I.",
         "Avec 1 MΩ, le courant vaut quelques µA : utilise le calibre 600 µA du Fluke."
       ],
       "schema": {
@@ -513,7 +510,7 @@
               "C"
             ],
             "value": 20,
-            "label": "E = 20 V"
+            "label": "Uin = 20 V"
           },
           {
             "id": "A1",
@@ -639,27 +636,14 @@
               210
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                98,
-                40
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                342,
-                40
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
+                290,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
           ],
           "dots": [
@@ -679,7 +663,7 @@
         {
           "type": "measure",
           "id": "u_am",
-          "prompt": "Amont : tension U",
+          "prompt": "Amont : tension U (ampèremètre + R)",
           "quantity": {
             "kind": "voltage-between",
             "nodes": [
@@ -762,7 +746,7 @@
       "id": "7d",
       "title": "Petite résistance (5 Ω) : amont ou aval ?",
       "instructions": [
-        "Mode réaliste imposé. E = 1 V et R = 5 Ω.",
+        "Mode réaliste imposé. Uin = 5 V et R = 5 Ω (figure 7.2) : le courant dépasse 1 A : monte la limite de courant de la Topward à 2 A et prends le Wavetek (calibre 10 A) comme ampèremètre, le Fluke disjoncterait.",
         "Refais les deux montages (amont puis aval) et calcule R = U/I dans chaque cas."
       ],
       "schema": {
@@ -774,8 +758,8 @@
               "A",
               "C"
             ],
-            "value": 1,
-            "label": "E = 1 V"
+            "value": 5,
+            "label": "Uin = 5 V"
           },
           {
             "id": "A1",
@@ -807,7 +791,7 @@
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 460,
           "height": 250,
           "symbols": [
             {
@@ -835,22 +819,22 @@
             {
               "ref": "R",
               "from": [
-                300,
+                330,
                 90
               ],
               "to": [
-                300,
+                330,
                 170
               ]
             },
             {
               "ref": "V1",
               "from": [
-                390,
+                420,
                 90
               ],
               "to": [
-                390,
+                420,
                 170
               ]
             }
@@ -867,21 +851,21 @@
             [
               230,
               50,
-              390,
+              420,
               50,
-              390,
+              420,
               90
             ],
             [
-              300,
+              330,
               50,
-              300,
+              330,
               90
             ],
             [
-              300,
+              330,
               170,
-              300,
+              330,
               210,
               60,
               210,
@@ -889,44 +873,31 @@
               160
             ],
             [
-              390,
+              420,
               170,
-              390,
+              420,
               210,
-              300,
+              330,
               210
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                300,
-                38
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
+                280,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
           ],
           "dots": [
             [
-              300,
+              330,
               50
             ],
             [
-              300,
+              330,
               210
             ]
           ]
@@ -937,7 +908,7 @@
         {
           "type": "measure",
           "id": "u_am",
-          "prompt": "Amont : tension U (entre A et C)",
+          "prompt": "Amont : tension U (ampèremètre + R)",
           "quantity": {
             "kind": "voltage-between",
             "nodes": [
@@ -1006,11 +977,11 @@
           "id": "choix",
           "prompt": "Pour mesurer 5 Ω, quel montage choisir ?",
           "choices": [
-            "Aval : en amont, la résistance de l'ampèremètre (≈ 0,3 Ω) s'ajoute à R",
-            "Amont",
-            "Peu importe"
+            "Peu importe",
+            "Aval : en amont, la résistance de l'ampèremètre s'ajoute à R",
+            "Amont"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Petite résistance → montage aval (le courant dans le voltmètre est négligeable)."
         }
       ],

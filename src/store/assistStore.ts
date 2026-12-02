@@ -6,8 +6,10 @@
  */
 
 import { create } from 'zustand';
-import { actionKey, DEFAULT_AREA, nextAssemblyStep, planAssembly, stepText, type AssemblyInput, type AssemblyStep } from '../engine/assembly';
+import { actionKey, conventionAffordable, DEFAULT_AREA, nextAssemblyStep, planAssembly, stepText, type AssemblyInput, type AssemblyStep } from '../engine/assembly';
 import { findImprovements } from '../engine/improvements';
+import { firstViolation } from '../engine/constraints';
+import { buildBenchGraph, compareTopology } from '../engine/topology';
 import { useBenchStore } from './benchStore';
 import { confirmDialog } from './confirmStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
@@ -73,7 +75,6 @@ export function assemblyInput(): AssemblyInput | null {
     requiresVerification: manip.requiresVerification,
     verified: exp.verifiedSignature !== null && exp.verifiedSignature === bench.signature,
     area: useAssistStore.getState().benchView,
-    conventions: manip.challenge !== 'min-cables',
     minimizeCables: manip.challenge === 'min-cables',
     ...(manip.plateLayout ? { plateLayout: manip.plateLayout } : {}),
   };
@@ -96,15 +97,24 @@ export function doneMessage(): string {
   const next = nextAssemblyStep(input);
   if (next && next.kind !== 'verify') return 'Le montage n’est pas encore terminé.';
   if (manip.requiresVerification && !input.verified) return 'Le montage est terminé : clique sur « Faire vérifier le montage » avant d’allumer la source.';
-  if (manip.requiresVerification) return hasSupply ? 'Montage vérifié ✓, tu peux régler la source et l’allumer.' : 'Montage vérifié ✓.';
-  return hasSupply ? 'Montage terminé ✓, tu peux régler la source et l’allumer.' : 'Montage terminé ✓.';
+  if (manip.requiresVerification) return hasSupply ? 'Montage vérifié ✓, règle la source et allume-la.' : 'Montage vérifié ✓.';
+  return hasSupply ? 'Montage terminé ✓, règle la source et allume-la.' : 'Montage terminé ✓.';
 }
 
 /** Indice pour la paillasse actuelle : prochaine étape, ou (montage complet) amélioration possible. */
 export function computeHint(input: AssemblyInput): string {
   const step = nextAssemblyStep(input);
+  // Montage juste électriquement mais pas dans la variante demandée (contrainte de la manipulation).
+  const manip = currentManip();
+  if (!step || step.kind === 'verify') {
+    const v = firstViolation(input.schema, manip?.constraints, input.parts, input.cables);
+    if (v && compareTopology(input.schema, buildBenchGraph(input.parts, input.cables)).ok) return v.message;
+  }
   // Montage complet : l'indice signale (sans pénalité) ce qui pourrait être amélioré.
-  const better = !step || step.kind === 'verify' ? findImprovements(input.schema, input.parts, input.cables, { conventions: input.conventions !== false })[0] : undefined;
+  const better =
+    !step || step.kind === 'verify'
+      ? findImprovements(input.schema, input.parts, input.cables, { conventions: conventionAffordable(input.schema, input.parts, input.cables) })[0]
+      : undefined;
   return better?.text ?? step?.hint ?? 'Ton montage correspond déjà au schéma : rien à ajouter.';
 }
 
@@ -249,7 +259,7 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
     if (!last) return;
     stopTimer();
     set({ executed: executed.slice(0, -1), playing: false, lastText: null, anim: null });
-    if (last !== 'verify') useBenchStore.getState().undo();
+    if (last !== 'verify') useBenchStore.getState().undo(true);
     get().refresh();
   },
 

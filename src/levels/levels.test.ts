@@ -61,9 +61,9 @@ function benchFor(components: SchemaComponent[], aliases: Record<string, string>
 }
 
 describe('Labos JSON', () => {
-  it('11 labos, du tutoriel (labo 0) au labo 10, tous jouables', () => {
-    expect(LABS.map((l) => l.number)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(LABS.filter((l) => l.status === 'playable').map((l) => l.number)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it('12 labos, du tutoriel (labo 0) au labo 10, plus le Dépannage (11), tous jouables', () => {
+    expect(LABS.map((l) => l.number)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(LABS.filter((l) => l.status === 'playable').map((l) => l.number)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
   for (const lab of LABS) {

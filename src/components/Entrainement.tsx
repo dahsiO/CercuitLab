@@ -16,7 +16,12 @@ import {
 } from '../engine/training';
 import { trainingLab, trainingSchema } from '../engine/trainingLab';
 import { useExperimentStore } from '../store/experimentStore';
-import { CURRENT_KEYS, trainingCircuit, useTrainingStore, type CurrentKey } from '../store/trainingStore';
+import { CURRENT_KEYS, trainingCircuit, tutorStatsOf, TUTOR_STAT_METHODS, useTrainingStore, type CurrentKey } from '../store/trainingStore';
+import { circuitSession } from '../engine/tutor/circuitTutor';
+import type { TutorMethod } from '../engine/tutor/types';
+import { lazy, Suspense } from 'react';
+
+const Tutor = lazy(() => import('./tutor/Tutor').then((m) => ({ default: m.Tutor })));
 import { Schema } from './Schema';
 
 const VERDICT_TEXT: Record<AnswerVerdict, string> = {
@@ -62,6 +67,32 @@ function Stats() {
             <td>Circuits câblés et mesurés (labo)</td>
             <td className="num">{stats.labSolved}</td>
           </tr>
+        </tbody>
+      </table>
+      <h4 style={{ margin: '12px 0 4px' }}>Pas à pas</h4>
+      <table className="stats-table">
+        <thead>
+          <tr>
+            <th />
+            <th className="num" title="Étapes réussies sans aide">sans aide</th>
+            <th className="num" title="Étapes résolues par l’aide de niveau 3">aidées</th>
+            <th className="num" title="Tuteurs terminés (sans aide de niveau 3)">terminés</th>
+          </tr>
+        </thead>
+        <tbody>
+          {TUTOR_STAT_METHODS.map((m) => {
+            const t = tutorStatsOf(stats)[m];
+            return (
+              <tr key={m}>
+                <td>{m === 'labo' ? 'Questions des labos' : METHOD_LABEL[m]}</td>
+                <td className="num">{t.stepsOk}</td>
+                <td className="num">{t.stepsAided}</td>
+                <td className="num">
+                  {t.finished} ({t.finishedClean})
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
       <button className="small" onClick={reset} style={{ marginTop: 8 }}>
@@ -157,6 +188,35 @@ function CalculPanel() {
   );
 }
 
+function PasAPasPanel() {
+  const st = useTrainingStore();
+  const circuit = trainingCircuit(st);
+  const session = circuitSession(circuit, st.method);
+  const others = METHODS.filter((m) => m !== st.method).map((m) => ({ method: m as TutorMethod, label: METHOD_LABEL[m] }));
+  return (
+    <>
+      <div className="card">
+        <label className="field inline">
+          Méthode
+          <select value={st.method} onChange={(e) => st.setMethod(e.target.value as Method)}>
+            {METHODS.map((m) => (
+              <option key={m} value={m}>
+                {METHOD_LABEL[m]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted" style={{ margin: '6px 0 0', fontSize: 12.5 }}>
+          Le tuteur te guide étape par étape : chaque équation ou valeur est vérifiée aussitôt, avec une explication si elle est fausse.
+        </p>
+      </div>
+      <Suspense fallback={<p className="muted">Chargement du tuteur…</p>}>
+        <Tutor key={session.id} session={session} otherMethods={others} onOtherMethod={(m) => st.setMethod(m as Method)} />
+      </Suspense>
+    </>
+  );
+}
+
 function LaboPanel() {
   const st = useTrainingStore();
   const openDynamicLab = useExperimentStore((s) => s.openDynamicLab);
@@ -189,6 +249,7 @@ export function Entrainement() {
           value={st.mode}
           options={[
             ['calcul', 'Calcul'],
+            ['pasapas', 'Pas à pas'],
             ['labo', 'Labo'],
           ]}
           onChange={st.setMode}
@@ -212,22 +273,29 @@ export function Entrainement() {
           </select>
         </label>
       </div>
-      <div className="training-grid">
-        <div>
-          <div className="card">
-            <h3>
-              {circuit.title}
-              {!st.syllabusRef && <span className="tag" style={{ marginLeft: 8 }}>{DIFFICULTY_LABEL[circuit.difficulty]}</span>}
-            </h3>
-            <Schema schema={schema} />
-            <p className="muted" style={{ fontSize: 12.5 }}>
-              Schéma dessiné comme les figures de l’annexe A du cours. Les flèches fixent le sens positif de i1, i2 et i3.
-            </p>
-          </div>
+      {st.mode === 'pasapas' ? (
+        <>
+          <PasAPasPanel />
           <Stats />
+        </>
+      ) : (
+        <div className="training-grid">
+          <div>
+            <div className="card">
+              <h3>
+                {circuit.title}
+                {!st.syllabusRef && <span className="tag" style={{ marginLeft: 8 }}>{DIFFICULTY_LABEL[circuit.difficulty]}</span>}
+              </h3>
+              <Schema schema={schema} />
+              <p className="muted" style={{ fontSize: 12.5 }}>
+                Schéma dessiné comme les figures de l’annexe A du cours. Les flèches fixent le sens positif de i1, i2 et i3.
+              </p>
+            </div>
+            <Stats />
+          </div>
+          <div>{st.mode === 'calcul' ? <CalculPanel /> : <LaboPanel />}</div>
         </div>
-        <div>{st.mode === 'calcul' ? <CalculPanel /> : <LaboPanel />}</div>
-      </div>
+      )}
     </main>
   );
 }
