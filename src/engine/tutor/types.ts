@@ -56,6 +56,8 @@ export interface TutorStep {
   answer: StepAnswer;
   /** Trois niveaux d'aide : piste, formule, étape résolue. */
   hints: [string, string, string];
+  /** Aide de niveau 3 : explication terme par terme (signe de chaque terme). Texte avec « $…$ » en KaTeX. */
+  details?: string[];
   formula?: FormulaId;
   /** Explication montrée après une bonne réponse. */
   explanation: string;

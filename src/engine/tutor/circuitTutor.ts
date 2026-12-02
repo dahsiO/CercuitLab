@@ -54,7 +54,7 @@ function valueStep(
   hints: [string, string, string],
   explanation: string,
   latex: string,
-  extra: { mistakes?: Mistake[]; formula?: TutorStep['formula']; absTol?: number } = {},
+  extra: { mistakes?: Mistake[]; formula?: TutorStep['formula']; absTol?: number; details?: string[] } = {},
 ): TutorStep {
   return {
     id,
@@ -63,6 +63,7 @@ function valueStep(
     highlight,
     answer: { kind: 'value', expected, unit, symbol, mistakes: extra.mistakes ?? [], absTol: extra.absTol },
     hints,
+    details: extra.details,
     formula: extra.formula,
     explanation,
     latex,
@@ -83,6 +84,30 @@ function eqLatex(c: Record<string, number>, sources: { value: number }[], order:
 }
 
 const srcText = (x: Ctx, k: number) => (x.src[k] ? `${x.src[k]} (${q(Math.abs(x.sig[k]), 'V')})` : `pas de source dans la branche de ${x.rn[k]}`);
+
+/** Terme « ±R·i » en LaTeX. */
+const lterm = (sign: number, r: number, v: string) => `$${sign < 0 ? '-' : '+'}${lnum(r)}\\,${lvar(v)}$`;
+
+/**
+ * Explication d'une branche parcourue dans une maille (aide de niveau 3) :
+ * `towardN` = on parcourt la branche de M vers N.
+ */
+function branchDetails(x: Ctx, k: number, towardN: boolean): string[] {
+  const follow = towardN ? x.s[k] === 1 : x.s[k] === -1;
+  const way = towardN ? 'de M vers N' : 'de N vers M';
+  const out = [
+    `On parcourt la branche de ${x.rn[k]} (${q(x.R[k], 'Ω')}) ${way}, ${follow ? 'dans le sens' : 'contre le sens'} de la flèche de ${x.cur[k]}, donc ${lterm(follow ? 1 : -1, x.R[k], x.cur[k])} à droite du « = ».`,
+  ];
+  if (x.src[k]) {
+    // σ > 0 : borne + du côté de N.
+    const gain = towardN ? x.sig[k] > 0 : x.sig[k] < 0;
+    const E = Math.abs(x.sig[k]);
+    out.push(
+      `On traverse ${x.src[k]} (${q(E, 'V')}) ${gain ? 'du − vers le +' : 'du + vers le −'}, donc $${gain ? '+' : '-'}${lnum(E)}$ à gauche du « = ».`,
+    );
+  }
+  return out;
+}
 
 /* -------------------------------- Kirchhoff -------------------------------- */
 
@@ -131,6 +156,9 @@ function kirchhoff(x: Ctx): TutorStep[] {
       'Σ courants entrants = Σ courants sortants (les flèches donnent le sens).',
       `${ins.map(name).join(' + ')} = ${outs.map(name).join(' + ')}`,
     ],
+    details: [0, 1, 2].map(
+      (k) => `La flèche de ${cur[k]} ${s[k] === 1 ? 'arrive en N : il fait partie des courants entrants (à gauche du « = »)' : 'part de N : il fait partie des courants sortants (à droite du « = »)'}.`,
+    ),
     formula: 'noeuds',
     explanation: 'La loi des nœuds traduit la conservation de la charge : rien ne s’accumule dans un fil.',
     latex: `${ins.map((k) => lvar(cur[k])).join(' + ')} = ${outs.map((k) => lvar(cur[k])).join(' + ')}`,
@@ -155,6 +183,12 @@ function kirchhoff(x: Ctx): TutorStep[] {
         `Parcours la maille ${label} : chaque résistance donne ±R·i selon que tu suis ou non la flèche du courant ; chaque source compte ±E selon le sens où tu la traverses.`,
         'Σ E (avec signe) = Σ R·i (avec signe), le long de la maille.',
         `$${ltx}$`,
+      ],
+      details: [
+        `Sens de parcours choisi : on monte de M à N par la branche de ${rn[a]}, puis on redescend de N à M par celle de ${rn[b]} (l’autre sens donne la même équation multipliée par −1, acceptée aussi).`,
+        ...branchDetails(x, a, true),
+        ...branchDetails(x, b, false),
+        ...(src[a] || src[b] ? [] : ['Aucune source dans cette maille : le membre de gauche vaut 0.']),
       ],
       formula: 'mailles',
       explanation: 'Le sens de parcours est libre : le parcourir dans l’autre sens multiplie toute l’équation par −1, ce qui est accepté.',
@@ -189,6 +223,19 @@ function kirchhoff(x: Ctx): TutorStep[] {
         `$${i3expr}$`,
         `$${ltx}$`,
       ],
+      details: (() => {
+        const [a, b] = label === 'M1' ? [0, 2] : [2, 1];
+        const other = a === 2 ? b : a; // branche de i1 ou de i2 dans cette maille
+        const coef3 = a === 2 ? R[2] * s[2] : -R[2] * s[2];
+        return [
+          `Dans ${label}, le terme de i3 est ${lterm(Math.sign(coef3), Math.abs(coef3), 'i3')} (à droite du « = »).`,
+          `On remplace i3 : ${lterm(Math.sign(coef3), Math.abs(coef3), 'i3')} devient $${lsum([
+            [coef3 * -s[2] * s[0], 'i1'],
+            [coef3 * -s[2] * s[1], 'i2'],
+          ])}$.`,
+          `On ajoute ces termes à celui de ${cur[other]} déjà présent, et on regroupe : $${ltx}$.`,
+        ];
+      })(),
       formula: 'noeuds',
       explanation: 'Deux équations, deux inconnues : on peut maintenant éliminer i1.',
       latex: ltx,
@@ -298,7 +345,11 @@ function kirchhoff(x: Ctx): TutorStep[] {
       ],
       'La loi des mailles est vérifiée aussi sur la grande maille : les calculs sont cohérents.',
       `\\Sigma U \\approx 0`,
-      { absTol: 0.01 * t.reduce((a, b) => a + Math.abs(b), 0), formula: 'mailles' },
+      {
+        absTol: 0.01 * t.reduce((a, b) => a + Math.abs(b), 0),
+        formula: 'mailles',
+        details: [`On monte de M à N par la branche de ${rn[0]}, puis on redescend de N à M par celle de ${rn[1]}.`, ...branchDetails(x, 0, true), ...branchDetails(x, 1, false)],
+      },
     ),
   );
   return steps;
@@ -338,7 +389,7 @@ function superposition(x: Ctx): TutorStep[] {
         {
           formula: 'parallele',
           mistakes: [
-            { value: R[0] + R[1] + R[2], message: `Tu as additionné les trois résistances : ${rn[a]} et ${rn[b]} sont en parallèle (mêmes nœuds N et M), pas en série. Utilise R1·R2/(R1 + R2).` },
+            { value: R[0] + R[1] + R[2], message: `Tu as additionné les trois résistances : ${rn[a]} et ${rn[b]} relient les deux mêmes nœuds N et M, elles sont en parallèle. Utilise ${rn[a]}·${rn[b]}/(${rn[a]} + ${rn[b]}), puis ajoute ${rn[j]}.` },
             { value: p, message: `Tu as oublié ${rn[j]}, en série avec la source.` },
           ],
         },
@@ -432,6 +483,10 @@ function superposition(x: Ctx): TutorStep[] {
         `${lvar(cur[k])} = ${lq(total, 'A')}`,
         {
           formula: 'superposition',
+          details: contrib.map(
+            (r, idx) =>
+              `Avec ${src[active[idx]]} seule, le courant dans la branche de ${rn[k]} vaut ${q(Math.abs(r[k]), 'A')} et circule ${r[k] >= 0 ? 'dans le sens' : 'contre le sens'} de la flèche de ${cur[k]} : il compte ${r[k] >= 0 ? '+' : '−'}${q(Math.abs(r[k]), 'A')}.`,
+          ),
           mistakes: Math.abs(abs - Math.abs(total)) > 0.02 * abs ? [{ value: abs, message: 'Tu as additionné les valeurs absolues : un courant partiel compte négativement s’il circule contre la flèche.' }] : [],
         },
       ),
@@ -508,12 +563,12 @@ function thevenin(x: Ctx): TutorStep[] {
       'RTH',
       [
         `Sources éteintes, ${rn[0]} et ${rn[1]} relient toutes les deux N à M.`,
-        'Deux résistances en parallèle : R = R1·R2/(R1 + R2).',
+        `Deux résistances en parallèle : RTH = ${rn[0]}·${rn[1]}/(${rn[0]} + ${rn[1]}).`,
         `$R_{TH} = ${lq(R[0], 'Ω')} \\parallel ${lq(R[1], 'Ω')} = ${lq(rth, 'Ω')}$`,
       ],
       'Le générateur de Thévenin est trouvé : ETH en série avec RTH.',
       `R_{\\mathrm{TH}} = ${lq(rth, 'Ω')}`,
-      { formula: 'parallele', mistakes: [{ value: R[0] + R[1], message: `${rn[0]} et ${rn[1]} sont en parallèle (mêmes nœuds N et M), pas en série : utilise la formule du parallèle.` }] },
+      { formula: 'parallele', mistakes: [{ value: R[0] + R[1], message: `${rn[0]} et ${rn[1]} relient toutes les deux N à M : elles sont en parallèle, pas en série. Utilise ${rn[0]}·${rn[1]}/(${rn[0]} + ${rn[1]}).` }] },
     ),
   );
   const iN = (sig[2] - eth) / (R[2] + rth);
@@ -596,7 +651,7 @@ export function circuitSession(c: TrainingCircuit, method: Method): TutorSession
     id: `${c.id}/${method}`,
     title: c.title,
     method,
-    schema: trainingSchema(c),
+    schema: trainingSchema(c, { nodes: true }),
     steps,
     elements,
     variables: ['i1', 'i2', 'i3'],

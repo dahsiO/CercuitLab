@@ -275,3 +275,56 @@ describe('Affichage des équations attendues', () => {
     expect(step('k-m2').latex).toBe(String.raw`2 = -680\,i_{3} + 2200\,i_{2}`);
   });
 });
+
+describe('Aide de niveau 3 et diagnostics (corrections après test)', () => {
+  it('maille M2 de A.1 : chaque terme et son signe sont expliqués', () => {
+    const d = step('k-m2').details ?? [];
+    expect(d.join('\n')).toContain(String.raw`de M vers N, contre le sens de la flèche de i3, donc $-680\,i_{3}$`);
+    expect(d.join('\n')).toContain('On parcourt la branche de R3 (680');
+    expect(d.some((x) => x.includes('E2') && x.includes('du − vers le +') && x.includes('$+2$'))).toBe(true);
+    // Les signes expliqués sont ceux de l'équation attendue (forme « sources = Σ R·i »).
+    expect(step('k-m2').latex).toBe(String.raw`2 = -680\,i_{3} + 2200\,i_{2}`);
+  });
+
+  it('toutes les étapes d’équation des 28 exercices ont un détail terme à terme', () => {
+    for (const x of SYLLABUS) {
+      for (const st of circuitSession(x.circuit, 'kirchhoff').steps) {
+        if (st.answer.kind === 'equation' && st.id !== 'k-elim') expect(st.details?.length ?? 0, `${x.circuit.id} ${st.id}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('loi des nœuds avec tous les signes identiques : on explique la règle', () => {
+    const e = step('k-noeud').answer as { kind: 'equation'; expected: ExpectedEquation };
+    const r = checkEquation('i1 + i2 + i3 = 0', e.expected, ['i1', 'i2', 'i3']);
+    expect(r.ok).toBe(false);
+    expect(r.diagnostic.kind).toBe('node-same-sign');
+    expect(r.message).toContain('entrants');
+    expect(r.bad).toEqual(expect.arrayContaining(['i1', 'i2', 'i3']));
+    // Un seul signe faux : on désigne toujours le courant concerné.
+    expect(checkEquation('i1 + i2 - i3 = 0', e.expected, ['i1', 'i2', 'i3']).diagnostic.kind).toBe('current-sign');
+  });
+
+  it('les messages ne citent que des noms affichés : N, M et les vrais noms des composants', () => {
+    for (const x of SYLLABUS) {
+      for (const method of METHODS) {
+        const sess = circuitSession(x.circuit, method);
+        const shown = new Set([
+          ...(sess.schema.drawing?.labels ?? []).map((l) => l.text),
+          ...sess.schema.components.map((c) => c.label?.split(' = ')[0] ?? ''),
+          ...(sess.schema.drawing?.arrows ?? []).map((a) => a.label),
+        ]);
+        expect(shown.has('N') && shown.has('M')).toBe(true);
+        for (const st of sess.steps) {
+          const texts = [st.instruction, ...st.hints, ...(st.details ?? []), ...(st.answer.kind === 'value' ? st.answer.mistakes.map((m) => m.message) : [])];
+          for (const t of texts) {
+            for (const name of t.match(/\b[RE]\d\b/g) ?? []) expect(shown.has(name), `${x.circuit.id} ${method} ${st.id} : ${name} dans « ${t} »`).toBe(true);
+          }
+        }
+      }
+    }
+    const sup = circuitSession(SYLLABUS[0].circuit, 'superposition').steps.find((s) => s.id === 's-E1-req');
+    const msg = sup?.answer.kind === 'value' ? sup.answer.mistakes[0].message : '';
+    expect(msg).toContain('R2·R3/(R2 + R3)');
+  });
+});

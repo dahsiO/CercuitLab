@@ -28,6 +28,8 @@ interface StepState {
   unit: string;
   choice: number | null;
   result: { ok: boolean; message: string; bad: string[] } | null;
+  /** La réponse a été modifiée depuis le dernier « Vérifier » : le message reste affiché, grisé. */
+  stale: boolean;
   attempts: number;
 }
 
@@ -59,6 +61,7 @@ const fresh = (st: TutorStep): StepState => ({
   unit: st.answer.kind === 'value' ? UNIT_OPTIONS[st.answer.unit][0][0] : '',
   choice: null,
   result: null,
+  stale: false,
   attempts: 0,
 });
 
@@ -245,8 +248,8 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
         if (add.length === 0) return;
         if (step.answer.kind === 'equation') {
           setMode('libre');
-          update({ tokens: appendTokens(ss.tokens, add), result: null });
-        } else if (step.answer.kind === 'value') update({ text: (ss.text + ' ' + tokensToText(add)).trim(), result: null });
+          update({ tokens: appendTokens(ss.tokens, add), stale: true });
+        } else if (step.answer.kind === 'value') update({ text: (ss.text + ' ' + tokensToText(add)).trim(), stale: true });
       },
     };
   }, [step, hover, ss, session]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -254,10 +257,10 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
   if (!step) return null;
 
   const succeed = (message: string) => {
-    update({ status: 'ok', result: { ok: true, message, bad: [] }, attempts: ss.attempts + 1 });
+    update({ status: 'ok', result: { ok: true, message, bad: [] }, stale: false, attempts: ss.attempts + 1 });
     recordStep(session.method, false);
   };
-  const fail = (message: string, bad: string[] = []) => update({ result: { ok: false, message, bad }, attempts: ss.attempts + 1 });
+  const fail = (message: string, bad: string[] = []) => update({ result: { ok: false, message, bad }, stale: false, attempts: ss.attempts + 1 });
 
   const submit = () => {
     if (ss.status !== 'todo') return;
@@ -294,7 +297,7 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
       setFormulasOpen(true);
     }
     if (level === 3 && ss.status === 'todo') {
-      update({ hint: 3, status: 'aided', result: { ok: true, message: 'Étape résolue par l’aide : elle est marquée « aidée ».', bad: [] } });
+      update({ hint: 3, status: 'aided', stale: false, result: { ok: true, message: 'Étape résolue par l’aide : elle est marquée « aidée ».', bad: [] } });
       recordStep(session.method, true);
       return;
     }
@@ -343,12 +346,12 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
       return;
     } else return;
     e.preventDefault();
-    update({ tokens: t, result: null });
+    update({ tokens: t, stale: true });
   };
 
   const a = step.answer;
-  const bad = ss.result && !ss.result.ok ? ss.result.bad : [];
-  const press = (tok: EditorToken) => update({ tokens: [...ss.tokens, tok], result: null });
+  const bad = ss.result && !ss.result.ok && !ss.stale ? ss.result.bad : [];
+  const press = (tok: EditorToken) => update({ tokens: [...ss.tokens, tok], stale: true });
   const vars = a.kind === 'equation' ? a.vars : [];
   const pad = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', ','];
 
@@ -434,7 +437,7 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
                 </button>
               </div>
               {mode === 'trous' ? (
-                <TemplateEditor t={a.template} blanks={ss.blanks} bad={bad} onChange={(b) => update({ blanks: b, result: null })} onSubmit={submit} />
+                <TemplateEditor t={a.template} blanks={ss.blanks} bad={bad} onChange={(b) => update({ blanks: b, stale: true })} onSubmit={submit} />
               ) : (
                 <>
                   <div className="eq-editor" tabIndex={0} onKeyDown={onEditorKey} role="textbox" aria-label="Équation">
@@ -452,16 +455,16 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
                         {o}
                       </button>
                     ))}
-                    <button onClick={() => update({ tokens: backspace(ss.tokens), result: null })} aria-label="Effacer le dernier">
+                    <button onClick={() => update({ tokens: backspace(ss.tokens), stale: true })} aria-label="Effacer le dernier">
                       ⌫
                     </button>
-                    <button onClick={() => update({ tokens: [], result: null })}>Effacer</button>
+                    <button onClick={() => update({ tokens: [], stale: true })}>Effacer</button>
                   </div>
                   <div className="palette values">
                     {Object.entries(session.elements).map(([ref, el]) => (
                       <button
                         key={ref}
-                        onClick={() => update({ tokens: appendTokens(ss.tokens, tokensForElement(session, step, ref)), result: null })}
+                        onClick={() => update({ tokens: appendTokens(ss.tokens, tokensForElement(session, step, ref)), stale: true })}
                         onMouseEnter={() => setHover(ref)}
                         onMouseLeave={() => setHover(null)}
                       >
@@ -471,7 +474,7 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
                   </div>
                   <div className="palette pad">
                     {pad.map((d) => (
-                      <button key={d} onClick={() => update({ tokens: pushDigit(ss.tokens, d), result: null })}>
+                      <button key={d} onClick={() => update({ tokens: pushDigit(ss.tokens, d), stale: true })}>
                         {d}
                       </button>
                     ))}
@@ -495,12 +498,12 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
                   inputMode="decimal"
                   value={ss.text}
                   disabled={ss.status !== 'todo'}
-                  onChange={(e) => update({ text: e.target.value, result: null })}
+                  onChange={(e) => update({ text: e.target.value, stale: true })}
                   onKeyDown={(e) => e.key === 'Enter' && submit()}
                   aria-label={`Valeur de ${a.symbol}`}
                   placeholder="valeur"
                 />
-                <select value={ss.unit} onChange={(e) => update({ unit: e.target.value, result: null })} aria-label="Unité" disabled={ss.status !== 'todo'}>
+                <select value={ss.unit} onChange={(e) => update({ unit: e.target.value, stale: true })} aria-label="Unité" disabled={ss.status !== 'todo'}>
                   {UNIT_OPTIONS[a.unit].map(([u]) => (
                     <option key={u}>{u}</option>
                   ))}
@@ -508,11 +511,11 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
               </div>
               <div className="palette pad">
                 {[...pad, '−'].map((d) => (
-                  <button key={d} disabled={ss.status !== 'todo'} onClick={() => update({ text: ss.text + (d === '−' ? '-' : d), result: null })}>
+                  <button key={d} disabled={ss.status !== 'todo'} onClick={() => update({ text: ss.text + (d === '−' ? '-' : d), stale: true })}>
                     {d}
                   </button>
                 ))}
-                <button disabled={ss.status !== 'todo'} onClick={() => update({ text: ss.text.slice(0, -1), result: null })} aria-label="Effacer le dernier">
+                <button disabled={ss.status !== 'todo'} onClick={() => update({ text: ss.text.slice(0, -1), stale: true })} aria-label="Effacer le dernier">
                   ⌫
                 </button>
               </div>
@@ -523,38 +526,9 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
           {a.kind === 'choice' && (
             <div className="choices">
               {a.options.map((o, i) => (
-                <button key={i} className={ss.choice === i ? 'on' : ''} disabled={ss.status !== 'todo'} onClick={() => update({ choice: i, result: null })}>
+                <button key={i} className={ss.choice === i ? 'on' : ''} disabled={ss.status !== 'todo'} onClick={() => update({ choice: i, stale: true })}>
                   {o}
                 </button>
-              ))}
-            </div>
-          )}
-
-          {ss.result && <div className={`tutor-feedback ${ss.result.ok ? 'ok' : 'ko'}`}>{ss.result.message}</div>}
-          {ss.status !== 'todo' && (
-            <div className="tutor-solution">
-              <Tex src={step.latex} display />
-              <p className="muted small-text">{step.explanation}</p>
-            </div>
-          )}
-
-          {ss.hint > 0 && (
-            <div className="tutor-hints">
-              {step.hints.slice(0, ss.hint).map((h, i) => (
-                <p key={i}>
-                  <b>{['Piste', 'Formule', 'Solution'][i]} :</b> <Mixed text={h} />
-                  {i === 1 && step.formula && (
-                    <button
-                      className="link"
-                      onClick={() => {
-                        setFormula(step.formula ?? null);
-                        setFormulasOpen(true);
-                      }}
-                    >
-                      (voir la fiche)
-                    </button>
-                  )}
-                </p>
               ))}
             </div>
           )}
@@ -578,6 +552,52 @@ export function Tutor({ session, otherMethods = [], onOtherMethod, onClose }: Tu
               </button>
             )}
           </div>
+          {/* Place toujours réservée : le bouton « Vérifier » ne bouge pas quand le message apparaît ou change. */}
+          <div className="tutor-feedback-slot" aria-live="polite">
+            {ss.result && (
+              <div className={`tutor-feedback ${ss.result.ok ? 'ok' : 'ko'}${ss.stale ? ' stale' : ''}`}>
+                {ss.result.message}
+                {ss.stale && !ss.result.ok && <span className="stale-note"> (réponse modifiée : clique sur « Vérifier »)</span>}
+              </div>
+            )}
+          </div>
+          {ss.status !== 'todo' && (
+            <div className="tutor-solution">
+              <Tex src={step.latex} display />
+              <p className="muted small-text">{step.explanation}</p>
+            </div>
+          )}
+
+          {ss.hint > 0 && (
+            <div className="tutor-hints">
+              {step.hints.slice(0, ss.hint).map((h, i) => (
+                <p key={i}>
+                  <b>{['Piste', 'Formule', 'Solution'][i]} :</b> <Mixed text={h} />
+                  {i === 2 && step.details && step.details.length > 0 && (
+                    <ul className="tutor-details">
+                      {step.details.map((d, j) => (
+                        <li key={j}>
+                          <Mixed text={d} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {i === 1 && step.formula && (
+                    <button
+                      className="link"
+                      onClick={() => {
+                        setFormula(step.formula ?? null);
+                        setFormulasOpen(true);
+                      }}
+                    >
+                      (voir la fiche)
+                    </button>
+                  )}
+                </p>
+              ))}
+            </div>
+          )}
+
         </div>
 
         {done && (

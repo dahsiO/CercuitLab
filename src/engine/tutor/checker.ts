@@ -28,6 +28,7 @@ export type EquationDiagnostic =
   | { kind: 'extra-term'; variable: string }
   | { kind: 'wrong-coefficient'; variable: string }
   | { kind: 'wrong-constant' }
+  | { kind: 'node-same-sign' }
   | { kind: 'wrong' };
 
 export interface EquationResult {
@@ -77,6 +78,8 @@ const nameOf = (v: string) => v.replace(/^([a-zA-Z]+)(\d)$/, '$1$2');
 export function diagnosticMessage(d: EquationDiagnostic, node = false): string {
   if (node && d.kind === 'current-sign')
     return `Signe de ${nameOf(d.variable)} : sa flèche arrive-t-elle en N ou en part-elle ? Les courants entrants d’un côté du « = », les sortants de l’autre.`;
+  if (d.kind === 'node-same-sign')
+    return 'Tous tes courants ont le même signe : cela voudrait dire qu’ils arrivent tous en N (ou en partent tous), ce qui est impossible. Règle : les courants dont la flèche arrive en N d’un côté du « = », ceux dont la flèche part de N de l’autre côté (ou bien entrants avec +, sortants avec −, et « = 0 »).';
   if (node && d.kind === 'missing-term') return `Il manque ${nameOf(d.variable)} : les trois branches arrivent au nœud N.`;
   switch (d.kind) {
     case 'ok':
@@ -121,6 +124,14 @@ export function compareEquation(student: Linear, expected: ExpectedEquation): Eq
   // Variante kΩ / mA : coefficients des courants divisés par 1000 (R en kΩ, i en mA → U en V).
   const eK = vec(Object.fromEntries(Object.entries(expected.c).map(([v, x]) => [v, x / 1000])), k, vars);
   if (proportional(s, eSI).ok) return result({ kind: 'ok' }, []);
+  // Loi des nœuds écrite avec tous les courants du même signe : on rappelle la règle au lieu d'accuser un seul courant.
+  if (expected.node) {
+    const sc = vars.map((v) => student.c[v] ?? 0);
+    const ec = vars.map((v) => expected.c[v] ?? 0);
+    const mixed = ec.some((x) => x > 0) && ec.some((x) => x < 0);
+    if (mixed && sc.every((x) => x !== 0) && (sc.every((x) => x > 0) || sc.every((x) => x < 0)) && student.k === 0)
+      return result({ kind: 'node-same-sign' }, vars);
+  }
   if (k !== 0 && proportional(s, eK).ok) return result({ kind: 'ok', units: 'kΩ-mA' }, []);
 
   // Une seule composante fausse ? On cherche laquelle (dans l'écriture SI puis kΩ/mA).

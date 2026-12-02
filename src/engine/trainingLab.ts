@@ -28,6 +28,8 @@ interface LayoutDrawing {
   src: [Slot | null, Slot | null, Slot | null];
   arrows: { at: Point; dir: 'up' | 'down' | 'left' | 'right' | number; labelAt: Point }[];
   grounds: [number, number, number][];
+  /** Nœuds N et M : point de jonction et position de l'étiquette (affichés par le tuteur). */
+  nodes: { N: [Point, Point]; M: [Point, Point] };
 }
 
 const DIAG_A = (Math.atan2(170, 130) * 180) / Math.PI; // diagonale de la disposition « diagonale »
@@ -60,6 +62,7 @@ const DRAWINGS: Record<LayoutId, LayoutDrawing> = {
       { at: [105, 150], dir: 'left', labelAt: [105, 166] },
     ],
     grounds: [[60, 188, 90]],
+    nodes: { N: [[280, 150], [290, 146]], M: [[60, 150], [46, 168]] },
   },
   // Figures A.3, A.7, A.9, A.18, A.24, A.26, A.28.
   diagonale: {
@@ -86,6 +89,7 @@ const DRAWINGS: Record<LayoutId, LayoutDrawing> = {
       { at: [170, 168], dir: 'down', labelAt: [184, 170] },
     ],
     grounds: [[170, 210, 0]],
+    nodes: { N: [[170, 40], [178, 30]], M: [[170, 210], [184, 228]] },
   },
   // Figures A.4, A.10, A.11, A.16, A.17, A.19, A.20, A.21.
   pont: {
@@ -111,6 +115,7 @@ const DRAWINGS: Record<LayoutId, LayoutDrawing> = {
       { at: [170, 170], dir: 'down', labelAt: [183, 172] },
     ],
     grounds: [[110, 200, 0]],
+    nodes: { N: [[270, 40], [282, 36]], M: [[170, 200], [182, 216]] },
   },
   // Figures A.2, A.15, A.23, A.25, A.27.
   triangle: {
@@ -136,6 +141,7 @@ const DRAWINGS: Record<LayoutId, LayoutDrawing> = {
       { at: [222, 176], dir: DIAG_T, labelAt: [234, 166] },
     ],
     grounds: [[60, 210, 0]],
+    nodes: { N: [[260, 210], [272, 228]], M: [[60, 40], [44, 32]] },
   },
   // Figures A.14, A.22.
   'trois-sources': {
@@ -167,10 +173,11 @@ const DRAWINGS: Record<LayoutId, LayoutDrawing> = {
       { at: [168, 137], dir: DIAG_3 + 180, labelAt: [156, 152] },
     ],
     grounds: [[160, 222, 0]],
+    nodes: { N: [[60, 40], [44, 32]], M: [[260, 222], [272, 240]] },
   },
 };
 
-export function trainingSchema(c: TrainingCircuit): Schema {
+export function trainingSchema(c: TrainingCircuit, opts: { nodes?: boolean } = {}): Schema {
   const d = DRAWINGS[c.layout];
   const info = LAYOUTS[c.layout];
   const s = arrowsOf(c);
@@ -185,13 +192,13 @@ export function trainingSchema(c: TrainingCircuit): Schema {
   branchesOf(c).forEach((b, k) => {
     // Résistance orientée dans le sens de la flèche (le courant mesuré est compté de nodes[0] vers nodes[1]).
     const rNodes = place(`R${k + 1}`, d.res[k], s[k] === -1);
-    components.push({ id: `R${k + 1}`, type: 'resistor', value: b.r, nodes: rNodes, label: ohms(b.r) });
+    components.push({ id: `R${k + 1}`, type: 'resistor', value: b.r, nodes: rNodes, label: opts.nodes ? `R${k + 1} = ${ohms(b.r)}` : ohms(b.r) });
     const slot = d.src[k];
     if (b.e !== 0 && slot) {
       // Source : nodes = [+, −] ; le « from » du symbole est la borne +.
       const name = info.sourceNames[k];
       const eNodes = place(name, slot, b.polarity === 1);
-      components.push({ id: name, type: 'dc-source', value: b.e, nodes: eNodes, label: volts(b.e) });
+      components.push({ id: name, type: 'dc-source', value: b.e, nodes: eNodes, label: opts.nodes ? `${name} = ${volts(b.e)}` : volts(b.e) });
     } else if (slot) {
       // Pas de source dans cette branche : un simple fil à la place du symbole.
       wires.push([...slot.n[1], ...slot.m[1]]);
@@ -206,6 +213,13 @@ export function trainingSchema(c: TrainingCircuit): Schema {
     grounds: d.grounds,
     style: 'cours',
   };
+  if (opts.nodes) {
+    drawing.dots = [d.nodes.N[0], d.nodes.M[0]];
+    drawing.labels = [
+      { text: 'N', at: d.nodes.N[1] },
+      { text: 'M', at: d.nodes.M[1] },
+    ];
+  }
   // Branche sans source : les deux bornes de l'emplacement sont le même nœud.
   const aliases: Record<string, string> = {};
   branchesOf(c).forEach((b, k) => {
