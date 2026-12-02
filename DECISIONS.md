@@ -296,3 +296,92 @@ Journal des choix faits en autonomie, avec leur justification.
 - **Labo 0** : écrit dans `tools/gen_levels.py` *après* les autres labos, pour ne pas décaler le mélange des
   réponses des QCM des labos 1 à 10 (même générateur aléatoire). Le labo d'entraînement se reconnaît
   désormais à son identifiant (il avait aussi le numéro 0).
+
+# Itération 2 (suite) — confort, pédagogie du « pourquoi », URL, responsive
+
+Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusionnée dans `main`).
+
+## Paillasse et vue
+- **Vue = `viewBox` (zoom + coin haut-gauche)**, zoom 25–200 %, centré sur le curseur à la molette (écouteur
+  non passif), sur le centre avec + / −. **Déplacement** : glisser sur le fond (un clic sans mouvement
+  désélectionne et annule le câble en attente), Espace + glisser ou clic du milieu. « ⌖ Recentrer » cadre tout
+  le montage (`fitView`). En changeant de manipulation, la vue revient à 90 % et se recadre si le montage
+  n'est pas visible ; quand l'aide pose une pièce hors de la vue, elle se recadre aussi.
+- **Messages d'état en surimpression** en bas de la paillasse (câble en attente, mode réaliste, court-circuit,
+  CC, circuit ouvert) : la barre d'outils ne bouge plus quand un message apparaît.
+- **Carte d'information (inspecteur) dans le dock**, avant les appareils, fermable par × ou Échap : elle ne
+  couvre plus jamais la paillasse.
+- **Annuler / rétablir** : toast « Annulé : câble − de la Topward → lampe » avec bouton Rétablir (et
+  « Rétabli : … » avec Annuler). La description est calculée en comparant deux paillasses (`describeChange`).
+  Les glisser (pièce, curseur) ne créent qu'une entrée d'historique, au relâchement, et seulement si quelque
+  chose a changé.
+- **Schémas jamais coupés** : le `viewBox` d'un schéma est l'union du dessin et de la boîte réelle du contenu
+  (mesurée avec `getBBox`). Vérifié sur 150 circuits d'entraînement.
+- **Câblage par glisser** d'une borne à l'autre (câble affiché en direct) en plus du clic-clic ; zone de clic
+  invisible d'au moins 24 px à l'écran quel que soit le zoom, halo au survol.
+- **Couleur automatique des câbles** (choix « Auto », par défaut) : noir depuis COM / −, rouge depuis + / VΩ / A,
+  sinon selon la borne d'arrivée, sinon bleu. Les pastilles de couleur forcent une couleur.
+- **Pièces ajoutées par double-clic ou tap** : posées au centre de la vue actuelle (pas à une position fixe qui
+  peut être hors écran).
+
+## Matériel conseillé, valeurs, consignes
+- **Liseré « matériel conseillé »** calculé depuis le schéma de la manipulation (`manipEquipment`) : seulement
+  ce qu'il faut (résistances par valeur, plaque s'il y a des résistances, appareils des questions de mesure).
+- **« Afficher les valeurs »** (désactivé par défaut, indisponible en mode réaliste) : au survol d'une
+  résistance, valeur et code couleur décodé. Cela assouplit la règle de l'itération 1 (« jamais la valeur ») :
+  c'est une option volontaire du joueur, coupée dès que le mode réaliste est actif.
+- **Consigne des sources** : bandeau explicite (« Règle la source sur 6 V (elle démarre à 0 V) »). Les
+  sources démarrent toujours à 0 V ; la valeur 5,77 V vue au test venait d'une ancienne paillasse sauvegardée.
+- **Alerte LEAD** (façon Fluke) : mode A avec le câble sur VΩ, ou mode V / Ω avec un câble sur A → « LEAD »
+  clignote, message, bip (WebAudio) coupable par 🔊 / 🔇 (option sauvegardée).
+
+## Pédagogie du « pourquoi »
+- **Contenu centralisé** dans `src/content/why.ts` (7 sujets : voltmètre en parallèle, ampèremètre en série,
+  ohmmètre hors tension, circuit ouvert / fermé, câbler alimentation éteinte, limite CC, calibre), chacun avec
+  règle, 3 à 5 lignes, conséquence d'une erreur et mini-schéma SVG (`Why.tsx`). Les boutons « Pourquoi ? »
+  sont placés automatiquement après les consignes qui en parlent (mots-clés, `whyTopicsFor`).
+- **Erreurs laissées faire, puis expliquées** (`mistakes.ts`), sans modifier le solveur : on relance la
+  simulation sur une variante (appareil remplacé par un fil, composants retirés) pour savoir si l'appareil est
+  mal placé. Voltmètre en série, ohmmètre sous tension (ERR), ohmmètre sur un composant encore câblé. Limite :
+  R1 // R2 entre les pointes n'est pas signalé (indiscernable d'une mesure volontaire de Req, labo 4b).
+  Chaque erreur compte comme **incident** (« erreur de mesure ») et empêche le badge de la manipulation.
+- **Seul changement du moteur** : un multimètre digital au fusible grillé ne bloque plus que le mode A ; V et Ω
+  fonctionnent encore (comme en vrai : le fusible est dans le circuit du shunt).
+- **Prédictions** (`pedagogy.ts`, 1b, 1c, 1d, 3b, 4c, 4d) : posées au premier allumage de la source de la
+  manipulation, comparées à la réalité quand la question liée du carnet est validée (ou sur « Comparer
+  maintenant »).
+- **Questions « pourquoi »** ajoutées aux carnets par code (`WHY_QUESTIONS`, labos 2 à 5) plutôt que dans les
+  JSON : le générateur Python reste inchangé et ses QCM gardent leur mélange. L'explication est toujours
+  affichée après validation.
+- **Compétence « Comprendre »** : au moins 5 réponses justes du premier coup (questions « pourquoi » ou
+  prédictions) réparties dans au moins 3 labos (`UNDERSTAND_REQUIRED`, `UNDERSTAND_LABS`).
+
+## Labo 11 « Dépannage »
+- Construit en TypeScript (`content/depannage.ts`) : le montage correct est produit par l'aide au montage
+  (`planAssembly`), puis **une** panne est injectée. Nouveau champ `initialBench` d'une manipulation : la
+  paillasse de départ quand rien n'est sauvegardé (et après « Recommencer »).
+- **Pas de vérification obligatoire** (elle donnerait la panne) ; la source arrive réglée, éteinte.
+- Six pannes : câble manquant, K ouvert, ampèremètre sur VΩ, source inversée, court-circuit de R2, 220 Ω à
+  la place de 2,2 kΩ. Question QCM « Quelle était la panne ? » puis mesure de contrôle après réparation.
+
+## URL, partage, responsive
+- **Routage maison** (History API, `router.ts`) plutôt qu'une bibliothèque : 4 routes, aucune dépendance.
+  Changer de labo ou de vue = nouvelle entrée d'historique ; changer de manipulation = remplacement (le bouton
+  retour ne fait pas défiler les manipulations). `/` reprend la dernière session (comportement de
+  l'itération 1) ; une URL explicite l'emporte sur la session.
+- **Open Graph** : `og:image` doit être absolue ; l'URL du site est injectée au build (`VITE_SITE_URL`, sinon
+  `VERCEL_PROJECT_PRODUCTION_URL`). Image 1200×630 générée depuis une page HTML, favicon SVG (source, résistance).
+- **Responsive** : ≤ 1100 px, la paillasse prend toute la largeur, armoire et énoncé deviennent des tiroirs
+  (boutons « 🧰 Armoire » et « 📋 Énoncé ») ; ≤ 820 px, options de l'en-tête dans un menu « ⋯ » ; ≤ 480 px,
+  dock en colonne. Au toucher, le glisser-déposer HTML5 n'existe pas : un tap sur un élément de l'armoire le
+  pose (et ferme le tiroir) ; câblage tap-tap.
+
+# Itération 3
+
+- **Documents du cours** : le cahier cite `docs/syllabus-labos.pdf`, `docs/annexe-exercices.pdf` et
+  `docs/symboles.png`, absents du dépôt. J'ai utilisé le PDF des labos trouvé sur la machine
+  (`laboratoires_T104`, version la plus récente) et `annex.pdf`, copiés dans `docs/`. Le Tableau 1.1 des
+  symboles est à la page 12 du syllabus (pas d'image séparée). Les PDF de `docs/` **ne sont pas versionnés**
+  (`.gitignore`) : 4,7 Mo de documents du cours ; `annex.pdf` reste versionné comme avant.
+- **Rendu des pages** : `pdftoppm` n'est pas installé ; les pages ont été lues directement (lecteur PDF de
+  l'outil) et le texte extrait avec `pdftotext`.
