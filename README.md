@@ -230,3 +230,6 @@ Exemple suivi pour l'ampèremètre Pekly (itération 2) :
   accessible dans la console du navigateur.
 - Fins de ligne : le dépôt mélange CRLF et LF selon les fichiers ; garder celles du fichier modifié.
 - Les labos se modifient dans `tools/gen_levels.py`, puis `python tools/gen_levels.py src/levels`.
+
+## Tuteur pas à pas (itération 3)
+Entraînement → « Pas à pas » : Kirchhoff, superposition ou Thévenin, étape par étape (équations vérifiées, diagnostics, aide en 3 niveaux, fiches 📐 Formules). Dans les labos, « 🧮 Résoudre pas à pas » sur les questions de calcul couvertes. Moteur : `src/engine/tutor/`, interface : `src/components/tutor/`. Voir RAPPORT-iteration-3.md.

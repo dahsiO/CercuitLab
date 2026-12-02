@@ -19,7 +19,9 @@ import { useExperimentStore } from '../store/experimentStore';
 import { CURRENT_KEYS, trainingCircuit, tutorStatsOf, TUTOR_STAT_METHODS, useTrainingStore, type CurrentKey } from '../store/trainingStore';
 import { circuitSession } from '../engine/tutor/circuitTutor';
 import type { TutorMethod } from '../engine/tutor/types';
-import { Tutor } from './tutor/Tutor';
+import { lazy, Suspense } from 'react';
+
+const Tutor = lazy(() => import('./tutor/Tutor').then((m) => ({ default: m.Tutor })));
 import { Schema } from './Schema';
 
 const VERDICT_TEXT: Record<AnswerVerdict, string> = {
@@ -208,7 +210,9 @@ function PasAPasPanel() {
           Le tuteur te guide étape par étape : chaque équation ou valeur est vérifiée aussitôt, avec une explication si elle est fausse.
         </p>
       </div>
-      <Tutor key={session.id} session={session} otherMethods={others} onOtherMethod={(m) => st.setMethod(m as Method)} />
+      <Suspense fallback={<p className="muted">Chargement du tuteur…</p>}>
+        <Tutor key={session.id} session={session} otherMethods={others} onOtherMethod={(m) => st.setMethod(m as Method)} />
+      </Suspense>
     </>
   );
 }
