@@ -395,10 +395,10 @@
           "prompt": "Pourquoi la méthode U = E/2 donne-t-elle la résistance interne ?",
           "choices": [
             "Parce que la puissance est nulle",
-            "Parce que le courant est maximal",
-            "Si U = E/2, la chute dans r vaut aussi E/2 : r et X sont parcourues par le même courant, donc X = r"
+            "Si U = E/2, la chute dans r vaut aussi E/2 : r et X sont parcourues par le même courant, donc X = r",
+            "Parce que le courant est maximal"
           ],
-          "answer": 2,
+          "answer": 1,
           "explanation": "Diviseur de tension : U = E·X/(r + X) = E/2 ⇔ X = r."
         }
       ]

@@ -362,11 +362,11 @@
           "id": "ohmgen",
           "prompt": "Pourquoi I = (E1 − E2)/(R1 + R2 + R3) ?",
           "choices": [
-            "Les deux f.é.m. sont en opposition : leurs effets se soustraient, et les résistances en série s'additionnent",
             "Parce que le courant se partage entre les résistances",
-            "Parce que E2 est plus petite"
+            "Parce que E2 est plus petite",
+            "Les deux f.é.m. sont en opposition : leurs effets se soustraient, et les résistances en série s'additionnent"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "Loi d'Ohm généralisée : ΣE (avec leur signe) = ΣR · I."
         }
       ]
@@ -763,8 +763,8 @@
           "id": "zero",
           "prompt": "La somme mesurée n'est pas exactement 0. Pourquoi la loi est-elle quand même vérifiée ?",
           "choices": [
-            "Parce que les sources ne sont pas idéales",
             "Parce que la loi n'est qu'approximative",
+            "Parce que les sources ne sont pas idéales",
             "L'écart est plus petit que la somme des incertitudes ΔX des mesures"
           ],
           "answer": 2,

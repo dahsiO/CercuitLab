@@ -105,13 +105,13 @@ const REGISTRY: Record<string, Builder> = {
     ]),
   ],
   'labo-04/4e/req_th': (v) => {
-    const p = par(v('R2'), v('R3'));
+    const p = par(v('R1'), v('R2'));
     return [
-      vstep('p', 'R2 ∥ R3', 'R2 et R3 sont en parallèle : calcule leur équivalente.', ['R2', 'R3'], p, 'Ω', 'R23', 'parallele', ['Mêmes deux nœuds : formule du parallèle.', 'R23 = R2·R3/(R2 + R3)'], [
-        { value: v('R2') + v('R3'), message: 'R2 et R3 sont en parallèle : n’additionne pas, utilise R2·R3/(R2 + R3).' },
-      ], { merge: { components: ['R2', 'R3'], label: 'R2 ∥ R3' } }),
-      vstep('req', 'Req', 'Ajoute R1, en série avec ce groupe.', ['R1'], v('R1') + p, 'Ω', 'Req', 'serie', ['R1 est en série avec le groupe R2 ∥ R3.', 'Req = R1 + R23'], [
-        { value: v('R1') + v('R2') + v('R3'), message: 'Tu as tout additionné : R2 et R3 sont en parallèle.' },
+      vstep('p', 'R1 ∥ R2', 'R1 et R2 sont en parallèle : calcule leur équivalente.', ['R1', 'R2'], p, 'Ω', 'R12', 'parallele', ['Mêmes deux nœuds : formule du parallèle.', 'R12 = R1·R2/(R1 + R2)'], [
+        { value: v('R1') + v('R2'), message: 'R1 et R2 sont en parallèle : n’additionne pas, utilise R1·R2/(R1 + R2).' },
+      ], { merge: { components: ['R1', 'R2'], label: 'R1 ∥ R2' } }),
+      vstep('req', 'Req', 'Ajoute R3, en série avec ce groupe.', ['R3'], v('R3') + p, 'Ω', 'Req', 'serie', ['R3 est en série avec le groupe R1 ∥ R2 : tout le courant I la traverse.', 'Req = R3 + R12'], [
+        { value: v('R1') + v('R2') + v('R3'), message: 'Tu as tout additionné : R1 et R2 sont en parallèle.' },
       ], { merge: { components: ['R1', 'R2', 'R3'], label: 'Req' } }),
     ];
   },

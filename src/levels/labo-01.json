@@ -22,8 +22,8 @@
       "title": "Allumer une ampoule",
       "instructions": [
         "Prends l'alimentation Topward, le potentiomètre 55 Ω et une ampoule dans l'armoire.",
-        "Câble le circuit du schéma. Le potentiomètre est utilisé en rhéostat : une extrémité (a ou b) et le curseur c.",
-        "Fais vérifier le montage, puis allume la sortie et règle la source sur 6 V (jamais plus : c'est la tension max de l'ampoule).",
+        "Câble le circuit de la figure 1.2. Le potentiomètre est utilisé en rhéostat : une extrémité (a ou b) et le curseur c.",
+        "Fais vérifier le montage, puis allume la sortie et monte la tension d'entrée Uin jusqu'à 6 V (jamais plus : c'est la tension max de l'ampoule).",
         "Déplace le curseur du potentiomètre et observe l'ampoule."
       ],
       "schema": {
@@ -33,10 +33,10 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "C"
+              "G"
             ],
             "value": 6,
-            "label": "E = 6 V"
+            "label": "Uin"
           },
           {
             "id": "P",
@@ -47,14 +47,14 @@
               null
             ],
             "value": 55,
-            "label": "P 55 Ω"
+            "label": "55 Ω"
           },
           {
             "id": "L",
             "type": "bulb",
             "nodes": [
               "B",
-              "C"
+              "G"
             ],
             "label": "L"
           }
@@ -129,28 +129,11 @@
               170
             ]
           ],
-          "labels": [
-            {
-              "text": "A",
-              "at": [
-                44,
-                54
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                352,
-                20
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                230
-              ]
-            }
+          "grounds": [
+            [
+              110,
+              215
+            ]
           ]
         }
       },
@@ -188,7 +171,7 @@
       "title": "Inverser lampe et potentiomètre",
       "instructions": [
         "Permute l'ampoule et le potentiomètre : l'ampoule est maintenant directement reliée au + de la source.",
-        "Fais vérifier le montage puis rallume la source (6 V).",
+        "Fais vérifier le montage puis rallume la source (Uin = 6 V).",
         "Compare la luminosité avec le montage précédent pour un même réglage du curseur."
       ],
       "schema": {
@@ -198,10 +181,10 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "C"
+              "G"
             ],
             "value": 6,
-            "label": "E = 6 V"
+            "label": "Uin"
           },
           {
             "id": "L",
@@ -217,107 +200,90 @@
             "type": "potentiometer",
             "nodes": [
               "B",
-              "C",
+              "G",
               null
             ],
             "value": 55,
-            "label": "P 55 Ω"
+            "label": "55 Ω"
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 420,
           "height": 250,
           "symbols": [
             {
               "ref": "E",
               "from": [
                 60,
-                100
+                110
               ],
               "to": [
                 60,
-                160
+                170
               ]
             },
             {
               "ref": "L",
               "from": [
-                150,
-                50
+                140,
+                60
               ],
               "to": [
-                270,
-                50
+                260,
+                60
               ]
             },
             {
               "ref": "P",
               "from": [
                 340,
-                90
+                100
               ],
               "to": [
                 340,
-                170
+                180
               ],
               "wiper": [
-                400,
-                130
+                380,
+                140
               ]
             }
           ],
           "wires": [
             [
               60,
-              100,
+              110,
               60,
-              50,
-              150,
-              50
+              60,
+              140,
+              60
             ],
             [
-              270,
-              50,
+              260,
+              60,
               340,
-              50,
+              60,
               340,
-              90
+              100
             ],
             [
+              380,
+              140,
               400,
-              130,
-              420,
-              130,
-              420,
-              210,
+              140,
+              400,
+              215,
               60,
-              210,
+              215,
               60,
-              160
+              170
             ]
           ],
-          "labels": [
-            {
-              "text": "A",
-              "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                352,
-                44
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
-            }
+          "grounds": [
+            [
+              110,
+              215
+            ]
           ]
         }
       },
@@ -341,9 +307,9 @@
       "id": "1c",
       "title": "Deux ampoules en série",
       "instructions": [
-        "Monte deux ampoules en série avec la source (sans potentiomètre).",
-        "Fais vérifier, allume et règle la source sur 6 V.",
-        "Compare la luminosité à celle d'une ampoule seule sous 6 V, puis dévisse une ampoule."
+        "Garde Uin = 6 V et le même réglage du potentiomètre. Ajoute une ampoule en série avec la première (figure 1.3a).",
+        "Fais vérifier, puis allume la source.",
+        "Compare la luminosité à celle de l'ampoule seule de la manipulation 1a, puis dévisse une ampoule."
       ],
       "schema": {
         "components": [
@@ -352,17 +318,28 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "C"
+              "G"
             ],
             "value": 6,
-            "label": "E = 6 V"
+            "label": "Uin"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 55,
+            "label": "55 Ω"
           },
           {
             "id": "L1",
             "type": "bulb",
             "nodes": [
-              "A",
-              "B"
+              "B",
+              "C"
             ],
             "label": "L1"
           },
@@ -370,100 +347,104 @@
             "id": "L2",
             "type": "bulb",
             "nodes": [
-              "B",
-              "C"
+              "C",
+              "G"
             ],
             "label": "L2"
           }
         ],
         "drawing": {
           "width": 400,
-          "height": 250,
+          "height": 260,
           "symbols": [
             {
               "ref": "E",
               "from": [
                 60,
-                100
+                110
               ],
               "to": [
                 60,
-                160
+                170
+              ]
+            },
+            {
+              "ref": "P",
+              "from": [
+                120,
+                60
+              ],
+              "to": [
+                240,
+                60
+              ],
+              "wiper": [
+                180,
+                25
               ]
             },
             {
               "ref": "L1",
               "from": [
-                140,
-                50
+                340,
+                100
               ],
               "to": [
-                260,
-                50
+                340,
+                180
               ]
             },
             {
               "ref": "L2",
               "from": [
-                340,
-                90
+                260,
+                220
               ],
               "to": [
-                340,
-                170
+                160,
+                220
               ]
             }
           ],
           "wires": [
             [
               60,
-              100,
+              110,
               60,
-              50,
-              140,
-              50
+              60,
+              120,
+              60
             ],
             [
+              180,
+              25,
+              340,
+              25,
+              340,
+              100
+            ],
+            [
+              340,
+              180,
+              340,
+              220,
               260,
-              50,
-              340,
-              50,
-              340,
-              90
+              220
             ],
             [
-              340,
-              170,
-              340,
-              210,
+              160,
+              220,
               60,
-              210,
+              220,
               60,
-              160
+              170
             ]
           ],
-          "labels": [
-            {
-              "text": "A",
-              "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                352,
-                44
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
-            }
+          "grounds": [
+            [
+              100,
+              220
+            ]
           ]
         }
       },
@@ -472,14 +453,14 @@
         {
           "type": "qcm",
           "id": "lum",
-          "prompt": "Par rapport à une ampoule seule sous 6 V, chaque ampoule brille…",
+          "prompt": "Par rapport à l'ampoule seule de la manipulation 1a, chaque ampoule brille…",
           "choices": [
             "autant",
             "moins fort",
             "plus fort"
           ],
           "answer": 1,
-          "explanation": "La tension de la source se partage : chaque ampoule ne reçoit qu'environ 3 V."
+          "explanation": "Uin se partage entre le potentiomètre et deux ampoules : le courant est plus faible, chaque filament est moins chaud."
         },
         {
           "type": "qcm",
@@ -499,8 +480,8 @@
       "id": "1d",
       "title": "Deux ampoules en parallèle",
       "instructions": [
-        "Monte maintenant les deux ampoules en parallèle sur la source (utilise un bornier pour faire les nœuds si tu veux).",
-        "Fais vérifier, allume et règle la source sur 6 V.",
+        "Éteins le circuit. Branche maintenant les deux ampoules en parallèle, toujours en série avec le potentiomètre (figure 1.3b).",
+        "Utilise un bornier pour faire les nœuds si tu veux. Fais vérifier, puis rallume avec la même tension Uin = 6 V.",
         "Compare la luminosité, puis dévisse une des ampoules."
       ],
       "schema": {
@@ -510,17 +491,28 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "B"
+              "G"
             ],
             "value": 6,
-            "label": "E = 6 V"
+            "label": "Uin"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 55,
+            "label": "55 Ω"
           },
           {
             "id": "L1",
             "type": "bulb",
             "nodes": [
-              "A",
-              "B"
+              "B",
+              "G"
             ],
             "label": "L1"
           },
@@ -528,108 +520,119 @@
             "id": "L2",
             "type": "bulb",
             "nodes": [
-              "A",
-              "B"
+              "B",
+              "G"
             ],
             "label": "L2"
           }
         ],
         "drawing": {
-          "width": 400,
+          "width": 430,
           "height": 250,
           "symbols": [
             {
               "ref": "E",
               "from": [
                 60,
-                100
+                110
               ],
               "to": [
                 60,
-                160
+                170
+              ]
+            },
+            {
+              "ref": "P",
+              "from": [
+                120,
+                60
+              ],
+              "to": [
+                240,
+                60
+              ],
+              "wiper": [
+                180,
+                25
               ]
             },
             {
               "ref": "L1",
               "from": [
-                200,
-                90
+                300,
+                100
               ],
               "to": [
-                200,
-                170
+                300,
+                180
               ]
             },
             {
               "ref": "L2",
               "from": [
-                340,
-                90
+                390,
+                100
               ],
               "to": [
-                340,
-                170
+                390,
+                180
               ]
             }
           ],
           "wires": [
             [
               60,
-              100,
+              110,
               60,
-              50,
-              340,
-              50,
-              340,
-              90
+              60,
+              120,
+              60
             ],
             [
-              200,
-              50,
-              200,
-              90
+              180,
+              25,
+              390,
+              25,
+              390,
+              100
             ],
             [
-              340,
-              170,
-              340,
-              210,
-              60,
-              210,
-              60,
-              160
+              300,
+              25,
+              300,
+              100
             ],
             [
-              200,
-              170,
-              200,
-              210
+              300,
+              180,
+              300,
+              215
+            ],
+            [
+              390,
+              180,
+              390,
+              215,
+              60,
+              215,
+              60,
+              170
             ]
-          ],
-          "labels": [
-            {
-              "text": "A",
-              "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                44,
-                226
-              ]
-            }
           ],
           "dots": [
             [
-              200,
-              50
+              300,
+              25
             ],
             [
-              200,
-              210
+              300,
+              215
+            ]
+          ],
+          "grounds": [
+            [
+              160,
+              215
             ]
           ]
         }
@@ -639,14 +642,14 @@
         {
           "type": "qcm",
           "id": "lum",
-          "prompt": "Chaque ampoule brille…",
+          "prompt": "Par rapport à l'ampoule seule de la manipulation 1a, chaque ampoule brille…",
           "choices": [
-            "moins fort",
-            "plus fort",
-            "autant qu'une ampoule seule sous 6 V"
+            "beaucoup plus fort",
+            "pas du tout",
+            "un peu moins fort"
           ],
           "answer": 2,
-          "explanation": "En parallèle, chaque ampoule est soumise à la tension complète de la source."
+          "explanation": "Les deux ampoules ont la même tension. Mais la source débite plus de courant, donc le potentiomètre en prend une plus grande part : il reste un peu moins de tension pour les ampoules."
         },
         {
           "type": "qcm",
@@ -654,11 +657,11 @@
           "prompt": "Si tu dévisses L1, L2…",
           "choices": [
             "s'éteint",
-            "brille plus fort",
-            "reste allumée avec la même luminosité"
+            "brille exactement de la même façon",
+            "reste allumée et brille un peu plus fort"
           ],
           "answer": 2,
-          "explanation": "Les branches parallèles sont indépendantes : L2 reste sous 6 V."
+          "explanation": "Les branches parallèles sont indépendantes : L2 reste alimentée. Le courant total diminue, la chute de tension dans le potentiomètre aussi : L2 reçoit un peu plus de tension."
         },
         {
           "type": "qcm",
@@ -667,7 +670,7 @@
           "choices": [
             "le même",
             "deux fois plus petit",
-            "environ deux fois plus grand"
+            "plus grand (presque le double)"
           ],
           "answer": 2,
           "explanation": "Loi des nœuds : le courant de la source est la somme des courants des branches."

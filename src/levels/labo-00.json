@@ -135,8 +135,8 @@
           "prompt": "Sur cette plaque, R1 et R2 sont-elles reliées entre elles ?",
           "choices": [
             "Non : elles n'ont aucune borne en commun et les bornes de la plaque ne sont pas reliées à l'intérieur",
-            "Oui : les bornes d'une même rangée sont reliées",
-            "Oui : elles sont posées sur la même plaque"
+            "Oui : elles sont posées sur la même plaque",
+            "Oui : les bornes d'une même rangée sont reliées"
           ],
           "answer": 0,
           "explanation": "Chaque borne est un nœud indépendant : sans borne commune ni câble, deux résistances ne sont pas reliées.",
@@ -480,11 +480,11 @@
           "id": "type",
           "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
           "choices": [
-            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "Ni en série ni en parallèle : elles ne sont pas reliées"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Le câble relie les deux bornes : elles forment un seul nœud, où seules R1 et R2 arrivent. Elles sont en série.",
           "figure": {
             "resistors": [
@@ -689,11 +689,11 @@
           "id": "type",
           "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
           "choices": [
-            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
             "Ni en série ni en parallèle : elles ne sont pas reliées"
           ],
-          "answer": 1,
+          "answer": 0,
           "explanation": "Empilées sur les deux mêmes bornes, leurs pattes arrivent sur les deux mêmes nœuds : elles sont en parallèle.",
           "figure": {
             "resistors": [
@@ -919,11 +919,11 @@
           "id": "equiv",
           "prompt": "Ce montage est-il équivalent à celui de la manipulation 0d (résistances empilées) ?",
           "choices": [
-            "Oui : mêmes nœuds, donc même circuit (avec deux câbles de plus)",
+            "Non : en parallèle, les résistances doivent se toucher",
             "Non : les câbles ajoutent une résistance",
-            "Non : en parallèle, les résistances doivent se toucher"
+            "Oui : mêmes nœuds, donc même circuit (avec deux câbles de plus)"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "Seuls les nœuds comptent : bornes partagées ou bornes reliées par des câbles, c'est le même circuit."
         }
       ],
@@ -1107,10 +1107,10 @@
           "prompt": "Ces deux résistances sont-elles en série ou en parallèle ?",
           "choices": [
             "Ni en série ni en parallèle : elles ne sont pas reliées",
-            "En série : elles partagent une seule borne, où rien d'autre n'arrive",
-            "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds"
+            "En parallèle : leurs deux pattes arrivent sur les deux mêmes nœuds",
+            "En série : elles partagent une seule borne, où rien d'autre n'arrive"
           ],
-          "answer": 2,
+          "answer": 1,
           "explanation": "Empilées sur les deux mêmes bornes, leurs pattes arrivent sur les deux mêmes nœuds : elles sont en parallèle.",
           "figure": {
             "resistors": [

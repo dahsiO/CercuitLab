@@ -23,7 +23,7 @@
       "id": "5a",
       "title": "Les deux sources",
       "instructions": [
-        "E1 = 10 V (Topward) avec R1 = 100 Ω, E2 = 5 V (alimentation grise) avec R2 = 20 Ω, branche commune R3 = 10 Ω.",
+        "Circuit de la figure 5.1 : E1 = 10 V (Topward) avec R1 = 100 Ω, E2 = 5 V (alimentation grise) avec R2 = 20 Ω, branche R3 = 10 Ω.",
         "Les deux sources ont leur borne + en haut du schéma.",
         "Mesure les courants i1, i2 et i3 avec leur signe : positif dans le sens de la flèche, négatif sinon."
       ],
@@ -63,8 +63,8 @@
             "id": "R2",
             "type": "resistor",
             "nodes": [
-              "N",
-              "P2"
+              "P2",
+              "N"
             ],
             "value": 20,
             "label": "R2 = 20 Ω"
@@ -81,161 +81,155 @@
           }
         ],
         "drawing": {
-          "width": 470,
-          "height": 250,
+          "width": 430,
+          "height": 270,
           "symbols": [
             {
               "ref": "R1",
               "from": [
-                100,
-                50
+                80,
+                55
               ],
               "to": [
-                190,
-                50
+                80,
+                125
               ]
             },
             {
               "ref": "R2",
               "from": [
-                250,
-                50
+                220,
+                55
               ],
               "to": [
-                340,
-                50
-              ]
-            },
-            {
-              "ref": "E1",
-              "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
-              ]
-            },
-            {
-              "ref": "E2",
-              "from": [
-                380,
-                100
-              ],
-              "to": [
-                380,
-                160
+                220,
+                125
               ]
             },
             {
               "ref": "R3",
               "from": [
+                360,
+                95
+              ],
+              "to": [
+                360,
+                175
+              ]
+            },
+            {
+              "ref": "E1",
+              "from": [
+                80,
+                160
+              ],
+              "to": [
+                80,
+                215
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
                 220,
-                90
+                160
               ],
               "to": [
                 220,
-                170
+                215
               ]
             }
           ],
           "wires": [
             [
-              60,
-              100,
-              60,
-              50,
-              100,
-              50
+              80,
+              55,
+              80,
+              30,
+              360,
+              30,
+              360,
+              95
             ],
             [
-              190,
-              50,
-              250,
-              50
+              220,
+              55,
+              220,
+              30
             ],
             [
-              340,
-              50,
-              380,
-              50,
-              380,
-              100
+              360,
+              175,
+              360,
+              240,
+              80,
+              240
             ],
             [
-              380,
-              160,
-              380,
-              210,
-              60,
-              210,
-              60,
+              80,
+              125,
+              80,
+              160
+            ],
+            [
+              80,
+              215,
+              80,
+              240
+            ],
+            [
+              220,
+              125,
+              220,
               160
             ],
             [
               220,
-              50,
+              215,
               220,
-              90
-            ],
-            [
-              220,
-              170,
-              220,
-              210
+              240
             ]
           ],
           "arrows": [
             {
               "at": [
                 80,
-                50
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i1"
             },
             {
               "at": [
-                360,
-                50
+                220,
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i2"
             },
             {
               "at": [
-                220,
-                72
+                360,
+                205
               ],
               "dir": "down",
               "label": "i3"
             }
           ],
-          "labels": [
-            {
-              "text": "N",
-              "at": [
-                226,
-                36
-              ]
-            },
-            {
-              "text": "G",
-              "at": [
-                226,
-                230
-              ]
-            }
-          ],
           "dots": [
             [
               220,
-              50
+              30
             ],
             [
               220,
-              210
+              240
+            ]
+          ],
+          "grounds": [
+            [
+              290,
+              240
             ]
           ]
         }
@@ -277,15 +271,15 @@
         },
         {
           "type": "qcm",
-          "id": "neg",
-          "prompt": "i2 est négatif. Qu'est-ce que cela signifie ?",
+          "id": "noeud",
+          "prompt": "Que vaut i1 + i2 ?",
           "choices": [
-            "L'ampèremètre est en panne",
-            "La source E2 ne débite pas",
-            "Le courant circule dans R2 en sens inverse de la flèche du schéma"
+            "0",
+            "i3 / 2",
+            "i3 : les deux courants arrivent au nœud du haut, i3 en repart"
           ],
           "answer": 2,
-          "explanation": "Le sens de la flèche est un choix arbitraire ; le signe du résultat donne le sens réel."
+          "explanation": "Loi des nœuds au nœud du haut : i1 et i2 y arrivent (flèches vers le haut), i3 en repart."
         }
       ]
     },
@@ -333,158 +327,146 @@
             "id": "R2",
             "type": "resistor",
             "nodes": [
-              "N",
-              "G"
+              "G",
+              "N"
             ],
             "value": 20,
             "label": "R2 = 20 Ω"
           }
         ],
         "drawing": {
-          "width": 470,
-          "height": 250,
+          "width": 430,
+          "height": 270,
           "symbols": [
             {
               "ref": "R1",
               "from": [
-                100,
-                50
+                80,
+                55
               ],
               "to": [
-                190,
-                50
+                80,
+                125
               ]
             },
             {
               "ref": "R2",
               "from": [
-                250,
-                50
+                220,
+                55
               ],
               "to": [
-                340,
-                50
-              ]
-            },
-            {
-              "ref": "E1",
-              "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
+                220,
+                125
               ]
             },
             {
               "ref": "R3",
               "from": [
-                220,
-                90
+                360,
+                95
               ],
               "to": [
-                220,
-                170
+                360,
+                175
+              ]
+            },
+            {
+              "ref": "E1",
+              "from": [
+                80,
+                160
+              ],
+              "to": [
+                80,
+                215
               ]
             }
           ],
           "wires": [
             [
-              60,
-              100,
-              60,
-              50,
-              100,
-              50
+              80,
+              55,
+              80,
+              30,
+              360,
+              30,
+              360,
+              95
             ],
             [
-              190,
-              50,
-              250,
-              50
+              220,
+              55,
+              220,
+              30
             ],
             [
-              340,
-              50,
-              380,
-              50,
-              380,
-              210
+              360,
+              175,
+              360,
+              240,
+              80,
+              240
             ],
             [
-              380,
-              210,
-              380,
-              210,
-              60,
-              210,
-              60,
+              80,
+              125,
+              80,
               160
             ],
             [
-              220,
-              50,
-              220,
-              90
+              80,
+              215,
+              80,
+              240
             ],
             [
               220,
-              170,
+              125,
               220,
-              210
+              240
             ]
           ],
           "arrows": [
             {
               "at": [
                 80,
-                50
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i1"
             },
             {
               "at": [
-                360,
-                50
+                220,
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i2"
             },
             {
               "at": [
-                220,
-                72
+                360,
+                205
               ],
               "dir": "down",
               "label": "i3"
             }
           ],
-          "labels": [
-            {
-              "text": "N",
-              "at": [
-                226,
-                36
-              ]
-            },
-            {
-              "text": "G",
-              "at": [
-                226,
-                230
-              ]
-            }
-          ],
           "dots": [
             [
               220,
-              50
+              30
             ],
             [
               220,
-              210
+              240
+            ]
+          ],
+          "grounds": [
+            [
+              290,
+              240
             ]
           ]
         }
@@ -523,6 +505,18 @@
           },
           "unit": "A",
           "signed": true
+        },
+        {
+          "type": "qcm",
+          "id": "neg",
+          "prompt": "i2' est négatif. Qu'est-ce que cela signifie ?",
+          "choices": [
+            "Le courant circule dans R2 en sens inverse de la flèche du schéma",
+            "L'ampèremètre est en panne",
+            "La source E2 ne débite pas"
+          ],
+          "answer": 0,
+          "explanation": "Le sens de la flèche est un choix arbitraire ; le signe du résultat donne le sens réel. Sans E2, le courant de E1 redescend aussi par la branche de R2."
         }
       ]
     },
@@ -560,8 +554,8 @@
             "id": "R2",
             "type": "resistor",
             "nodes": [
-              "N",
-              "P2"
+              "P2",
+              "N"
             ],
             "value": 20,
             "label": "R2 = 20 Ω"
@@ -578,150 +572,138 @@
           }
         ],
         "drawing": {
-          "width": 470,
-          "height": 250,
+          "width": 430,
+          "height": 270,
           "symbols": [
             {
               "ref": "R1",
               "from": [
-                100,
-                50
+                80,
+                55
               ],
               "to": [
-                190,
-                50
+                80,
+                125
               ]
             },
             {
               "ref": "R2",
               "from": [
-                250,
-                50
+                220,
+                55
               ],
               "to": [
-                340,
-                50
-              ]
-            },
-            {
-              "ref": "E2",
-              "from": [
-                380,
-                100
-              ],
-              "to": [
-                380,
-                160
+                220,
+                125
               ]
             },
             {
               "ref": "R3",
               "from": [
+                360,
+                95
+              ],
+              "to": [
+                360,
+                175
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
                 220,
-                90
+                160
               ],
               "to": [
                 220,
-                170
+                215
               ]
             }
           ],
           "wires": [
             [
-              60,
-              210,
-              60,
-              50,
-              100,
-              50
-            ],
-            [
-              190,
-              50,
-              250,
-              50
-            ],
-            [
-              340,
-              50,
-              380,
-              50,
-              380,
-              100
-            ],
-            [
-              380,
-              160,
-              380,
-              210,
-              60,
-              210,
-              60,
-              210
+              80,
+              55,
+              80,
+              30,
+              360,
+              30,
+              360,
+              95
             ],
             [
               220,
-              50,
+              55,
               220,
-              90
+              30
+            ],
+            [
+              360,
+              175,
+              360,
+              240,
+              80,
+              240
+            ],
+            [
+              80,
+              125,
+              80,
+              240
             ],
             [
               220,
-              170,
+              125,
               220,
-              210
+              160
+            ],
+            [
+              220,
+              215,
+              220,
+              240
             ]
           ],
           "arrows": [
             {
               "at": [
                 80,
-                50
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i1"
             },
             {
               "at": [
-                360,
-                50
+                220,
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i2"
             },
             {
               "at": [
-                220,
-                72
+                360,
+                205
               ],
               "dir": "down",
               "label": "i3"
             }
           ],
-          "labels": [
-            {
-              "text": "N",
-              "at": [
-                226,
-                36
-              ]
-            },
-            {
-              "text": "G",
-              "at": [
-                226,
-                230
-              ]
-            }
-          ],
           "dots": [
             [
               220,
-              50
+              30
             ],
             [
               220,
-              210
+              240
+            ]
+          ],
+          "grounds": [
+            [
+              290,
+              240
             ]
           ]
         }
@@ -827,11 +809,11 @@
           "id": "superpo",
           "prompt": "Compare ces sommes aux courants i1, i2, i3 mesurés en 5a.",
           "choices": [
-            "Elles sont égales aux erreurs de mesure près : c'est le théorème de superposition",
+            "Elles n'ont aucun rapport",
             "Elles sont deux fois plus grandes",
-            "Elles n'ont aucun rapport"
+            "Elles sont égales aux erreurs de mesure près : c'est le théorème de superposition"
           ],
-          "answer": 0,
+          "answer": 2,
           "explanation": "Dans un circuit linéaire, chaque courant est la somme algébrique des courants dus à chaque source seule."
         }
       ]
@@ -881,8 +863,8 @@
             "id": "R2",
             "type": "resistor",
             "nodes": [
-              "N",
-              "P2"
+              "P2",
+              "N"
             ],
             "value": 20,
             "label": "R2 = 20 Ω"
@@ -899,161 +881,155 @@
           }
         ],
         "drawing": {
-          "width": 470,
-          "height": 250,
+          "width": 430,
+          "height": 270,
           "symbols": [
             {
               "ref": "R1",
               "from": [
-                100,
-                50
+                80,
+                55
               ],
               "to": [
-                190,
-                50
+                80,
+                125
               ]
             },
             {
               "ref": "R2",
               "from": [
-                250,
-                50
+                220,
+                55
               ],
               "to": [
-                340,
-                50
-              ]
-            },
-            {
-              "ref": "E1",
-              "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
-              ]
-            },
-            {
-              "ref": "E2",
-              "from": [
-                380,
-                100
-              ],
-              "to": [
-                380,
-                160
+                220,
+                125
               ]
             },
             {
               "ref": "R3",
               "from": [
+                360,
+                95
+              ],
+              "to": [
+                360,
+                175
+              ]
+            },
+            {
+              "ref": "E1",
+              "from": [
+                80,
+                160
+              ],
+              "to": [
+                80,
+                215
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
                 220,
-                90
+                160
               ],
               "to": [
                 220,
-                170
+                215
               ]
             }
           ],
           "wires": [
             [
-              60,
-              100,
-              60,
-              50,
-              100,
-              50
+              80,
+              55,
+              80,
+              30,
+              360,
+              30,
+              360,
+              95
             ],
             [
-              190,
-              50,
-              250,
-              50
+              220,
+              55,
+              220,
+              30
             ],
             [
-              340,
-              50,
-              380,
-              50,
-              380,
-              100
+              360,
+              175,
+              360,
+              240,
+              80,
+              240
             ],
             [
-              380,
-              160,
-              380,
-              210,
-              60,
-              210,
-              60,
+              80,
+              125,
+              80,
+              160
+            ],
+            [
+              80,
+              215,
+              80,
+              240
+            ],
+            [
+              220,
+              125,
+              220,
               160
             ],
             [
               220,
-              50,
+              215,
               220,
-              90
-            ],
-            [
-              220,
-              170,
-              220,
-              210
+              240
             ]
           ],
           "arrows": [
             {
               "at": [
                 80,
-                50
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i1"
             },
             {
               "at": [
-                360,
-                50
+                220,
+                142
               ],
-              "dir": "right",
+              "dir": "up",
               "label": "i2"
             },
             {
               "at": [
-                220,
-                72
+                360,
+                205
               ],
               "dir": "down",
               "label": "i3"
             }
           ],
-          "labels": [
-            {
-              "text": "N",
-              "at": [
-                226,
-                36
-              ]
-            },
-            {
-              "text": "G",
-              "at": [
-                226,
-                230
-              ]
-            }
-          ],
           "dots": [
             [
               220,
-              50
+              30
             ],
             [
               220,
-              210
+              240
+            ]
+          ],
+          "grounds": [
+            [
+              290,
+              240
             ]
           ]
         }
@@ -1109,11 +1085,11 @@
           "id": "perturb",
           "prompt": "Pourquoi i3 mesuré à l'ampèremètre est-il plus petit que U3/R3 ?",
           "choices": [
+            "La résistance interne de l'ampèremètre s'ajoute à R3 dans la branche et diminue le courant",
             "Le voltmètre consomme tout le courant",
-            "L'ampèremètre est mal étalonné",
-            "La résistance interne de l'ampèremètre s'ajoute à R3 dans la branche et diminue le courant"
+            "L'ampèremètre est mal étalonné"
           ],
-          "answer": 2,
+          "answer": 0,
           "explanation": "Un ampèremètre réel n'est pas un fil parfait : il faut que sa résistance soit très petite devant celle de la branche."
         }
       ],

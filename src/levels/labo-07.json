@@ -273,11 +273,11 @@
           "id": "bilanq",
           "prompt": "Comparer PE et P(potentiomètre) + P(ampoule) :",
           "choices": [
+            "Elles sont égales : toute la puissance fournie est dissipée (effet Joule, lumière)",
             "PE est deux fois plus grande",
-            "La somme est plus grande que PE",
-            "Elles sont égales : toute la puissance fournie est dissipée (effet Joule, lumière)"
+            "La somme est plus grande que PE"
           ],
-          "answer": 2,
+          "answer": 0,
           "explanation": "Conservation de l'énergie : bilan de puissance."
         }
       ]
@@ -1000,11 +1000,11 @@
           "id": "choix",
           "prompt": "Pour mesurer 5 Ω, quel montage choisir ?",
           "choices": [
+            "Peu importe",
             "Aval : en amont, la résistance de l'ampèremètre s'ajoute à R",
-            "Amont",
-            "Peu importe"
+            "Amont"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Petite résistance → montage aval (le courant dans le voltmètre est négligeable)."
         }
       ],

@@ -838,11 +838,11 @@
           "id": "thev",
           "prompt": "Que montre ce rapport proche de 1 ?",
           "choices": [
-            "Que les deux sources sont identiques",
             "Vu de la charge, le circuit se comporte comme ETH en série avec RTH",
+            "Que les deux sources sont identiques",
             "Que Rcharge ne consomme rien"
           ],
-          "answer": 1,
+          "answer": 0,
           "explanation": "Théorème de Thévenin : tout circuit linéaire vu de deux bornes équivaut à une source ETH en série avec RTH."
         }
       ]
@@ -1017,11 +1017,11 @@
           "id": "rend",
           "prompt": "Quel est alors le rendement η = P(charge)/P(source équivalente) ?",
           "choices": [
-            "50 %",
             "100 %",
+            "50 %",
             "25 %"
           ],
-          "answer": 0,
+          "answer": 1,
           "explanation": "Autant de puissance est dissipée dans RTH que dans la charge."
         }
       ]
@@ -1278,11 +1278,11 @@
           "id": "chute",
           "prompt": "Pourquoi UAB est-elle plus petite que la tension à vide (2,5 V) ?",
           "choices": [
-            "La source fournit moins de tension",
             "La charge forme un diviseur avec RTH : une partie de ETH est perdue dans RTH",
-            "R2 chauffe"
+            "R2 chauffe",
+            "La source fournit moins de tension"
           ],
-          "answer": 1,
+          "answer": 0,
           "explanation": "Un diviseur de tension n'est fiable que si la charge est grande devant RTH."
         }
       ]

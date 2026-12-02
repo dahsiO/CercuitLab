@@ -429,3 +429,11 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
 - **10f** : figure 10.3, soit 5 V, 1000 Ω + 1000 Ω et Rcharge = 390 Ω entre A et B, sans interrupteur. On compare UAB mesurée avec la prévision de Thévenin (2,5 V, 500 Ω).
 - Étiquettes : « Uin » quand la figure dit Uin (labo 3 aussi), aucun nom de point absent de la figure, masses ajoutées comme dans les figures.
 - Symboles : Schema.tsx dessinait déjà les résistances en zigzag et un seul symbole de source DC (cercle avec + et −, tableau 1.1). Rien à changer.
+
+### Schémas alignés sur le syllabus — suite (labos 1, 4 et 5)
+- 1a–1d suivent les figures 1.2 et 1.3 : source étiquetée « Uin », aucun point nommé, masse. 1c et 1d gardent le potentiomètre en série, comme les figures 1.3a et 1.3b : les questions et les prédictions comparent maintenant à l'ampoule seule de 1a (en parallèle, chaque ampoule brille un peu moins fort, car le potentiomètre prend plus de tension).
+- 4c, 4d et 4e suivent les figures 4.3, 4.5 et 4.6 : source étiquetée par sa valeur, flèches I, i1, i2, masse, sans points. En 4e, les noms suivent la figure : R3 = 100 Ω en série, R1 = 1 kΩ ∥ R2 = 2,2 kΩ (le tuteur de 4e est adapté).
+- Les résistances gardent leur nom (« R1 = 1 kΩ ») parce que l'énoncé du syllabus et les questions les nomment.
+- 4a et 4b n'ont pas de figure dans le syllabus : les points A–D restent, car les questions les citent.
+- Labo 5 suit la figure 5.1 : trois branches verticales, i1 et i2 vers le haut, i3 vers le bas. i2 est donc positif dans le circuit complet ; la question « courant négatif » passe en 5b, où i2' est négatif. 5a demande à la place la loi des nœuds (i1 + i2 = i3).
+- Le mélange des QCM est déterministe : ajouter une question décale l'ordre des choix des labos suivants, sans effet sur les réponses.
