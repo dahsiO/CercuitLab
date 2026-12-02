@@ -26,6 +26,12 @@ export const COMPETENCES: { id: CompetenceId; title: string; description: string
 
 interface CompetenceState {
   realistic: boolean;
+  /** Option « Afficher les valeurs » des résistances (désactivée par défaut et en mode réaliste). */
+  showValues: boolean;
+  /** Bips des appareils (alerte de branchement façon Fluke). */
+  sound: boolean;
+  setShowValues: (v: boolean) => void;
+  setSound: (v: boolean) => void;
   badges: Partial<Record<CompetenceId, Badge>>;
   labs: Record<string, LabProgress>;
   setRealistic: (v: boolean) => void;
@@ -43,6 +49,10 @@ export const useCompetenceStore = create<CompetenceState>()(
   persist(
     (set, get) => ({
       realistic: false,
+      showValues: false,
+      sound: true,
+      setShowValues: (v) => set({ showValues: v }),
+      setSound: (v) => set({ sound: v }),
       badges: {},
       labs: {},
       setRealistic: (v) => set({ realistic: v }),

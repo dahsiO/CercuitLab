@@ -21,6 +21,8 @@ export function App() {
   const backToMenu = useExperimentStore((s) => s.backToMenu);
   const realistic = useCompetenceStore((s) => s.realistic);
   const setRealistic = useCompetenceStore((s) => s.setRealistic);
+  const showValues = useCompetenceStore((s) => s.showValues);
+  const setShowValues = useCompetenceStore((s) => s.setShowValues);
   const badges = useCompetenceStore((s) => s.badges);
   const setTab = useUiStore((s) => s.setTab);
   const lab = currentLab();
@@ -59,6 +61,17 @@ export function App() {
             }}
           />
           Mode réaliste{forced ? ' (imposé)' : ''}
+        </label>
+        <label
+          className="toggle"
+          title={
+            realistic || forced
+              ? 'Indisponible en mode réaliste : lis le code couleur, ou mesure !'
+              : 'Au survol d’une résistance : sa valeur et son code couleur décodé'
+          }
+        >
+          <input type="checkbox" checked={showValues && !(realistic || forced)} disabled={realistic || forced} onChange={(e) => setShowValues(e.target.checked)} />
+          Afficher les valeurs
         </label>
         <button
           className="small"

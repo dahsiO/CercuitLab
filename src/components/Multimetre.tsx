@@ -1,6 +1,10 @@
 import type { InstrumentPart } from '../engine/bench';
 import { INSTRUMENTS, type MeasureMode } from '../engine/instruments';
 import { useBenchStore } from '../store/benchStore';
+import { useEffect } from 'react';
+import { leadAlert } from '../engine/equipment';
+import { useCompetenceStore } from '../store/competenceStore';
+import { beep } from './beep';
 import { lcdText } from './instrumentDisplay';
 
 const MODE_LABEL: Record<MeasureMode, string> = { off: 'OFF', V: 'V⎓', A: 'A⎓', ohm: 'Ω' };
@@ -13,6 +17,14 @@ export function Multimetre({ part, selected }: { part: InstrumentPart; selected:
   const { mode, range, tripped } = part.state;
   const ranges = def.ranges[mode] ?? [];
   const t = lcdText(reading);
+  const cables = useBenchStore((s) => s.cables);
+  const sound = useCompetenceStore((s) => s.sound);
+  const setSound = useCompetenceStore((s) => s.setSound);
+  const lead = leadAlert(part, cables);
+  // Bip à l'apparition de l'alerte (comme le « lead alert » d'un Fluke).
+  useEffect(() => {
+    if (lead && sound) beep();
+  }, [lead, sound]);
 
   return (
     <div className={`device${selected ? ' selected' : ''}`} onClick={() => actions.select({ kind: 'part', id: part.id })} style={{ width: 250 }}>
@@ -22,8 +34,21 @@ export function Multimetre({ part, selected }: { part: InstrumentPart; selected:
         <span className="muted" style={{ fontSize: 11 }}>
           {def.terminals.map((x) => x.label).join(' · ')}
         </span>
+        <button
+          className="small sound-toggle"
+          onClick={(e) => {
+            e.stopPropagation();
+            setSound(!sound);
+          }}
+          aria-pressed={sound}
+          title={sound ? 'Couper les bips des appareils' : 'Activer les bips des appareils'}
+          aria-label={sound ? 'Couper les bips' : 'Activer les bips'}
+        >
+          {sound ? '🔊' : '🔇'}
+        </button>
       </div>
-      <div className="lcd" aria-live="polite">
+      <div className={`lcd${lead ? ' lead-alert' : ''}`} aria-live="polite">
+        {lead && <span className="lead-tag">LEAD</span>}
         <span className="ann">
           {mode !== 'off' && !tripped ? `${range === 'auto' ? 'AUTO ' : ''}${MODE_LABEL[mode]} ${reading?.rangeLabel ?? ''}` : ''}
         </span>
@@ -53,6 +78,11 @@ export function Multimetre({ part, selected }: { part: InstrumentPart; selected:
               </option>
             ))}
           </select>
+        </div>
+      )}
+      {lead && (
+        <div className="lead-msg" role="alert">
+          ⚠ {lead}
         </div>
       )}
       {tripped ? (

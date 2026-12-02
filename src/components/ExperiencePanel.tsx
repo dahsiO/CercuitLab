@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import type { Schema as SchemaT } from '../engine/experiment';
 import { nodeColor, schemaNodeOrder } from '../engine/nodes';
 import { Schema } from './Schema';
+import { setpointText, sourceSetpoints } from '../engine/equipment';
 
 /** Schéma de l'énoncé, avec les nœuds en couleur (« Voir les nœuds », survol d'une borne de la paillasse). */
 function SchemaWithNodes({ schema, showByDefault }: { schema: SchemaT; showByDefault: boolean }) {
@@ -72,6 +73,14 @@ function Enonce() {
                 <li key={ins}>{ins}</li>
               ))}
             </ol>
+            {(() => {
+              const text = setpointText(sourceSetpoints(manip));
+              return text ? (
+                <div className="setpoint" role="note">
+                  <span aria-hidden="true">⚡</span> {text}
+                </div>
+              ) : null;
+            })()}
             {manip.notes && (
               <div className="muted" style={{ fontSize: 12.5 }}>
                 <b>Notes :</b>

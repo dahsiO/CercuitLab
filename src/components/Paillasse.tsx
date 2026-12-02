@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
+import { autoCableColor, resistorTooltip } from '../engine/equipment';
+import { useCompetenceStore } from '../store/competenceStore';
 import { benchBounds, boundsVisible, clampZoom, fitView, zoomAround } from '../engine/benchDiff';
 import type { BenchSnapshot } from '../store/benchPersistence';
 import { terminalPosition, type BenchPart, type Cable, type CableColor, type TerminalRef } from '../engine/bench';
@@ -102,6 +104,12 @@ export function Paillasse() {
   const sliderBefore = useRef<BenchSnapshot | null>(null);
   const [slider, setSlider] = useState<string | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  /** Câble tiré en glissant d'une borne à l'autre (en plus du clic-clic). */
+  const wire = useRef<{ pointerId: number; cx: number; cy: number; moved: boolean } | null>(null);
+  const [wiring, setWiring] = useState(false);
+  /** Borne visée pendant le glisser (halo). */
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const showValues = useCompetenceStore((s) => s.showValues);
 
   const toLocal = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current;
@@ -274,6 +282,16 @@ export function Paillasse() {
     }
     const p = toLocal(e.clientX, e.clientY);
     if (pending) setPointer(p);
+    const w = wire.current;
+    if (w && w.pointerId === e.pointerId) {
+      if (!w.moved && Math.hypot(e.clientX - w.cx, e.clientY - w.cy) > 6) {
+        w.moved = true;
+        setWiring(true);
+      }
+      const t = terminalAt(e.clientX, e.clientY);
+      setDropTarget(t ? `${t.partId}.${t.terminal}` : null);
+      return;
+    }
     if (slider) {
       const part = parts.find((q) => q.id === slider);
       if (part && 'position' in part) {
@@ -303,7 +321,20 @@ export function Paillasse() {
     svgRef.current?.setPointerCapture(e.pointerId);
   };
 
+  /** Borne sous le pointeur (zone de clic élargie comprise). */
+  const terminalAt = (clientX: number, clientY: number): TerminalRef | null => {
+    const el = document.elementFromPoint(clientX, clientY)?.closest('[data-term]');
+    const key = el?.getAttribute('data-term');
+    if (!key) return null;
+    const [partId, terminal] = key.split('|');
+    return { partId, terminal };
+  };
+
   const pendingXY = pending ? terminalXY(parts, pending) : null;
+  const pendingColor = pending ? (cableColor === 'auto' ? autoCableColor(parts, pending) : cableColor) : 'red';
+  const valuesOn = showValues && !isRealistic();
+  /** Zone de clic invisible : au moins 24 px de diamètre à l'écran, quel que soit le zoom. */
+  const hitR = Math.max(12, 12 / zoom);
   const shortCircuit = sim.solution.issues.some((i) => i.kind === 'short-circuit') || !sim.solution.ok;
   const cc = [...sim.solution.sourceMode.entries()].some(([id, m]) => m === 'CC' && parts.some((p) => p.id === id));
   const open = sim.solution.issues.some((i) => i.kind === 'open-circuit');
@@ -327,6 +358,21 @@ export function Paillasse() {
               actions.select(null);
               actions.cancelPending();
             }
+            return;
+          }
+          const w = wire.current;
+          if (w && w.pointerId === e.pointerId) {
+            wire.current = null;
+            setWiring(false);
+            setDropTarget(null);
+            if (w.moved) {
+              // Glisser borne → borne : le câble se termine sur la borne lâchée (ou est abandonné ailleurs).
+              const target = terminalAt(e.clientX, e.clientY);
+              const from = useBenchStore.getState().pending;
+              if (target && from && !(target.partId === from.partId && target.terminal === from.terminal)) actions.clickTerminal(target);
+              else actions.cancelPending();
+            }
+            // Simple clic : la borne reste en attente (clic-clic, ou tap-tap au toucher).
             return;
           }
           if (drag) {
@@ -398,6 +444,7 @@ export function Paillasse() {
                     strokeWidth={2}
                   />
                 )}
+                {p.type === 'resistor' && valuesOn && <title>{resistorTooltip(p.nominal)}</title>}
                 <PartGraphic
                   part={p}
                   reading={sim.readings.get(p.id)}
@@ -494,13 +541,22 @@ export function Paillasse() {
           PART_SPECS[p.type].terminals.map((t) => {
             const pos = terminalPosition(p, t);
             const isPending = pending?.partId === p.id && pending.terminal === t.id;
+            const key = `${p.id}.${t.id}`;
+            const aimed = dropTarget === key || (!wiring && hover?.terminal === key);
             return (
               <g
-                key={`${p.id}.${t.id}`}
+                key={key}
+                data-term={`${p.id}|${t.id}`}
                 onPointerDown={(e) => {
                   e.stopPropagation();
+                  const hadPending = useBenchStore.getState().pending !== null;
                   actions.clickTerminal({ partId: p.id, terminal: t.id });
                   setPointer(toLocal(e.clientX, e.clientY));
+                  // Premier appui : on peut aussi glisser jusqu'à la seconde borne.
+                  if (!hadPending) {
+                    wire.current = { pointerId: e.pointerId, cx: e.clientX, cy: e.clientY, moved: false };
+                    svgRef.current?.setPointerCapture(e.pointerId);
+                  }
                 }}
                 onPointerEnter={() => {
                   const key = `${p.id}.${t.id}`;
@@ -509,7 +565,8 @@ export function Paillasse() {
                 onPointerLeave={() => setHover(null)}
                 style={{ cursor: 'crosshair' }}
               >
-                <circle cx={pos.x} cy={pos.y} r={12} fill="transparent" />
+                <circle cx={pos.x} cy={pos.y} r={hitR} fill="transparent" />
+                {aimed && <circle className="terminal-halo" cx={pos.x} cy={pos.y} r={13} fill="rgba(255,203,107,0.22)" stroke="var(--accent-2)" strokeWidth={2.5} pointerEvents="none" />}
                 {(() => {
                   const tint = nodeTint(`${p.id}.${t.id}`);
                   const strong = hoverClass !== null && nodes.classOf(`${p.id}.${t.id}`) === hoverClass;
@@ -533,7 +590,15 @@ export function Paillasse() {
         )}
 
         {pendingXY && pointer && (
-          <path d={cablePath(pendingXY, pointer)} fill="none" stroke={CABLE_HEX[cableColor]} strokeWidth={3} strokeDasharray="8 6" pointerEvents="none" />
+          <path
+            d={cablePath(pendingXY, pointer)}
+            fill="none"
+            stroke={CABLE_HEX[pendingColor]}
+            strokeWidth={wiring ? 4 : 3}
+            strokeDasharray={wiring ? undefined : '8 6'}
+            strokeLinecap="round"
+            pointerEvents="none"
+          />
         )}
       </svg>
 
@@ -558,6 +623,14 @@ export function Paillasse() {
         </button>
         <span className="pill">
           Câble :
+          <button
+            className={`small swatch-auto${cableColor === 'auto' ? ' on' : ''}`}
+            onClick={() => actions.setCableColor('auto')}
+            aria-pressed={cableColor === 'auto'}
+            title="Couleur automatique : noir depuis COM ou −, rouge depuis + / VΩ / A, bleu sinon"
+          >
+            Auto
+          </button>
           {CABLE_CHOICES.map((c) => (
             <button
               key={c}
@@ -565,7 +638,7 @@ export function Paillasse() {
               style={{ background: CABLE_HEX[c] }}
               onClick={() => actions.setCableColor(c)}
               aria-label={`Câble ${CABLE_NAMES[c]}`}
-              title={`Câble ${CABLE_NAMES[c]} (fiches bananes empilables : plusieurs câbles par borne)`}
+              title={`Forcer les câbles en ${CABLE_NAMES[c]} (fiches bananes empilables : plusieurs câbles par borne)`}
             />
           ))}
         </span>

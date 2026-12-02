@@ -25,6 +25,7 @@ import { useCompetenceStore } from './competenceStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
 import { toast } from './toastStore';
 import { describeChange } from '../engine/benchDiff';
+import { autoCableColor } from '../engine/equipment';
 import { loadBench, maxIdNumber, saveBench, type BenchSnapshot } from './benchPersistence';
 
 /** Omit distributif : conserve les propriétés propres à chaque type de pièce. */
@@ -42,7 +43,8 @@ interface BenchState {
   cables: Cable[];
   selection: Selection;
   pending: TerminalRef | null;
-  cableColor: CableColor;
+  /** Couleur des prochains câbles : 'auto' = selon la borne de départ (noir depuis COM / −, rouge depuis + / VΩ / A). */
+  cableColor: CableColor | 'auto';
   sim: SimulationResult;
   graph: BenchGraph;
   signature: string;
@@ -56,7 +58,7 @@ interface BenchState {
   select: (sel: Selection) => void;
   clickTerminal: (ref: TerminalRef) => void;
   cancelPending: () => void;
-  setCableColor: (c: CableColor) => void;
+  setCableColor: (c: CableColor | 'auto') => void;
   updatePart: (id: string, patch: PartPatch) => void;
   setOutput: (id: string, on: boolean) => void;
   setMode: (id: string, mode: MeasureMode) => void;
@@ -183,7 +185,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     cables: [],
     selection: null,
     pending: null,
-    cableColor: 'red',
+    cableColor: 'auto',
     sim: emptySim,
     graph: emptyGraph,
     signature: '',
@@ -294,7 +296,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     },
     select: (sel) => set({ selection: sel }),
     clickTerminal: (ref) => {
-      const { pending, cableColor } = get();
+      const { pending, cableColor, parts } = get();
       if (!pending) {
         set({ pending: ref });
         return;
@@ -306,7 +308,7 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       get().checkpoint();
       const id = newId('cable');
       mutate((s) => ({
-        cables: [...s.cables, { id, from: pending, to: ref, color: cableColor }],
+        cables: [...s.cables, { id, from: pending, to: ref, color: cableColor === 'auto' ? autoCableColor(parts, pending, ref) : cableColor }],
         pending: null,
         selection: { kind: 'cable', id },
       }));
