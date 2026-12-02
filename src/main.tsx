@@ -4,10 +4,10 @@ import { App } from './App';
 import './styles.css';
 import './devtools';
 import { flushBenchSave } from './store/benchStore';
-import { restoreSession } from './store/experimentStore';
+import { startRouter } from './router';
 
-// Reprise là où le joueur s'était arrêté (labo, manipulation, paillasse).
-restoreSession();
+// URL (/labo/1?m=1b…) ou, à défaut, reprise là où le joueur s'était arrêté (labo, manipulation, paillasse).
+startRouter();
 window.addEventListener('beforeunload', flushBenchSave);
 
 const root = document.getElementById('root');

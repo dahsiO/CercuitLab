@@ -1210,3 +1210,160 @@ table.series td {
   border-radius: 6px;
   background: #2a2f35;
 }
+
+/* ---------- Responsive (tablette, téléphone) ---------- */
+.drawer-btns,
+.topbar-more {
+  display: none;
+}
+.topbar-more {
+  position: relative;
+}
+.topbar-more summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-3);
+  font-weight: 800;
+}
+.topbar-more summary::-webkit-details-marker {
+  display: none;
+}
+.topbar-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  min-width: 220px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 1300px) {
+  .lab-layout {
+    grid-template-columns: 200px minmax(0, 1fr) 360px;
+  }
+}
+
+/* Tablette et téléphone : la paillasse prend toute la largeur, armoire et énoncé deviennent des tiroirs. */
+@media (max-width: 1100px) {
+  .drawer-btns {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .lab-layout {
+    position: relative;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kbd-hints {
+    display: none;
+  }
+  .lab-layout > .armoire,
+  .lab-layout > .exp-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(340px, 88vw);
+    transition: transform 0.22s ease;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+  }
+  .lab-layout > .armoire {
+    left: 0;
+    transform: translateX(-105%);
+  }
+  .lab-layout > .exp-panel {
+    right: 0;
+    width: min(440px, 94vw);
+    transform: translateX(105%);
+  }
+  .lab-layout.drawer-armoire > .armoire,
+  .lab-layout.drawer-enonce > .exp-panel {
+    transform: none;
+  }
+  .lab-layout > .center-col {
+    grid-column: 1;
+  }
+  .drawer-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 39;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    row-gap: 6px;
+  }
+}
+
+@media (max-width: 820px) {
+  .topbar > .rules-btn,
+  .topbar > .toggle {
+    display: none;
+  }
+  .topbar-more {
+    display: block;
+  }
+  .topbar strong {
+    font-size: 13px;
+    max-width: 46vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock {
+    min-height: 0;
+    max-height: 40vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 6px 8px;
+  }
+  .topbar strong {
+    order: 10;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .drawer-btns button {
+    padding: 4px 8px;
+  }
+  .dock {
+    max-height: 36vh;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .dock .device,
+  .dock .inspector {
+    width: 100%;
+  }
+  .bench-toolbar {
+    flex-wrap: wrap;
+  }
+  .modal {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-layout > .armoire,
+  .lab-layout > .exp-panel {
+    transition: none;
+  }
+}

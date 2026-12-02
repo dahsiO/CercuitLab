@@ -12,6 +12,7 @@ import { useUiStore } from '../store/uiStore';
 import { useBenchNodes } from './useBenchNodes';
 import { confirmDialog } from '../store/confirmStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
+import { setBenchCenter } from './benchView';
 
 import { PartGraphic, SLIDER_MAX, SLIDER_MIN } from './PartGraphic';
 
@@ -133,6 +134,7 @@ export function Paillasse() {
   const viewH = size.h / zoom;
   const sizeRef = useRef(size);
   sizeRef.current = size;
+  setBenchCenter(view.x + viewW / 2, view.y + viewH / 2);
 
   /** Ajuste la vue pour voir tout le montage. */
   const recenter = useCallback(() => {
@@ -642,7 +644,7 @@ export function Paillasse() {
             />
           ))}
         </span>
-        <span className="pill muted">
+        <span className="pill muted kbd-hints">
           <span className="kbd">R</span> rotation · <span className="kbd">Suppr</span> ranger · <span className="kbd">Échap</span> annuler ·{' '}
           <span className="kbd">Ctrl+Z</span> / <span className="kbd">Ctrl+Y</span>
         </span>

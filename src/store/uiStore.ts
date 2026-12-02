@@ -28,6 +28,9 @@ interface UiState {
   /** Fiche « Règles d'or du labo ». */
   rulesOpen: boolean;
   setRulesOpen: (v: boolean) => void;
+  /** Petit écran : tiroir ouvert (armoire à gauche, énoncé / carnet à droite). */
+  drawer: 'armoire' | 'enonce' | null;
+  setDrawer: (d: 'armoire' | 'enonce' | null) => void;
   /** Prédiction demandée avant d'allumer la source `partId`. */
   prediction: { key: string; partId: string | null } | null;
   askPrediction: (p: { key: string; partId: string | null } | null) => void;
@@ -53,6 +56,8 @@ export const useUiStore = create<UiState>()((set) => ({
   closeWhy: () => set({ why: null }),
   rulesOpen: false,
   setRulesOpen: (v) => set({ rulesOpen: v }),
+  drawer: null,
+  setDrawer: (d) => set({ drawer: d }),
   prediction: null,
   askPrediction: (p) => set({ prediction: p }),
 }));
