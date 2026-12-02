@@ -535,8 +535,8 @@
       "id": "2e",
       "title": "Courant et tension de l'ampoule",
       "instructions": [
-        "Monte l'ampoule avec un ampèremètre en série et un voltmètre en parallèle.",
-        "Fais vérifier le montage, allume et règle la source sur 6 V.",
+        "Monte le circuit de la figure 2.2 : la source Uin, le potentiomètre de 55 Ω (en rhéostat) en série avec l'ampoule, un ampèremètre en série et un voltmètre en parallèle sur l'ampoule.",
+        "Fais vérifier le montage, allume et augmente Uin jusqu'à ce que l'ampoule s'allume (par exemple 6 V).",
         "Mesure I et U, puis calcule la précision de chaque mesure et la résistance de l'ampoule allumée."
       ],
       "schema": {
@@ -546,17 +546,28 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "C"
+              "G"
             ],
             "value": 6,
-            "label": "E = 6 V"
+            "label": "Uin"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 55,
+            "label": "55 Ω"
           },
           {
             "id": "A1",
             "type": "ammeter",
             "nodes": [
-              "A",
-              "B"
+              "B",
+              "C"
             ],
             "label": "A"
           },
@@ -564,8 +575,8 @@
             "id": "L",
             "type": "bulb",
             "nodes": [
-              "B",
-              "C"
+              "C",
+              "G"
             ],
             "label": "L"
           },
@@ -573,14 +584,14 @@
             "id": "V1",
             "type": "voltmeter",
             "nodes": [
-              "B",
-              "C"
+              "C",
+              "G"
             ],
-            "label": "V"
+            "label": "U"
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 510,
           "height": 250,
           "symbols": [
             {
@@ -595,35 +606,50 @@
               ]
             },
             {
-              "ref": "A1",
+              "ref": "P",
               "from": [
-                130,
+                100,
                 50
               ],
               "to": [
-                230,
+                190,
                 50
+              ],
+              "wiper": [
+                145,
+                20
               ]
             },
             {
               "ref": "L",
               "from": [
-                300,
+                370,
                 90
               ],
               "to": [
-                300,
+                370,
                 170
+              ]
+            },
+            {
+              "ref": "A1",
+              "from": [
+                240,
+                50
+              ],
+              "to": [
+                320,
+                50
               ]
             },
             {
               "ref": "V1",
               "from": [
-                390,
+                450,
                 90
               ],
               "to": [
-                390,
+                450,
                 170
               ]
             }
@@ -634,27 +660,29 @@
               100,
               60,
               50,
-              130,
+              100,
               50
             ],
             [
-              230,
+              145,
+              20,
+              240,
+              20,
+              240,
+              50
+            ],
+            [
+              320,
               50,
-              390,
+              370,
               50,
-              390,
+              370,
               90
             ],
             [
-              300,
-              50,
-              300,
-              90
-            ],
-            [
-              300,
+              370,
               170,
-              300,
+              370,
               210,
               60,
               210,
@@ -662,44 +690,45 @@
               160
             ],
             [
-              390,
+              370,
+              50,
+              450,
+              50,
+              450,
+              90
+            ],
+            [
+              450,
               170,
-              390,
+              450,
               210,
-              300,
+              370,
               210
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                300,
-                38
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
+                345,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
           ],
           "dots": [
             [
-              300,
+              370,
               50
             ],
             [
-              300,
+              370,
+              210
+            ]
+          ],
+          "grounds": [
+            [
+              200,
               210
             ]
           ]

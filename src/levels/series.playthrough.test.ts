@@ -37,7 +37,7 @@ function point(labId: string, manipId: string, qid: string, pot: string, positio
 
 describe('Labo 8 : droite U(I) de la pile', () => {
   it('la pente de la régression vaut −r (pile du test : r = 0,4 Ω)', () => {
-    const pts = [0.1, 0.3, 0.5, 0.7, 0.9].map((pos) => point('labo-08', '8a', 'ui', 'Rh', pos));
+    const pts = [0.1, 0.3, 0.5, 0.7, 0.9].map((pos) => point('labo-08', '8a', 'ui', 'X', pos));
     const reg = linearRegression(pts);
     expect(reg).not.toBeNull();
     expect(-(reg?.slope as number)).toBeGreaterThan(0.3);

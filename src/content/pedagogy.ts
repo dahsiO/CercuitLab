@@ -175,9 +175,9 @@ export const PREDICTIONS: Record<string, Prediction> = {
   'labo-03/3b': {
     key: 'labo-03/3b',
     question: 'Quand tu ouvriras l’interrupteur K, la tension mesurée aux bornes de K vaudra environ…',
-    choices: ['0 V : il n’y a plus de courant', '10 V : la tension de la source', '5 V : la moitié de la source'],
+    choices: ['0 V : il n’y a plus de courant', '11 V (en valeur absolue) : la tension de la source', '5,5 V : la moitié de la source'],
     answer: 1,
-    reality: 'Aux bornes de K ouvert, on mesure ≈ 10 V, la tension de la source.',
+    reality: 'Aux bornes de K ouvert, on mesure ≈ 11 V en valeur absolue (UC1B2 ≈ −11 V), la tension de la source.',
     explanation: 'Plus de courant : U = R·I = 0 dans les résistances. Par la loi des mailles, toute la tension de la source se retrouve aux bornes de l’ouverture.',
     topic: 'circuit-ouvert',
     revealAfter: 'uk_o',

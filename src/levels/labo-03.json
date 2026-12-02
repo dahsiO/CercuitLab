@@ -15,6 +15,7 @@
     "resistor",
     "switch",
     "pot2k2",
+    "pot55",
     "bulb",
     "fluke",
     "wavetek"
@@ -38,7 +39,7 @@
               "D"
             ],
             "value": 10,
-            "label": "E = 10 V"
+            "label": "Uin = 10 V"
           },
           {
             "id": "R",
@@ -252,11 +253,11 @@
     },
     {
       "id": "3b",
-      "title": "Deux résistances et un interrupteur",
+      "title": "Circuit multi-résistif et interrupteur",
       "instructions": [
-        "Monte en série : la source (10 V), l'interrupteur K, R1 = 1 kΩ et R2 = 2,2 kΩ.",
-        "Interrupteur fermé : mesure I et la tension aux bornes de R2.",
-        "Interrupteur ouvert : mesure la tension aux bornes de K et aux bornes de R1."
+        "Monte le circuit de la figure 3.3 avec Uin = 11 V, R1 = 1 kΩ et R2 = 100 Ω ; ferme l'interrupteur K (entre B2 et C1).",
+        "K fermé : mesure les tensions UA1A2, UB1B2, UC1C2 et UC1B2 (VΩ sur le premier point, COM sur le second) et le courant I.",
+        "Ouvre K et refais les mesures aux bornes de K et de R1."
       ],
       "schema": {
         "components": [
@@ -264,87 +265,91 @@
             "id": "E",
             "type": "dc-source",
             "nodes": [
-              "A",
-              "D"
+              "A2",
+              "A1"
             ],
-            "value": 10,
-            "label": "E = 10 V"
-          },
-          {
-            "id": "K",
-            "type": "switch",
-            "nodes": [
-              "A",
-              "B"
-            ],
-            "label": "K"
+            "value": 11,
+            "label": "Uin = 11 V"
           },
           {
             "id": "R1",
             "type": "resistor",
             "nodes": [
-              "B",
-              "C"
+              "B1",
+              "B2"
             ],
             "value": 1000,
             "label": "R1 = 1 kΩ"
           },
           {
+            "id": "K",
+            "type": "switch",
+            "nodes": [
+              "B2",
+              "C1"
+            ],
+            "label": "K"
+          },
+          {
             "id": "R2",
             "type": "resistor",
             "nodes": [
-              "C",
-              "D"
+              "C1",
+              "C2"
             ],
-            "value": 2200,
-            "label": "R2 = 2,2 kΩ"
+            "value": 100,
+            "label": "R2 = 100 Ω"
           }
         ],
+        "aliases": {
+          "B1": "A2",
+          "C2": "A1"
+        },
         "drawing": {
-          "width": 400,
+          "width": 440,
           "height": 250,
           "symbols": [
             {
               "ref": "E",
               "from": [
-                60,
-                100
-              ],
-              "to": [
-                60,
-                160
-              ]
-            },
-            {
-              "ref": "K",
-              "from": [
-                130,
+                240,
                 50
               ],
               "to": [
-                250,
+                170,
                 50
               ]
             },
             {
               "ref": "R1",
               "from": [
-                340,
-                90
+                380,
+                210
               ],
               "to": [
-                340,
-                170
+                300,
+                210
+              ]
+            },
+            {
+              "ref": "K",
+              "from": [
+                260,
+                210
+              ],
+              "to": [
+                200,
+                210
               ]
             },
             {
               "ref": "R2",
               "from": [
-                250,
+                160,
                 210
               ],
               "to": [
-                130,
+                80,
                 210
               ]
             }
@@ -352,71 +357,175 @@
           "wires": [
             [
               60,
-              100,
-              60,
               50,
-              130,
+              170,
               50
             ],
             [
-              250,
+              240,
               50,
-              340,
+              380,
               50,
-              340,
-              90
-            ],
-            [
-              340,
-              170,
-              340,
-              210,
-              250,
+              380,
               210
             ],
             [
-              130,
+              300,
+              210,
+              260,
+              210
+            ],
+            [
+              200,
+              210,
+              160,
+              210
+            ],
+            [
+              80,
               210,
               60,
               210,
               60,
-              160
+              50
             ]
+          ],
+          "arrows": [
+            {
+              "at": [
+                310,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
+            }
           ],
           "labels": [
             {
-              "text": "A",
+              "text": "A1",
               "at": [
-                44,
-                44
+                48,
+                38
               ]
             },
             {
-              "text": "B",
+              "text": "A2",
               "at": [
-                352,
-                44
+                394,
+                38
               ]
             },
             {
-              "text": "C",
+              "text": "B1",
               "at": [
-                352,
+                396,
+                224
+              ]
+            },
+            {
+              "text": "B2",
+              "at": [
+                280,
                 226
               ]
             },
             {
-              "text": "D",
+              "text": "C1",
               "at": [
-                44,
+                180,
                 226
+              ]
+            },
+            {
+              "text": "C2",
+              "at": [
+                46,
+                224
               ]
             }
+          ],
+          "grounds": [
+            [
+              60,
+              130
+            ]
           ]
         }
       },
       "requiresVerification": true,
       "questions": [
+        {
+          "type": "measure",
+          "id": "ua",
+          "prompt": "K fermé : UA1A2 (tension de la source)",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "A1",
+              "A2"
+            ]
+          },
+          "unit": "V",
+          "signed": true,
+          "requires": {
+            "component": "K",
+            "state": "closed"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "u1_f",
+          "prompt": "K fermé : UB1B2",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "B1",
+              "B2"
+            ]
+          },
+          "unit": "V",
+          "signed": true,
+          "requires": {
+            "component": "K",
+            "state": "closed"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "u2_f",
+          "prompt": "K fermé : UC1C2",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "C1",
+              "C2"
+            ]
+          },
+          "unit": "V",
+          "signed": true,
+          "requires": {
+            "component": "K",
+            "state": "closed"
+          }
+        },
+        {
+          "type": "measure",
+          "id": "uk_f",
+          "prompt": "K fermé : UC1B2 (aux bornes de l'interrupteur)",
+          "quantity": {
+            "kind": "voltage-between",
+            "nodes": [
+              "C1",
+              "B2"
+            ]
+          },
+          "unit": "V",
+          "signed": true,
+          "requires": {
+            "component": "K",
+            "state": "closed"
+          }
+        },
         {
           "type": "measure",
           "id": "i_f",
@@ -432,28 +541,60 @@
           }
         },
         {
-          "type": "measure",
-          "id": "u2_f",
-          "prompt": "K fermé : tension aux bornes de R2",
-          "quantity": {
-            "kind": "voltage-across",
-            "component": "R2"
-          },
+          "type": "numeric",
+          "id": "maille",
+          "prompt": "Bilan de la maille : UA1A2 + UB1B2 − UC1B2 + UC1C2",
           "unit": "V",
-          "requires": {
-            "component": "K",
-            "state": "closed"
-          }
+          "expected": {
+            "kind": "sum",
+            "terms": [
+              {
+                "of": "ua",
+                "sign": 1
+              },
+              {
+                "of": "u1_f",
+                "sign": 1
+              },
+              {
+                "of": "uk_f",
+                "sign": -1
+              },
+              {
+                "of": "u2_f",
+                "sign": 1
+              }
+            ],
+            "zero": true
+          },
+          "tolerance": 0.0,
+          "explanation": "En faisant le tour de la maille A1 → A2 = B1 → B2 → C1 → C2 = A1, la somme des tensions est nulle (UB2C1 = −UC1B2)."
+        },
+        {
+          "type": "numeric",
+          "id": "r1",
+          "prompt": "Loi d'Ohm : R1 = UB1B2 / I",
+          "unit": "Ω",
+          "expected": {
+            "kind": "quotient",
+            "numerator": "u1_f",
+            "denominator": "i_f"
+          },
+          "tolerance": 0.03
         },
         {
           "type": "measure",
           "id": "uk_o",
-          "prompt": "K ouvert : tension aux bornes de K",
+          "prompt": "K ouvert : UC1B2 (aux bornes de K)",
           "quantity": {
-            "kind": "voltage-across",
-            "component": "K"
+            "kind": "voltage-between",
+            "nodes": [
+              "C1",
+              "B2"
+            ]
           },
           "unit": "V",
+          "signed": true,
           "requires": {
             "component": "K",
             "state": "open"
@@ -462,12 +603,16 @@
         {
           "type": "measure",
           "id": "u1_o",
-          "prompt": "K ouvert : tension aux bornes de R1",
+          "prompt": "K ouvert : UB1B2 (aux bornes de R1)",
           "quantity": {
-            "kind": "voltage-across",
-            "component": "R1"
+            "kind": "voltage-between",
+            "nodes": [
+              "B1",
+              "B2"
+            ]
           },
           "unit": "V",
+          "signed": true,
           "requires": {
             "component": "K",
             "state": "open"
@@ -479,7 +624,7 @@
           "prompt": "Interrupteur ouvert, pourquoi toute la tension de la source se retrouve-t-elle aux bornes de K ?",
           "choices": [
             "Parce que K a une très petite résistance",
-            "Aucun courant ne circule : U = R·I = 0 dans les résistances, donc UK = E (loi des mailles)",
+            "Aucun courant ne circule : U = R·I = 0 dans les résistances, donc |UC1B2| = Uin (loi des mailles)",
             "Parce que la source débite plus de courant"
           ],
           "answer": 1,
@@ -506,7 +651,7 @@
               "D"
             ],
             "value": 10,
-            "label": "E = 10 V"
+            "label": "Uin = 10 V"
           },
           {
             "id": "P",
@@ -749,9 +894,9 @@
       "id": "3d",
       "title": "Caractéristique de l'ampoule",
       "instructions": [
-        "Monte l'ampoule avec un ampèremètre en série et un voltmètre en parallèle.",
-        "Fais varier la tension de la source de 0,5 V à 6 V et relève au moins 6 points (I ; U).",
-        "Mesure U et I à 6 V, puis la résistance à froid R0 de l'ampoule (source éteinte !).",
+        "Monte le circuit de la figure 3.6 : Uin, le potentiomètre 0–55 Ω en rhéostat, un ampèremètre et l'ampoule avec un voltmètre en parallèle.",
+        "Règle Uin = 6 V et fais varier le rhéostat pour relever au moins 6 points (I ; U). Ne dépasse pas le courant maximal de l'ampèremètre et du potentiomètre.",
+        "Rhéostat au minimum : mesure U et I, puis la résistance à froid R0 de l'ampoule (source éteinte !).",
         "Déduis-en la température du filament : T = T0 + (R/R0 − 1)/α, avec α = 0,0047 /°C et T0 = 20 °C."
       ],
       "schema": {
@@ -761,17 +906,28 @@
             "type": "dc-source",
             "nodes": [
               "A",
-              "C"
+              "G"
             ],
             "value": 6,
-            "label": "E ≤ 6 V"
+            "label": "Uin"
+          },
+          {
+            "id": "P",
+            "type": "potentiometer",
+            "nodes": [
+              "A",
+              "B",
+              null
+            ],
+            "value": 55,
+            "label": "55 Ω"
           },
           {
             "id": "A1",
             "type": "ammeter",
             "nodes": [
-              "A",
-              "B"
+              "B",
+              "C"
             ],
             "label": "A"
           },
@@ -779,8 +935,8 @@
             "id": "L",
             "type": "bulb",
             "nodes": [
-              "B",
-              "C"
+              "C",
+              "G"
             ],
             "label": "L"
           },
@@ -788,14 +944,14 @@
             "id": "V1",
             "type": "voltmeter",
             "nodes": [
-              "B",
-              "C"
+              "C",
+              "G"
             ],
-            "label": "V"
+            "label": "U"
           }
         ],
         "drawing": {
-          "width": 440,
+          "width": 510,
           "height": 250,
           "symbols": [
             {
@@ -810,35 +966,50 @@
               ]
             },
             {
-              "ref": "A1",
+              "ref": "P",
               "from": [
-                130,
+                100,
                 50
               ],
               "to": [
-                230,
+                190,
                 50
+              ],
+              "wiper": [
+                145,
+                20
               ]
             },
             {
               "ref": "L",
               "from": [
-                300,
+                370,
                 90
               ],
               "to": [
-                300,
+                370,
                 170
+              ]
+            },
+            {
+              "ref": "A1",
+              "from": [
+                240,
+                50
+              ],
+              "to": [
+                320,
+                50
               ]
             },
             {
               "ref": "V1",
               "from": [
-                390,
+                450,
                 90
               ],
               "to": [
-                390,
+                450,
                 170
               ]
             }
@@ -849,27 +1020,29 @@
               100,
               60,
               50,
-              130,
+              100,
               50
             ],
             [
-              230,
+              145,
+              20,
+              240,
+              20,
+              240,
+              50
+            ],
+            [
+              320,
               50,
-              390,
+              370,
               50,
-              390,
+              370,
               90
             ],
             [
-              300,
-              50,
-              300,
-              90
-            ],
-            [
-              300,
+              370,
               170,
-              300,
+              370,
               210,
               60,
               210,
@@ -877,44 +1050,45 @@
               160
             ],
             [
-              390,
+              370,
+              50,
+              450,
+              50,
+              450,
+              90
+            ],
+            [
+              450,
               170,
-              390,
+              450,
               210,
-              300,
+              370,
               210
             ]
           ],
-          "labels": [
+          "arrows": [
             {
-              "text": "A",
               "at": [
-                44,
-                44
-              ]
-            },
-            {
-              "text": "B",
-              "at": [
-                300,
-                38
-              ]
-            },
-            {
-              "text": "C",
-              "at": [
-                44,
-                226
-              ]
+                345,
+                50
+              ],
+              "dir": "right",
+              "label": "I"
             }
           ],
           "dots": [
             [
-              300,
+              370,
               50
             ],
             [
-              300,
+              370,
+              210
+            ]
+          ],
+          "grounds": [
+            [
+              200,
               210
             ]
           ]
@@ -962,7 +1136,7 @@
         {
           "type": "measure",
           "id": "u6",
-          "prompt": "À 6 V : tension U aux bornes de l'ampoule",
+          "prompt": "Rhéostat au minimum : tension U aux bornes de l'ampoule",
           "quantity": {
             "kind": "voltage-across",
             "component": "L"
@@ -972,7 +1146,7 @@
         {
           "type": "measure",
           "id": "i6",
-          "prompt": "À 6 V : courant I dans l'ampoule",
+          "prompt": "Rhéostat au minimum : courant I dans l'ampoule",
           "quantity": {
             "kind": "current-through",
             "component": "L"
@@ -992,7 +1166,7 @@
         {
           "type": "numeric",
           "id": "t",
-          "prompt": "Température du filament à 6 V",
+          "prompt": "Température du filament",
           "unit": "°C",
           "expected": {
             "kind": "filament-temperature",

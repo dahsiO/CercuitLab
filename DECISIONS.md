@@ -412,3 +412,20 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
   disposition imposée (comme 0c) pour que l'aide au montage produise bien la variante câblée. Si le montage est
   juste électriquement mais pas dans la variante demandée, la vérification et l'indice l'expliquent ; l'aide
   ne déplace pas elle-même la résistance mal placée (voir TODO).
+
+## Schémas alignés sur le syllabus (itération 3, bloc 3)
+
+- Figures comparées une à une : 2.2, 3.2, 3.3, 3.4, 3.6, 4.7, 6.2, 7.2, 8.3, 10.2 et 10.3.
+- **2e / 3d** : Uin, rhéostat 55 Ω en série, ampèremètre, ampoule et voltmètre. Uin réglée à 6 V ; en 3d on fait varier le rhéostat, et « à 6 V » devient « rhéostat au minimum ».
+- **3b** : Uin = 11 V, R1 = 1 kΩ, R2 = 100 Ω, K entre B2 et C1, points A1, A2, B1, B2, C1, C2. A2 = B1 et A1 = C2 sont des alias. Tensions signées UA1A2, UB1B2, UC1C2 et UC1B2, plus le bilan de la maille.
+- **4f** : 8 V, potentiomètre réglé à environ 25 Ω, deux ampoules en parallèle, sans ampèremètre.
+  - On mesure les tensions aux bornes des ampoules et du potentiomètre, avec deux ampoules puis une seule.
+  - Bonne réponse du QCM : L1 brille plus fort quand L2 est dévissée, car le potentiomètre est en série.
+- **6b** : E1 = 10 V, E2 = 8 V (− en haut), R1 = 100 Ω, R2 = 220 Ω, R3 = 390 Ω, nœud A. i1 et i2 entrent dans A, i3 descend. Loi des nœuds : i1 + i2 = i3.
+- **7a** : montage des expériences 2.7 et 2.8 (Uin, potentiomètre réglé sur 30 Ω, ampoule). Le bilan de puissance se fait sur le potentiomètre et l'ampoule.
+- **7d** : 5 Ω sous Uin = 5 V. Le courant dépasse 1 A et le Fluke disjoncte, donc l'énoncé demande le Wavetek (calibre 10 A) et une limite Topward à 2 A. Le kit de test bascule sur le Wavetek dans ce cas.
+- **8a / 8b** : pile LR20, K, ampèremètre, rhéostat X 0–55 Ω comme seule charge. La résistance de protection de 5 Ω est supprimée.
+- **10a–10e** : d'après la figure 10.2, la charge est Rcharge = 390 Ω (entre A et B) et la branche de droite est 2,2 kΩ avec 5 V. Les nœuds N/G deviennent A/B, et ETH, RTH (687,5 Ω) et Pmax sont recalculés.
+- **10f** : figure 10.3, soit 5 V, 1000 Ω + 1000 Ω et Rcharge = 390 Ω entre A et B, sans interrupteur. On compare UAB mesurée avec la prévision de Thévenin (2,5 V, 500 Ω).
+- Étiquettes : « Uin » quand la figure dit Uin (labo 3 aussi), aucun nom de point absent de la figure, masses ajoutées comme dans les figures.
+- Symboles : Schema.tsx dessinait déjà les résistances en zigzag et un seul symbole de source DC (cercle avec + et −, tableau 1.1). Rien à changer.

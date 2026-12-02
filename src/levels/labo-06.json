@@ -375,9 +375,9 @@
       "id": "6b",
       "title": "Deux mailles : lois des nœuds et des mailles",
       "instructions": [
-        "E1 = 10 V et E2 = 8 V (+ en haut), R1 = 1 kΩ, R2 = 2,2 kΩ, branche commune R3 = 470 Ω.",
-        "Mesure les trois courants (signés selon les flèches) et vérifie la loi des nœuds en N.",
-        "Mesure les tensions aux bornes de chaque élément (VΩ sur le premier nœud indiqué, COM sur le second) et vérifie la loi des mailles."
+        "Monte le circuit de la figure 6.2 : E1 = 10 V (+ en haut), E2 = 8 V (− en haut), R1 = 100 Ω, R2 = 220 Ω et R3 = 390 Ω dans la branche commune.",
+        "Mesure les trois courants (signés selon les flèches i1, i2, i3) et vérifie la loi des nœuds en A.",
+        "Mesure les tensions aux bornes de chaque élément (VΩ sur le premier point indiqué, COM sur le second) et vérifie la loi des mailles dans M1 et M2."
       ],
       "schema": {
         "components": [
@@ -398,8 +398,8 @@
               "P1",
               "N"
             ],
-            "value": 1000,
-            "label": "R1 = 1 kΩ"
+            "value": 100,
+            "label": "R1 = 100 Ω"
           },
           {
             "id": "R3",
@@ -408,25 +408,25 @@
               "N",
               "G"
             ],
-            "value": 470,
-            "label": "R3 = 470 Ω"
+            "value": 390,
+            "label": "R3 = 390 Ω"
           },
           {
             "id": "R2",
             "type": "resistor",
             "nodes": [
-              "N",
-              "P2"
+              "P2",
+              "N"
             ],
-            "value": 2200,
-            "label": "R2 = 2,2 kΩ"
+            "value": 220,
+            "label": "R2 = 220 Ω"
           },
           {
             "id": "E2",
             "type": "dc-source",
             "nodes": [
-              "P2",
-              "G"
+              "G",
+              "P2"
             ],
             "value": 8,
             "label": "E2 = 8 V"
@@ -436,28 +436,6 @@
           "width": 470,
           "height": 250,
           "symbols": [
-            {
-              "ref": "R1",
-              "from": [
-                100,
-                50
-              ],
-              "to": [
-                190,
-                50
-              ]
-            },
-            {
-              "ref": "R2",
-              "from": [
-                250,
-                50
-              ],
-              "to": [
-                340,
-                50
-              ]
-            },
             {
               "ref": "E1",
               "from": [
@@ -470,14 +448,14 @@
               ]
             },
             {
-              "ref": "E2",
+              "ref": "R1",
               "from": [
-                380,
-                100
+                95,
+                50
               ],
               "to": [
-                380,
-                160
+                170,
+                50
               ]
             },
             {
@@ -490,6 +468,28 @@
                 220,
                 170
               ]
+            },
+            {
+              "ref": "R2",
+              "from": [
+                345,
+                50
+              ],
+              "to": [
+                270,
+                50
+              ]
+            },
+            {
+              "ref": "E2",
+              "from": [
+                380,
+                160
+              ],
+              "to": [
+                380,
+                100
+              ]
             }
           ],
           "wires": [
@@ -498,17 +498,23 @@
               100,
               60,
               50,
-              100,
+              95,
               50
             ],
             [
-              190,
+              170,
               50,
-              250,
+              270,
               50
             ],
             [
-              340,
+              220,
+              50,
+              220,
+              90
+            ],
+            [
+              345,
               50,
               380,
               50,
@@ -527,12 +533,6 @@
             ],
             [
               220,
-              50,
-              220,
-              90
-            ],
-            [
-              220,
               170,
               220,
               210
@@ -541,7 +541,7 @@
           "arrows": [
             {
               "at": [
-                80,
+                190,
                 50
               ],
               "dir": "right",
@@ -549,16 +549,16 @@
             },
             {
               "at": [
-                360,
+                250,
                 50
               ],
-              "dir": "right",
+              "dir": "left",
               "label": "i2"
             },
             {
               "at": [
                 220,
-                72
+                190
               ],
               "dir": "down",
               "label": "i3"
@@ -566,17 +566,10 @@
           ],
           "labels": [
             {
-              "text": "N",
+              "text": "A",
               "at": [
-                226,
-                36
-              ]
-            },
-            {
-              "text": "G",
-              "at": [
-                226,
-                230
+                220,
+                30
               ]
             }
           ],
@@ -587,6 +580,12 @@
             ],
             [
               220,
+              210
+            ]
+          ],
+          "grounds": [
+            [
+              140,
               210
             ]
           ]
@@ -630,7 +629,7 @@
         {
           "type": "numeric",
           "id": "noeud",
-          "prompt": "Loi des nœuds en N : i1 − i2 − i3",
+          "prompt": "Loi des nœuds en A : i1 + i2 − i3",
           "unit": "A",
           "expected": {
             "kind": "sum",
@@ -641,7 +640,7 @@
               },
               {
                 "of": "i2",
-                "sign": -1
+                "sign": 1
               },
               {
                 "of": "i3",
@@ -651,7 +650,7 @@
             "zero": true
           },
           "tolerance": 0.0,
-          "explanation": "Ce qui entre dans un nœud en ressort : i1 = i2 + i3."
+          "explanation": "Ce qui entre dans un nœud en ressort : i1 + i2 = i3."
         },
         {
           "type": "measure",
@@ -667,7 +666,7 @@
         {
           "type": "measure",
           "id": "u1",
-          "prompt": "Tension aux bornes de R1 (côté E1 vers N)",
+          "prompt": "Tension aux bornes de R1 (côté E1 vers A)",
           "quantity": {
             "kind": "voltage-across",
             "component": "R1"
@@ -678,7 +677,7 @@
         {
           "type": "measure",
           "id": "u3",
-          "prompt": "Tension aux bornes de R3 (N vers G)",
+          "prompt": "Tension aux bornes de R3 (A vers la masse)",
           "quantity": {
             "kind": "voltage-across",
             "component": "R3"
@@ -689,7 +688,7 @@
         {
           "type": "numeric",
           "id": "m1",
-          "prompt": "Maille de gauche : UE1 − UR1 − UR3",
+          "prompt": "Maille M1 : UE1 − UR1 − UR3",
           "unit": "V",
           "expected": {
             "kind": "sum",
@@ -714,7 +713,7 @@
         {
           "type": "measure",
           "id": "u2",
-          "prompt": "Tension aux bornes de R2 (N vers E2)",
+          "prompt": "Tension aux bornes de R2 (côté E2 vers A)",
           "quantity": {
             "kind": "voltage-across",
             "component": "R2"
@@ -736,7 +735,7 @@
         {
           "type": "numeric",
           "id": "m2",
-          "prompt": "Maille de droite : UR3 − UR2 − UE2",
+          "prompt": "Maille M2 : UR3 + UR2 + UE2",
           "unit": "V",
           "expected": {
             "kind": "sum",
@@ -747,16 +746,17 @@
               },
               {
                 "of": "u2",
-                "sign": -1
+                "sign": 1
               },
               {
                 "of": "ue2",
-                "sign": -1
+                "sign": 1
               }
             ],
             "zero": true
           },
-          "tolerance": 0.0
+          "tolerance": 0.0,
+          "explanation": "En parcourant M2 dans le sens horaire (A → R2 → E2 → masse → R3 → A), la somme algébrique des tensions est nulle."
         },
         {
           "type": "qcm",
