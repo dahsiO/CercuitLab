@@ -13,6 +13,8 @@ export interface ExpectedEquation {
   c: Record<string, number>;
   /** Contributions au terme constant (une par source), dans la forme « … = 0 ». */
   sources: { name: string; value: number }[];
+  /** Loi des nœuds (messages adaptés : pas de sens de parcours). */
+  node?: boolean;
 }
 
 export type EquationDiagnostic =
@@ -72,7 +74,10 @@ function proportional(s: number[], e: number[], skip: number | null = null): { o
 
 const nameOf = (v: string) => v.replace(/^([a-zA-Z]+)(\d)$/, '$1$2');
 
-export function diagnosticMessage(d: EquationDiagnostic): string {
+export function diagnosticMessage(d: EquationDiagnostic, node = false): string {
+  if (node && d.kind === 'current-sign')
+    return `Signe de ${nameOf(d.variable)} : sa flèche arrive-t-elle en N ou en part-elle ? Les courants entrants d’un côté du « = », les sortants de l’autre.`;
+  if (node && d.kind === 'missing-term') return `Il manque ${nameOf(d.variable)} : les trois branches arrivent au nœud N.`;
   switch (d.kind) {
     case 'ok':
       return d.units ? 'Correct ✓ (écrite en kΩ et mA : c’est cohérent)' : 'Correct ✓';
@@ -99,12 +104,13 @@ export function diagnosticMessage(d: EquationDiagnostic): string {
   }
 }
 
-function result(diagnostic: EquationDiagnostic, bad: string[]): EquationResult {
-  return { ok: diagnostic.kind === 'ok', diagnostic, bad, message: diagnosticMessage(diagnostic) };
+function resultOf(diagnostic: EquationDiagnostic, bad: string[], node = false): EquationResult {
+  return { ok: diagnostic.kind === 'ok', diagnostic, bad, message: diagnosticMessage(diagnostic, node) };
 }
 
 /** Compare deux formes linéaires (déjà analysées). */
 export function compareEquation(student: Linear, expected: ExpectedEquation): EquationResult {
+  const result = (d: EquationDiagnostic, bad: string[]) => resultOf(d, bad, expected.node);
   const vars = [...new Set([...Object.keys(expected.c), ...Object.keys(student.c)])].filter(
     (v) => (expected.c[v] ?? 0) !== 0 || (student.c[v] ?? 0) !== 0,
   );
@@ -154,7 +160,7 @@ export function checkEquation(input: string, expected: ExpectedEquation, allowed
   try {
     return compareEquation(parseEquation(input, allowed), expected);
   } catch (e) {
-    if (e instanceof ExprError) return result({ kind: 'syntax', message: e.message }, []);
+    if (e instanceof ExprError) return resultOf({ kind: 'syntax', message: e.message }, []);
     throw e;
   }
 }

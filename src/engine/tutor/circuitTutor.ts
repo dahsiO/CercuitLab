@@ -79,10 +79,10 @@ function eqAnswer(c: Record<string, number>, sources: { name: string; value: num
 /** « σ… = Σ (−c)·x » : forme affichée avec les sources à gauche. */
 function eqLatex(c: Record<string, number>, sources: { value: number }[], order: string[]): string {
   const k = sources.reduce((a, x) => a + x.value, 0);
-  return `${lnum(-k === 0 ? 0 : -k)} = ${lsum(order.map((v) => [-(c[v] ?? 0), v] as [number, string]))}`;
+  return `${lnum(k === 0 ? 0 : k)} = ${lsum(order.map((v) => [-(c[v] ?? 0), v] as [number, string]))}`;
 }
 
-const srcText = (x: Ctx, k: number) => (x.src[k] ? `${x.src[k]} (${q(Math.abs(x.sig[k]), 'V')})` : 'pas de source');
+const srcText = (x: Ctx, k: number) => (x.src[k] ? `${x.src[k]} (${q(Math.abs(x.sig[k]), 'V')})` : `pas de source dans la branche de ${x.rn[k]}`);
 
 /* -------------------------------- Kirchhoff -------------------------------- */
 
@@ -101,7 +101,7 @@ function kirchhoff(x: Ctx): TutorStep[] {
   steps.push({
     id: 'k-sens',
     title: 'Sens des courants',
-    instruction: 'Les flèches fixent le sens positif de chaque courant (on les garde même si un courant s’avère négatif). D’après les flèches, que se passe-t-il au nœud N ?',
+    instruction: `${LAYOUTS[x.c.layout].nodeHint} Les flèches fixent le sens positif de chaque courant (on les garde même si un courant s’avère négatif). D’après les flèches, que se passe-t-il au nœud N ?`,
     highlight: { arrows: true },
     answer: {
       kind: 'choice',
@@ -125,7 +125,7 @@ function kirchhoff(x: Ctx): TutorStep[] {
     title: 'Loi des nœuds',
     instruction: 'Écris la loi des nœuds en N avec i1, i2 et i3.',
     highlight: { arrows: true },
-    answer: eqAnswer(nodeC, [], ['i1', 'i2', 'i3'], { left: ['i1', 'i2', 'i3'], right: [] }),
+    answer: { ...(eqAnswer(nodeC, [], ['i1', 'i2', 'i3'], { left: ['i1', 'i2', 'i3'], right: [] }) as StepAnswer & { kind: 'equation' }), expected: { c: nodeC, sources: [], node: true } },
     hints: [
       'Ce qui arrive en N égale ce qui en part.',
       'Σ courants entrants = Σ courants sortants (les flèches donnent le sens).',

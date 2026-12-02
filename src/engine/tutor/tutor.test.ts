@@ -268,3 +268,10 @@ describe('Tuteur des questions de calcul des labos', () => {
     }
   });
 });
+
+describe('Affichage des équations attendues', () => {
+  it('A.1, maille M1 : « 5 = 3300 i1 + 680 i3 » (signes justes)', () => {
+    expect(step('k-m1').latex).toBe(String.raw`5 = 3300\,i_{1} + 680\,i_{3}`);
+    expect(step('k-m2').latex).toBe(String.raw`2 = -680\,i_{3} + 2200\,i_{2}`);
+  });
+});
