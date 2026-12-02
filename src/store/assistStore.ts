@@ -96,8 +96,8 @@ export function doneMessage(): string {
   const next = nextAssemblyStep(input);
   if (next && next.kind !== 'verify') return 'Le montage n’est pas encore terminé.';
   if (manip.requiresVerification && !input.verified) return 'Le montage est terminé : clique sur « Faire vérifier le montage » avant d’allumer la source.';
-  if (manip.requiresVerification) return hasSupply ? 'Montage vérifié ✓, tu peux régler la source et l’allumer.' : 'Montage vérifié ✓.';
-  return hasSupply ? 'Montage terminé ✓, tu peux régler la source et l’allumer.' : 'Montage terminé ✓.';
+  if (manip.requiresVerification) return hasSupply ? 'Montage vérifié ✓, règle la source et allume-la.' : 'Montage vérifié ✓.';
+  return hasSupply ? 'Montage terminé ✓, règle la source et allume-la.' : 'Montage terminé ✓.';
 }
 
 /** Indice pour la paillasse actuelle : prochaine étape, ou (montage complet) amélioration possible. */
