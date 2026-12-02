@@ -402,3 +402,13 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
   celle dessinée par la paillasse) est échantillonnée en 20 segments ; deux câbles se croisent si deux
   segments se coupent ailleurs qu'à moins de 8 unités d'une borne commune. Un échange d'extrémités n'est
   proposé que s'il diminue le nombre total de points de croisement.
+- **Contraintes de paillasse par manipulation** (`constraints.ts`, champ `constraints` d'une manipulation) :
+  vérifiées après la vérification topologique, qui reste inchangée. Deux contraintes pour l'instant :
+  `share-both` (deux composants sur les deux mêmes bornes de la plaque) et `share-none` (aucune borne commune).
+  Les composants du schéma sont retrouvés sur la paillasse par leur valeur (unique dans ces manipulations).
+- **0d découpée en deux manipulations** plutôt qu'en deux « étapes » internes : `0d` (empilées) et `0d2`
+  (reliées par des câbles), validées séparément par la vérification habituelle, sans nouveau mécanisme
+  d'étapes. L'identifiant `0d` est conservé pour la première variante (sauvegardes existantes) ; `0d2` reçoit une
+  disposition imposée (comme 0c) pour que l'aide au montage produise bien la variante câblée. Si le montage est
+  juste électriquement mais pas dans la variante demandée, la vérification et l'indice l'expliquent ; l'aide
+  ne déplace pas elle-même la résistance mal placée (voir TODO).

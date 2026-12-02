@@ -8,6 +8,8 @@
 import { create } from 'zustand';
 import { actionKey, conventionAffordable, DEFAULT_AREA, nextAssemblyStep, planAssembly, stepText, type AssemblyInput, type AssemblyStep } from '../engine/assembly';
 import { findImprovements } from '../engine/improvements';
+import { firstViolation } from '../engine/constraints';
+import { buildBenchGraph, compareTopology } from '../engine/topology';
 import { useBenchStore } from './benchStore';
 import { confirmDialog } from './confirmStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
@@ -102,6 +104,12 @@ export function doneMessage(): string {
 /** Indice pour la paillasse actuelle : prochaine étape, ou (montage complet) amélioration possible. */
 export function computeHint(input: AssemblyInput): string {
   const step = nextAssemblyStep(input);
+  // Montage juste électriquement mais pas dans la variante demandée (contrainte de la manipulation).
+  const manip = currentManip();
+  if (!step || step.kind === 'verify') {
+    const v = firstViolation(input.schema, manip?.constraints, input.parts, input.cables);
+    if (v && compareTopology(input.schema, buildBenchGraph(input.parts, input.cables)).ok) return v.message;
+  }
   // Montage complet : l'indice signale (sans pénalité) ce qui pourrait être amélioré.
   const better =
     !step || step.kind === 'verify'

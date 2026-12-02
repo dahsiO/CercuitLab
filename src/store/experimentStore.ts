@@ -26,6 +26,7 @@ import { linearRegression } from '../engine/linalg';
 import { formatSI, parseNumber } from '../engine/notation';
 import { circuitCableCount, minimumCables } from '../engine/assembly';
 import { compareTopology } from '../engine/topology';
+import { firstViolation } from '../engine/constraints';
 import { TRAINING_LAB_ID } from '../engine/trainingLab';
 import { LABS } from '../levels';
 import { benchKey, flushBenchSave, useBenchStore } from './benchStore';
@@ -270,7 +271,10 @@ export const useExperimentStore = create<ExperimentState>()((set, get) => {
       const key = manipKey(lab, manip);
       const attempts = (get().verifyAttempts[key] ?? 0) + 1;
       const bench = useBenchStore.getState();
-      const res = compareTopology(manip.schema, bench.graph);
+      const topo = compareTopology(manip.schema, bench.graph);
+      // Contraintes propres à la manipulation (ex. 0d : bornes partagées ou non), en plus des nœuds.
+      const violation = topo.ok ? firstViolation(manip.schema, manip.constraints, bench.parts, bench.cables) : null;
+      const res = violation ? { ok: false, messages: [violation.message] } : topo;
       // Défi « moins de câbles » : score du joueur et minimum possible.
       const messages = [...res.messages];
       if (res.ok && manip.challenge === 'min-cables') {

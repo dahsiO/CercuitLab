@@ -10,6 +10,7 @@ import type { BenchPart, Cable } from '../engine/bench';
 import type { Manipulation, Schema } from '../engine/experiment';
 import { applyImprovement, findImprovements } from '../engine/improvements';
 import { holeColor, isHole, PLATE_RULES } from '../engine/plate';
+import { firstViolation } from '../engine/constraints';
 import { buildBenchGraph, compareTopology } from '../engine/topology';
 import { SYLLABUS } from '../engine/training';
 import { trainingLab } from '../engine/trainingLab';
@@ -192,10 +193,10 @@ describe('Analyse « montage améliorable »', () => {
 
 describe('Labo 0 — la plaque expérimentale', () => {
   const lab = LABS.find((l) => l.id === 'labo-00');
-  it('5 manipulations guidées, nœuds affichés par défaut, un QCM « série ou parallèle » avec capture de plaque', () => {
+  it('6 manipulations guidées, nœuds affichés par défaut, un QCM « série ou parallèle » avec capture de plaque', () => {
     expect(lab?.number).toBe(0);
     expect(lab?.showNodes).toBe(true);
-    expect(lab?.manipulations.map((m) => m.id)).toEqual(['0a', '0b', '0c', '0d', '0e']);
+    expect(lab?.manipulations.map((m) => m.id)).toEqual(['0a', '0b', '0c', '0d', '0d2', '0e']);
     for (const m of lab?.manipulations ?? []) {
       const q = m.questions.find((x) => x.type === 'qcm' && x.figure);
       expect(q, m.id).toBeDefined();
@@ -228,16 +229,42 @@ describe('Labo 0 — la plaque expérimentale', () => {
     expect(stepText(bridge as AssemblyStep)).toContain(PLATE_RULES.independent.long);
   });
 
+  const manip = (id: string) => lab?.manipulations.find((x) => x.id === id) as Manipulation;
+
   it('0d : les deux résistances sont empilées sur les mêmes bornes (parallèle)', () => {
-    const m = lab?.manipulations[3] as Manipulation;
+    const m = manip('0d');
     const { steps } = build(m);
     const places = steps.filter((s) => s.kind === 'place' && s.part.plate);
     expect(places).toHaveLength(2);
     expect(places[1].rules).toContain('parallel');
   });
 
+  it('0d puis 0d2 : deux variantes validées séparément par les contraintes de paillasse', () => {
+    const stacked = build(manip('0d')).end;
+    const cabled = build(manip('0d2')).end;
+    // Chaque montage de l'aide respecte sa propre contrainte…
+    expect(firstViolation(manip('0d').schema, manip('0d').constraints, stacked.parts, stacked.cables)).toBeNull();
+    expect(firstViolation(manip('0d2').schema, manip('0d2').constraints, cabled.parts, cabled.cables)).toBeNull();
+    // … et pas celle de l'autre variante, bien que les deux soient justes électriquement.
+    expect(accepted(manip('0d2').schema, stacked)).toBe(true);
+    expect(accepted(manip('0d').schema, cabled)).toBe(true);
+    const v1 = firstViolation(manip('0d2').schema, manip('0d2').constraints, stacked.parts, stacked.cables);
+    expect(v1?.message).toMatch(/ne doivent partager AUCUNE borne/);
+    const v2 = firstViolation(manip('0d').schema, manip('0d').constraints, cabled.parts, cabled.cables);
+    expect(v2?.message).toMatch(/DEUX MÊMES bornes/);
+    expect(v2?.message).toMatch(/aucune borne/);
+    // 0d2 : les résistances ne partagent aucune borne, deux câbles les relient.
+    expect(circuitCableCount(cabled.parts, cabled.cables)).toBeGreaterThan(circuitCableCount(stacked.parts, stacked.cables));
+  });
+
+  it('contrainte : résistances hors de la plaque → message clair', () => {
+    const m = manip('0d');
+    const b = wire(m);
+    expect(firstViolation(m.schema, m.constraints, b.parts, b.cables)?.message).toMatch(/sur la plaque/);
+  });
+
   it('0e : défi, le minimum est de 2 câbles', () => {
-    const m = lab?.manipulations[4] as Manipulation;
+    const m = manip('0e');
     expect(m.challenge).toBe('min-cables');
     expect(minimumCables(m.schema)).toBe(2);
   });

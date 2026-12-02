@@ -885,15 +885,29 @@ L0 = lab(0, "La plaque expérimentale", "playable",
             "Non : il faut que les résistances se touchent"],
            "Seuls les nœuds comptent : borne partagée ou bornes reliées par un câble, c'est le même circuit (avec un câble de plus).")],
       notes=["Le câble entre les deux bornes est voulu ici, pour comparer avec la manipulation 0b."]),
-    manip("0d", "Deux résistances en parallèle",
-      ["Pose R1 = 1 kΩ entre deux bornes, puis R2 = 2,2 kΩ entre les DEUX MÊMES bornes : elle s'empile sur R1. Elles sont en parallèle.",
-       "Relie le + et le −, puis fais vérifier.",
-       "Ensuite, déplace R2 sur deux autres bornes et relie chacune d'elles par un câble à une borne de R1 : avec « Voir les nœuds », les couleurs (les nœuds) n'ont pas changé, et la vérification accepte toujours le montage."],
+    manip("0d", "Parallèle (1) : les deux mêmes bornes",
+      ["Pose R1 = 1 kΩ entre deux bornes, puis R2 = 2,2 kΩ entre les DEUX MÊMES bornes : elle s'empile sur R1.",
+       "Les deux résistances partagent leurs deux bornes : elles sont en parallèle, sans aucun câble entre elles.",
+       "Relie le + et le −, puis fais vérifier : la vérification contrôle aussi que R1 et R2 partagent bien leurs deux bornes."],
+      [C("E", "dc-source", ["A", "B"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["A", "B"], 2200, "R2 = 2,2 kΩ")],
+      d_parallel2("E", "R1", "R2"),
+      [qcm_fig("type", "Ces deux résistances sont-elles en série ou en parallèle ?", [PARA, SERIE, NI],
+           "Empilées sur les deux mêmes bornes, leurs pattes arrivent sur les deux mêmes nœuds : elles sont en parallèle.",
+           fig([("R1", "p2", "p3"), ("R2", "p2", "p3")]))]),
+    manip("0d2", "Parallèle (2) : reliées par des câbles",
+      ["Même circuit, autre variante : pose R1 entre deux bornes et R2 entre deux AUTRES bornes (aucune borne commune).",
+       "Relie chaque borne de R2 par un câble à une borne de R1 : avec « Voir les nœuds », les couleurs (les nœuds) sont les mêmes qu'en 0d.",
+       "Relie le + et le −, puis fais vérifier : la vérification contrôle que R1 et R2 ne partagent aucune borne."],
       [C("E", "dc-source", ["A", "B"], 10, "E = 10 V"), C("R1", "resistor", ["A", "B"], 1000, "R1 = 1 kΩ"), C("R2", "resistor", ["A", "B"], 2200, "R2 = 2,2 kΩ")],
       d_parallel2("E", "R1", "R2"),
       [qcm_fig("type", "Ces deux résistances sont-elles en série ou en parallèle ?", [PARA, SERIE, NI],
            "Chaque patte de R1 est reliée par un câble à une patte de R2 : elles sont entre les deux mêmes nœuds, en parallèle.",
-           fig([("R1", "p2", "p3"), ("R2", "p6", "p7")], [("p2", "p6", "blue"), ("p3", "p7", "blue")]))]),
+           fig([("R1", "p2", "p3"), ("R2", "p6", "p7")], [("p2", "p6", "blue"), ("p3", "p7", "blue")])),
+       qcm("equiv", "Ce montage est-il équivalent à celui de la manipulation 0d (résistances empilées) ?",
+           ["Oui : mêmes nœuds, donc même circuit (avec deux câbles de plus)", "Non : les câbles ajoutent une résistance",
+            "Non : en parallèle, les résistances doivent se toucher"],
+           "Seuls les nœuds comptent : bornes partagées ou bornes reliées par des câbles, c'est le même circuit.")],
+      notes=["Les câbles entre les bornes sont voulus ici : c'est la variante « reliées par des câbles »."]),
     manip("0e", "Défi : le diviseur avec le moins de câbles",
       ["Monte le diviseur de tension (E = 10 V, R1 = R2 = 1 kΩ) avec le MOINS DE CÂBLES possible.",
        "Astuce : chaque borne partagée par deux composants économise un câble.",
@@ -907,8 +921,13 @@ L0 = lab(0, "La plaque expérimentale", "playable",
            fig([("R1", "p3", "p4"), ("R2", "p3", "p4")]))]),
   ])
 L0["showNodes"] = True
-L0["manipulations"][2]["plateLayout"] = {"R1": ["p4", "p3"], "R2": ["p6", "p5"]}
-L0["manipulations"][4]["challenge"] = "min-cables"
+def m0(mid):
+    return next(m for m in L0["manipulations"] if m["id"] == mid)
+m0("0c")["plateLayout"] = {"R1": ["p4", "p3"], "R2": ["p6", "p5"]}
+m0("0d")["constraints"] = [{"kind": "share-both", "components": ["R1", "R2"]}]
+m0("0d2")["constraints"] = [{"kind": "share-none", "components": ["R1", "R2"]}]
+m0("0d2")["plateLayout"] = {"R1": ["p4", "p3"], "R2": ["p6", "p5"]}
+m0("0e")["challenge"] = "min-cables"
 
 # Le labo 0 est défini en dernier : ses QCM ne décalent pas le mélange des réponses des labos 1 à 10.
 for L in [L0, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10]:

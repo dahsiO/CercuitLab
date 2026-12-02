@@ -67,6 +67,13 @@ export function asLab(raw: unknown, file: string): Lab {
         if (!Array.isArray(holes) || holes.length !== 2 || !holes.every((h) => typeof h === 'string' && HOLE_RE.test(h))) fail(where, `plateLayout : bornes invalides pour ${r}`);
       }
     }
+    if (m.constraints !== undefined) {
+      if (!Array.isArray(m.constraints)) fail(where, 'constraints doit être une liste');
+      for (const c of m.constraints) {
+        if (!isObject(c) || (c.kind !== 'share-both' && c.kind !== 'share-none')) fail(where, 'contrainte inconnue');
+        if (!Array.isArray(c.components) || c.components.length !== 2 || !c.components.every((x) => typeof x === 'string' && compIds.has(x))) fail(where, 'contrainte : composants invalides');
+      }
+    }
     if (!Array.isArray(m.questions)) fail(where, 'questions manquantes');
     const qIds = new Set<string>();
     for (const q of m.questions) {
