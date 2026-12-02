@@ -5,6 +5,7 @@
 
 import type { PartType } from './catalog';
 import type { Genre, InstrumentModelId } from './instruments';
+import type { BenchPart, Cable } from './bench';
 
 export type SchemaComponentType =
   | 'dc-source'
@@ -93,7 +94,7 @@ export type Quantity =
 
 export type BaseUnit = 'V' | 'A' | 'Ω';
 
-export type CompetenceId = 'courant' | 'tension' | 'resistance' | 'montage';
+export type CompetenceId = 'courant' | 'tension' | 'resistance' | 'montage' | 'comprendre';
 
 interface QuestionBase {
   id: string;
@@ -159,6 +160,8 @@ export interface QcmQuestion extends QuestionBase {
   answer: number;
   explanation: string;
   figure?: PlateFigure;
+  /** Question « pourquoi » (sujet de `content/why.ts`) : l'explication s'affiche toujours après validation. */
+  why?: string;
 }
 
 /**
@@ -214,6 +217,8 @@ export interface Manipulation {
   plateLayout?: Record<string, [string, string]>;
   /** Défi : monter avec le moins de câbles possible (score affiché à la vérification). */
   challenge?: 'min-cables';
+  /** Paillasse déjà câblée au premier chargement (labo « Dépannage » : montage avec une panne). */
+  initialBench?: { parts: BenchPart[]; cables: Cable[] };
 }
 
 export interface Lab {

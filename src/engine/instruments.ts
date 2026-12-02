@@ -575,7 +575,10 @@ export function readInstrument(
   const def = INSTRUMENTS[inst.model];
   const mode = inst.state.mode;
   const q = quantityOf(mode);
-  if (inst.state.tripped) {
+  // Fusible grillé d'un multimètre digital : seul le calibre A= est hors service (le fusible protège
+  // la borne A) ; V= et Ω restent utilisables, comme sur un vrai Fluke.
+  const dmm = def.id === 'fluke' || def.id === 'wavetek';
+  if (inst.state.tripped && (!dmm || mode === 'A')) {
     return emptyReading('tripped', q, def.protection === 'cutout' ? 'CUT-OUT' : 'FUSE');
   }
   if (mode === 'off') return emptyReading('off', null, '');

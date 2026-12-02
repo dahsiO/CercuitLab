@@ -12,6 +12,9 @@ import type { Schema as SchemaT } from '../engine/experiment';
 import { nodeColor, schemaNodeOrder } from '../engine/nodes';
 import { Schema } from './Schema';
 import { setpointText, sourceSetpoints } from '../engine/equipment';
+import { whyTopicsFor } from '../content/why';
+import { WhyButton } from './Why';
+import { PredictionCard } from './Prediction';
 
 /** Schéma de l'énoncé, avec les nœuds en couleur (« Voir les nœuds », survol d'une borne de la paillasse). */
 function SchemaWithNodes({ schema, showByDefault }: { schema: SchemaT; showByDefault: boolean }) {
@@ -70,11 +73,17 @@ function Enonce() {
             {manip.schema.drawing && <SchemaWithNodes schema={manip.schema} showByDefault={lab.showNodes === true} />}
             <ol>
               {manip.instructions.map((ins) => (
-                <li key={ins}>{ins}</li>
+                <li key={ins}>
+                  {ins}
+                  {whyTopicsFor(ins).map((id) => (
+                    <WhyButton key={id} id={id} />
+                  ))}
+                </li>
               ))}
             </ol>
             {(() => {
-              const text = setpointText(sourceSetpoints(manip));
+              // Dépannage : la source arrive déjà réglée.
+              const text = manip.initialBench ? null : setpointText(sourceSetpoints(manip));
               return text ? (
                 <div className="setpoint" role="note">
                   <span aria-hidden="true">⚡</span> {text}
@@ -92,6 +101,8 @@ function Enonce() {
               </div>
             )}
           </div>
+
+          <PredictionCard labId={lab.id} manipId={manip.id} />
 
           <AideMontage lab={lab} manip={manip} />
 

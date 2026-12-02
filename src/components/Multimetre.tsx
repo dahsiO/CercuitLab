@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { leadAlert } from '../engine/equipment';
 import { useCompetenceStore } from '../store/competenceStore';
 import { beep } from './beep';
+import { WHY_FOR_MODE } from '../content/why';
+import { WhyButton } from './Why';
 import { lcdText } from './instrumentDisplay';
 
 const MODE_LABEL: Record<MeasureMode, string> = { off: 'OFF', V: 'V⎓', A: 'A⎓', ohm: 'Ω' };
@@ -50,9 +52,9 @@ export function Multimetre({ part, selected }: { part: InstrumentPart; selected:
       <div className={`lcd${lead ? ' lead-alert' : ''}`} aria-live="polite">
         {lead && <span className="lead-tag">LEAD</span>}
         <span className="ann">
-          {mode !== 'off' && !tripped ? `${range === 'auto' ? 'AUTO ' : ''}${MODE_LABEL[mode]} ${reading?.rangeLabel ?? ''}` : ''}
+          {mode !== 'off' && !(tripped && mode === 'A') ? `${range === 'auto' ? 'AUTO ' : ''}${MODE_LABEL[mode]} ${reading?.rangeLabel ?? ''}` : ''}
         </span>
-        {tripped ? 'FUSE' : t.main || ' '}
+        {tripped && mode === 'A' ? 'FUSE' : t.main || ' '}
         <span className="unit">{t.unit}</span>
       </div>
       <div className="seg-row" role="radiogroup" aria-label="Mode">
@@ -85,13 +87,18 @@ export function Multimetre({ part, selected }: { part: InstrumentPart; selected:
           ⚠ {lead}
         </div>
       )}
-      {tripped ? (
-        <button className="primary" onClick={() => actions.resetProtection(part.id)}>
-          Remplacer le fusible
-        </button>
-      ) : (
-        <span className="muted" style={{ fontSize: 11 }}>
+      {tripped && (
+        <>
+          <span className="lead-msg">Fusible grillé : le mode A= est inutilisable (V= et Ω fonctionnent encore).</span>
+          <button className="primary" onClick={() => actions.resetProtection(part.id)}>
+            Remplacer le fusible
+          </button>
+        </>
+      )}
+      {!(tripped && mode === 'A') && (
+        <span className="muted mode-hint" style={{ fontSize: 11 }}>
           {mode === 'A' ? 'Ampèremètre : en série, bornes A et COM.' : mode === 'V' ? 'Voltmètre : en parallèle, bornes VΩ et COM.' : mode === 'ohm' ? 'Ohmmètre : composant hors tension, bornes VΩ et COM.' : 'Choisis un mode.'}
+          {mode !== 'off' && <WhyButton id={WHY_FOR_MODE[mode]} compact />}
         </span>
       )}
     </div>

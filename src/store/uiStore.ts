@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { PartType } from '../engine/catalog';
+import type { WhyId } from '../content/why';
 
 export type ExpTab = 'enonce' | 'carnet' | 'competences';
 
@@ -20,6 +21,16 @@ interface UiState {
   openZoom: (id: string | null) => void;
   setTab: (t: ExpTab) => void;
   setShowCurrent: (v: boolean) => void;
+  /** Panneau « Pourquoi ? » ouvert. */
+  why: WhyId | null;
+  openWhy: (id: WhyId) => void;
+  closeWhy: () => void;
+  /** Fiche « Règles d'or du labo ». */
+  rulesOpen: boolean;
+  setRulesOpen: (v: boolean) => void;
+  /** Prédiction demandée avant d'allumer la source `partId`. */
+  prediction: { key: string; partId: string | null } | null;
+  askPrediction: (p: { key: string; partId: string | null } | null) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -37,4 +48,11 @@ export const useUiStore = create<UiState>()((set) => ({
   openZoom: (id) => set({ zoomInstrument: id }),
   setTab: (t) => set({ tab: t }),
   setShowCurrent: (v) => set({ showCurrent: v }),
+  why: null,
+  openWhy: (id) => set({ why: id }),
+  closeWhy: () => set({ why: null }),
+  rulesOpen: false,
+  setRulesOpen: (v) => set({ rulesOpen: v }),
+  prediction: null,
+  askPrediction: (p) => set({ prediction: p }),
 }));

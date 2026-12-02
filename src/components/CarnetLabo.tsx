@@ -4,6 +4,8 @@ import { plottedPoints } from '../engine/evaluation';
 import { formatSI } from '../engine/notation';
 import { currentLab, useExperimentStore } from '../store/experimentStore';
 import { PlaqueFigure } from './PlaqueFigure';
+import { WhyButton } from './Why';
+import type { WhyId } from '../content/why';
 import { answerKey, useNotebookStore, type AnswerState } from '../store/notebookStore';
 // Recharts n'est chargé qu'à l'ouverture d'une série de mesures (bundle initial plus léger).
 const Graphique = lazy(() => import('./Graphique').then((m) => ({ default: m.Graphique })));
@@ -75,7 +77,9 @@ function QcmQ({ q, k }: { q: QcmQuestion; k: string }) {
   const done = a?.status === 'correct';
   return (
     <div className={`question${statusClass(a)}`}>
-      <div className="prompt">{q.prompt}</div>
+      <div className="prompt">
+        {q.why && <span className="why-chip">Pourquoi ?</span>} {q.prompt}
+      </div>
       {q.figure && <PlaqueFigure figure={q.figure} />}
       <div className="choices" role="radiogroup">
         {q.choices.map((c, i) => (
@@ -91,6 +95,7 @@ function QcmQ({ q, k }: { q: QcmQuestion; k: string }) {
         </button>
       </div>
       <Feedback a={a} />
+      {q.why && a && <WhyButton id={q.why as WhyId} label="Revoir la règle" />}
     </div>
   );
 }

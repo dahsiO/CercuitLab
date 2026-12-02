@@ -799,6 +799,98 @@ table.series td {
     background: #c9b07a;
   }
 }
+.why-btn {
+  margin-left: 6px;
+  padding: 0 7px;
+  font-size: 11px;
+  line-height: 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--info) 70%, transparent);
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+  color: #bfe0ff;
+  vertical-align: 1px;
+}
+.why-btn.compact {
+  padding: 0 6px;
+}
+.why-btn:hover {
+  background: color-mix(in srgb, var(--info) 28%, transparent);
+}
+.why-chip {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #bfe0ff;
+  border: 1px solid color-mix(in srgb, var(--info) 60%, transparent);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.why-modal,
+.rules-sheet,
+.prediction-modal {
+  max-width: 560px;
+}
+.rules-sheet {
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.why-rule {
+  font-weight: 650;
+  color: var(--accent-2);
+  margin: 0 0 8px;
+}
+.why-diagram {
+  background: #f4f1e8;
+  border-radius: 8px;
+  padding: 6px;
+  margin: 6px 0;
+}
+.why-diagram svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 160px;
+}
+.why-lines {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.why-lines li {
+  margin-bottom: 3px;
+}
+.why-mistake {
+  font-size: 12.5px;
+  border-left: 3px solid var(--danger);
+  padding-left: 8px;
+  margin: 6px 0 0;
+}
+.rules-list {
+  padding-left: 20px;
+}
+.rules-list li {
+  margin-bottom: 6px;
+}
+.rules-list summary {
+  cursor: pointer;
+}
+.rules-body {
+  padding: 4px 0 8px;
+}
+.rules-btn {
+  margin-right: 4px;
+}
+.prediction-card.ok {
+  border-color: var(--ok);
+}
+.prediction-card.ko {
+  border-color: var(--warn);
+}
+.mode-hint {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
 .zoom-value {
   display: inline-block;
   min-width: 38px;

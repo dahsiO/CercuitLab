@@ -70,10 +70,10 @@ export function Competences() {
                     {STATE_ICON[st]} {st}
                   </span>{' '}
                   {m.id} · {m.title} {first ? '(montage validé du 1er coup)' : ''}
-                  {inc && inc.fuse + inc.cutout + inc.bulb > 0 && (
+                  {inc && inc.fuse + inc.cutout + inc.bulb + (inc.error ?? 0) > 0 && (
                     <span style={{ color: 'var(--danger)' }}>
                       {' '}
-                      — {inc.fuse} fusible(s), {inc.cutout} disjonction(s), {inc.bulb} ampoule(s) grillée(s)
+                      — {inc.fuse} fusible(s), {inc.cutout} disjonction(s), {inc.bulb} ampoule(s) grillée(s), {inc.error ?? 0} erreur(s) de mesure
                     </span>
                   )}
                 </li>

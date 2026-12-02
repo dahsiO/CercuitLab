@@ -10,6 +10,8 @@ import { ExperiencePanel } from './components/ExperiencePanel';
 import { Menu } from './components/Menu';
 import { Paillasse } from './components/Paillasse';
 import { Toasts } from './components/Toasts';
+import { RulesSheet, WhyPanel } from './components/Why';
+import { PredictionDialog } from './components/Prediction';
 import { useBenchStore } from './store/benchStore';
 import { COMPETENCES, useCompetenceStore } from './store/competenceStore';
 import { currentLab, useExperimentStore } from './store/experimentStore';
@@ -50,6 +52,9 @@ export function App() {
           </>
         )}
         <span className="spacer" />
+        <button className="small rules-btn" onClick={() => useUiStore.getState().setRulesOpen(true)} title="Les règles de sécurité et de mesure du labo, expliquées">
+          📘 Règles d’or
+        </button>
         <label className="toggle" title="Les résistances internes des appareils sont injectées dans le circuit">
           <input
             type="checkbox"
@@ -101,6 +106,9 @@ export function App() {
       <CodeCouleur />
       <ConfirmDialog />
       <ZoomCadran />
+      <WhyPanel />
+      <RulesSheet />
+      <PredictionDialog />
       <Toasts />
     </div>
   );
