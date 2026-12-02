@@ -24,6 +24,7 @@ import { buildBenchGraph, topologySignature, type BenchGraph } from '../engine/t
 import { useCompetenceStore } from './competenceStore';
 import { currentLab, currentManip, useExperimentStore } from './experimentStore';
 import { toast } from './toastStore';
+import { describeChange } from '../engine/benchDiff';
 import { loadBench, maxIdNumber, saveBench, type BenchSnapshot } from './benchPersistence';
 
 /** Omit distributif : conserve les propriétés propres à chaque type de pièce. */
@@ -68,8 +69,11 @@ interface BenchState {
   future: BenchSnapshot[];
   /** Mémorise l'état actuel avant une modification (pour Ctrl+Z). */
   checkpoint: () => void;
-  undo: () => void;
-  redo: () => void;
+  /** Ajoute à l'historique l'état d'avant un geste (glisser, curseur), seulement s'il a changé quelque chose. */
+  commitHistory: (before: BenchSnapshot) => void;
+  /** Annule (avec un toast « Annulé : … » et un bouton Rétablir, sauf `silent`). */
+  undo: (silent?: boolean) => void;
+  redo: (silent?: boolean) => void;
   /** Charge la paillasse sauvegardée pour cette clé (labo/manipulation), si elle existe. */
   restore: (key: string) => boolean;
   /** Vide la paillasse et sa sauvegarde. */
@@ -188,10 +192,24 @@ export const useBenchStore = create<BenchState>()((set, get) => {
     future: [],
     checkpoint: () =>
       set((s) => ({ past: [...s.past, { parts: s.parts, cables: s.cables }].slice(-HISTORY_LIMIT), future: [] })),
-    undo: () => {
+    commitHistory: (before) => {
+      const { parts, cables } = get();
+      if (before.parts === parts && before.cables === cables) return;
+      set((s) => ({ past: [...s.past, before].slice(-HISTORY_LIMIT), future: [] }));
+    },
+    undo: (silent = false) => {
       const { past, parts, cables } = get();
       const prev = past[past.length - 1];
-      if (!prev) return;
+      if (!prev) {
+        if (!silent) toast('info', 'Rien à annuler.', { key: 'history' });
+        return;
+      }
+      if (!silent) {
+        toast('info', `Annulé : ${describeChange(prev, { parts, cables })}`, {
+          key: 'history',
+          action: { label: 'Rétablir', run: () => get().redo() },
+        });
+      }
       mutate((s) => ({
         past: past.slice(0, -1),
         future: [...s.future, { parts, cables }],
@@ -200,10 +218,16 @@ export const useBenchStore = create<BenchState>()((set, get) => {
         pending: null,
       }));
     },
-    redo: () => {
+    redo: (silent = false) => {
       const { future, parts, cables } = get();
       const next = future[future.length - 1];
       if (!next) return;
+      if (!silent) {
+        toast('info', `Rétabli : ${describeChange({ parts, cables }, next)}`, {
+          key: 'history',
+          action: { label: 'Annuler', run: () => get().undo() },
+        });
+      }
       mutate((s) => ({
         future: future.slice(0, -1),
         past: [...s.past, { parts, cables }],

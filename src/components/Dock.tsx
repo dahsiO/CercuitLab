@@ -2,6 +2,7 @@ import { isInstrumentPart } from '../engine/bench';
 import { useBenchStore } from '../store/benchStore';
 import { AlimentationGrise, AlimentationTopward } from './AlimentationTopward';
 import { AppareilAnalogique } from './AppareilAnalogique';
+import { Inspector } from './Inspector';
 import { Multimetre } from './Multimetre';
 
 /** Panneau des sources et appareils de mesure présents sur la paillasse. */
@@ -13,7 +14,8 @@ export function Dock() {
 
   return (
     <section className="dock" aria-label="Sources et appareils de mesure">
-      {devices.length === 0 && <div className="dock-empty">Les commandes des sources et des appareils de mesure apparaîtront ici.</div>}
+      <Inspector />
+      {devices.length === 0 && !selection && <div className="dock-empty">Les commandes des sources et des appareils de mesure apparaîtront ici.</div>}
       {devices.map((p) => {
         if (p.type === 'topward') return <AlimentationTopward key={p.id} part={p} selected={sel(p.id)} />;
         if (p.type === 'grey-supply') return <AlimentationGrise key={p.id} part={p} selected={sel(p.id)} />;

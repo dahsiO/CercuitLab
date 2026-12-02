@@ -692,18 +692,84 @@ table.series td {
 }
 
 .inspector {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  background: rgba(27, 31, 35, 0.95);
-  border: 1px solid var(--border);
+  flex: 0 0 auto;
+  align-self: flex-start;
+  background: var(--panel-2);
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 230px;
-  max-width: 320px;
+  min-width: 210px;
+  max-width: 280px;
+}
+.close-x {
+  padding: 0 7px;
+  line-height: 20px;
+  font-size: 15px;
+}
+.bench-status {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.paillasse svg {
+  touch-action: none;
+}
+.paillasse svg.pan-ready {
+  cursor: grab;
+}
+.paillasse svg.panning,
+.paillasse svg.panning * {
+  cursor: grabbing !important;
+}
+.manip-states {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+.manip-states li {
+  padding: 3px 0;
+}
+.manip-state {
+  display: inline-block;
+  min-width: 82px;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.manip-state.faite {
+  color: var(--ok);
+}
+.manip-state.en-cours {
+  color: var(--accent-2);
+}
+.manip-state.non-faite {
+  color: var(--muted);
+}
+.zoom-value {
+  display: inline-block;
+  min-width: 38px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast > span {
+  flex: 1;
+}
+.toast-action {
+  flex: 0 0 auto;
+  border-color: var(--accent);
 }
 .inspector h4 {
   font-size: 13px;

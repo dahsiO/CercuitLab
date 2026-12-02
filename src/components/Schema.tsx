@@ -6,12 +6,27 @@
  * voltmètre, interrupteur, masse.
  */
 
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { drawingNodes } from '../engine/nodes';
 import type { Point, Schema as SchemaT, SchemaComponent, SchemaSymbol } from '../engine/experiment';
 
 const INK = '#1d1b17';
+/** Marge à droite avant la première mesure (étiquettes des composants verticaux au bord). */
 const SCHEMA_RIGHT_MARGIN = 60;
+/** Marge autour du contenu réel (traits, étiquettes, flèches). */
+const SCHEMA_PAD = 6;
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** viewBox qui contient le dessin nominal ET tout ce qui est réellement dessiné (étiquettes comprises). */
+export function schemaViewBox(width: number, height: number, content: Box | null): Box {
+  if (!content) return { x: 0, y: 0, w: width + SCHEMA_RIGHT_MARGIN, h: height };
+  const x0 = Math.min(0, content.x - SCHEMA_PAD);
+  const y0 = Math.min(0, content.y - SCHEMA_PAD);
+  const x1 = Math.max(width, content.x + content.w + SCHEMA_PAD);
+  const y1 = Math.max(height, content.y + content.h + SCHEMA_PAD);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
 const DIR_ANGLE = { right: 0, down: 90, left: 180, up: 270 } as const;
 
 /** « i1 » → i avec l'indice 1 ; « UAB » reste tel quel. */
@@ -205,13 +220,28 @@ export interface SchemaNodeOverlay {
 export function Schema({ schema, overlay }: { schema: SchemaT; overlay?: SchemaNodeOverlay }) {
   const d = schema.drawing;
   const geometry = useMemo(() => drawingNodes(schema), [schema]);
+  const contentRef = useRef<SVGGElement>(null);
+  const [content, setContent] = useState<Box | null>(null);
+  // Mesure du contenu après rendu : aucune étiquette (ex. « 1000 Ω » au bord droit) n'est coupée.
+  useLayoutEffect(() => {
+    const g = contentRef.current;
+    if (!g || typeof g.getBBox !== 'function') return;
+    try {
+      const b = g.getBBox();
+      const next = { x: b.x, y: b.y, w: b.width, h: b.height };
+      setContent((prev) => (prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h ? prev : next));
+    } catch {
+      // getBBox indisponible (SVG non affiché) : on garde la marge par défaut.
+    }
+  });
   if (!d) return null;
   const cours = d.style === 'cours';
   const byId = new Map(schema.components.map((c) => [c.id, c]));
+  const vb = schemaViewBox(d.width, d.height, content);
   return (
     <div className="schema-box">
-      {/* Marge à droite : les étiquettes des composants verticaux placés au bord ne sont pas coupées. */}
-      <svg viewBox={`0 0 ${d.width + (cours ? 0 : SCHEMA_RIGHT_MARGIN)} ${d.height}`} width="100%" role="img" aria-label="Schéma du circuit">
+      <svg viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} width="100%" role="img" aria-label="Schéma du circuit" data-content-box={content ? `${content.x} ${content.y} ${content.w} ${content.h}` : undefined}>
+        <g ref={contentRef}>
         {overlay &&
           [...geometry].map(([node, g]) => {
             const focused = overlay.focus?.node === node;
@@ -278,6 +308,7 @@ export function Schema({ schema, overlay }: { schema: SchemaT; overlay?: SchemaN
             {l.text}
           </text>
         ))}
+        </g>
       </svg>
     </div>
   );

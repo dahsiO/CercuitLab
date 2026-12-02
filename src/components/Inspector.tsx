@@ -2,7 +2,15 @@ import { isInstrumentType, PART_SPECS } from '../engine/catalog';
 import { useBenchStore } from '../store/benchStore';
 import { useUiStore } from '../store/uiStore';
 
-/** Panneau de réglage de la pièce sélectionnée. */
+function CloseButton() {
+  return (
+    <button className="small close-x" onClick={() => useBenchStore.getState().select(null)} title="Fermer (Échap)" aria-label="Fermer">
+      ×
+    </button>
+  );
+}
+
+/** Panneau de réglage de la pièce sélectionnée (dans le panneau du bas : il ne recouvre jamais la paillasse). */
 export function Inspector() {
   const selection = useBenchStore((s) => s.selection);
   const parts = useBenchStore((s) => s.parts);
@@ -15,8 +23,11 @@ export function Inspector() {
     const c = cables.find((x) => x.id === selection.id);
     if (!c) return null;
     return (
-      <div className="inspector">
-        <h4>Câble</h4>
+      <div className="inspector" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="row">
+          <h4 style={{ flex: 1 }}>Câble</h4>
+          <CloseButton />
+        </div>
         <button className="danger small" onClick={() => actions.removeCable(c.id)}>
           Retirer le câble (Suppr)
         </button>
@@ -34,6 +45,7 @@ export function Inspector() {
         <button className="small" onClick={() => openCard(part.type)} title="Carte d'identité">
           i
         </button>
+        <CloseButton />
       </div>
 
       {(part.type === 'pot55' || part.type === 'pot2k2' || part.type === 'rheostat') && (

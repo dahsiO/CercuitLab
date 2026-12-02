@@ -7,7 +7,19 @@ export function Toasts() {
     <div className="toasts" aria-live="assertive">
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.kind}`} onClick={() => dismiss(t.id)} role="status">
-          {t.text}
+          <span>{t.text}</span>
+          {t.action && (
+            <button
+              className="small toast-action"
+              onClick={(e) => {
+                e.stopPropagation();
+                t.action?.run();
+                dismiss(t.id);
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

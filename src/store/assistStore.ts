@@ -249,7 +249,7 @@ export const useAssistStore = create<AssistState>()((set, get) => ({
     if (!last) return;
     stopTimer();
     set({ executed: executed.slice(0, -1), playing: false, lastText: null, anim: null });
-    if (last !== 'verify') useBenchStore.getState().undo();
+    if (last !== 'verify') useBenchStore.getState().undo(true);
     get().refresh();
   },
 
