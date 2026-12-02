@@ -43,5 +43,5 @@ Pekly, code couleur), sauvegarde de la paillasse, modale maison, annuler / réta
 à 3 montages. Détails dans [RAPPORT-iteration-2.md](RAPPORT-iteration-2.md).
 
 ## Après l'itération 3
-- Tuteur : tester sur mobile et dans les labos (bouton « Résoudre pas à pas ») ; couvrir les questions calculées à partir des mesures ; Thévenin avec une autre branche de charge.
+- Tuteur : tester sur téléphone ; couvrir les questions calculées à partir des mesures ; Thévenin avec une autre branche de charge ; détail terme à terme aussi pour les étapes de valeur de Thévenin (seule la superposition et Kirchhoff en ont).
 - Aide au montage : déplacer une résistance mal posée pour respecter les contraintes 0d/0d2.

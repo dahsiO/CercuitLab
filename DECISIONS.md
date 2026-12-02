@@ -437,3 +437,12 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
 - 4a et 4b n'ont pas de figure dans le syllabus : les points A–D restent, car les questions les citent.
 - Labo 5 suit la figure 5.1 : trois branches verticales, i1 et i2 vers le haut, i3 vers le bas. i2 est donc positif dans le circuit complet ; la question « courant négatif » passe en 5b, où i2' est négatif. 5a demande à la place la loi des nœuds (i1 + i2 = i3).
 - Le mélange des QCM est déterministe : ajouter une question décale l'ordre des choix des labos suivants, sans effet sur les réponses.
+- Labo 9 suit la figure 9.3 (I, masse, sans points). Les appareils de mesure de la figure ne sont pas imposés dans le schéma : l'élève les place lui-même. 2c et 7b n'ont pas de figure : leurs points, que les questions ne citaient pas, sont retirés.
+
+### Tuteur : corrections après test dans le navigateur
+- Aide de niveau 3 : en plus de la solution, une liste explique chaque terme et son signe (champ `details` des étapes). Le sens de parcours d'une maille est annoncé (on monte de M à N par la première branche, on redescend par la seconde) ; l'autre sens reste accepté.
+- Noms visibles : le schéma du tuteur affiche N et M (point et lettre) et les noms des composants (« R1 = 3300 Ω », « E1 = 5 V »). Le schéma des modes Calcul et Labo de l'entraînement reste celui du cours (valeurs seules). Un test vérifie que chaque nom R?/E? cité par une étape figure sur le schéma.
+- Loi des nœuds avec tous les courants du même signe : diagnostic dédié qui rappelle la règle (entrants d'un côté, sortants de l'autre) et souligne les trois termes. Si un seul signe est faux, on désigne toujours ce courant.
+- Le message de vérification reste affiché, grisé, quand le joueur modifie sa réponse (« réponse modifiée : clique sur Vérifier »). Les boutons Vérifier / indice sont placés juste sous la zone de réponse, avant le message et l'aide : rien ne s'insère au-dessus d'eux, ils ne bougent plus sous la souris.
+- Fiches de formules : chaque fiche garde son rappel d'une ligne (« En bref ») et gagne un exemple chiffré complet (données, étapes, résultat, vérification). Les exemples de superposition et de Thévenin reprennent les circuits des figures 5.1 et 10.2. La fiche se ferme avec Échap.
+- Les points 1, 3, 4 et 5 partagent un commit : ils modifient les mêmes fichiers (`circuitTutor.ts`, `Tutor.tsx`), séparer les morceaux aurait demandé un `git add -p` interactif, indisponible ici.
