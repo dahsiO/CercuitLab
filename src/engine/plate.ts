@@ -92,6 +92,11 @@ export interface PlateProblem {
   offPlate: Map<string, number>;
   /** Convention de couleur demandée pour un nœud : + (rouge) ou − (noir). */
   convention: Map<string, 'red' | 'black'>;
+  /**
+   * Ancienne règle (convention imposée, quitte à ajouter une borne et un câble).
+   * Ne sert plus qu'à savoir combien coûterait la convention imposée.
+   */
+  strictConvention?: boolean;
 }
 
 export interface PlateSolution {
@@ -120,7 +125,17 @@ function cost(assign: Map<string, string>, offPlate: Map<string, number>, offRes
   return c;
 }
 
-/** Borne libre de la couleur voulue ajoutée aux nœuds qui n'en ont pas (convention). */
+/** Nœuds dont aucune borne n'a la couleur de la convention (nœuds sans borne sur la plaque : rien à respecter). */
+function violations(assign: Map<string, string>, convention: Map<string, 'red' | 'black'>): number {
+  let v = 0;
+  for (const [node, color] of convention) {
+    const mine = [...assign].filter(([, n]) => n === node).map(([h]) => h);
+    if (mine.length > 0 && !mine.some((h) => holeColor(h) === color)) v++;
+  }
+  return v;
+}
+
+/** Borne libre de la couleur voulue ajoutée aux nœuds qui n'en ont pas (convention imposée). */
 function withConvention(assign: Map<string, string>, convention: Map<string, 'red' | 'black'>): Map<string, string> | null {
   const out = new Map(assign);
   for (const [node, color] of convention) {
@@ -135,8 +150,9 @@ function withConvention(assign: Map<string, string>, convention: Map<string, 're
 
 /**
  * Disposition optimale des résistances sur la plaque (séparation et évaluation) :
- * toutes les résistances sur la plaque tant qu'il y a de la place, avec le moins
- * de câbles possible, puis le moins de bornes utilisées.
+ * le moins de câbles possible d'abord, toutes les résistances sur la plaque tant qu'il
+ * y a de la place, puis la convention de couleur (+ sur rouge, − sur noir) SEULEMENT
+ * entre dispositions à nombre de câbles égal, puis le moins de bornes utilisées.
  */
 export function solvePlate(p: PlateProblem): PlateSolution {
   const rs = p.resistors.slice(0, MAX_SEARCH);
@@ -165,10 +181,15 @@ export function solvePlate(p: PlateProblem): PlateSolution {
     const base = cost(assign, p.offPlate, offRes);
     if (best && base > best.score[0]) return;
     if (k === rs.length) {
-      const full = withConvention(assign, p.convention);
-      const c = full ? cost(full, p.offPlate, offRes) : base + 100;
-      const score = [c, rs.length - placed.size, (full ?? assign).size];
-      if (!best || better(score, best.score)) best = { score, placed: new Map(placed), assign: new Map(full ?? assign) };
+      if (p.strictConvention) {
+        const full = withConvention(assign, p.convention);
+        const c = full ? cost(full, p.offPlate, offRes) : base + 100;
+        const score = [c, rs.length - placed.size, 0, (full ?? assign).size];
+        if (!best || better(score, best.score)) best = { score, placed: new Map(placed), assign: new Map(full ?? assign) };
+        return;
+      }
+      const score = [base, rs.length - placed.size, violations(assign, p.convention), assign.size];
+      if (!best || better(score, best.score)) best = { score, placed: new Map(placed), assign: new Map(assign) };
       return;
     }
     const r = rs[k];
@@ -203,7 +224,7 @@ export function solvePlate(p: PlateProblem): PlateSolution {
   };
   rec(0);
 
-  const sol = best ?? { score: [cost(assign, p.offPlate, offRes)], placed, assign: withConvention(assign, p.convention) ?? assign };
+  const sol = best ?? { score: [cost(assign, p.offPlate, offRes)], placed, assign };
   const holes = new Map<string, string[]>();
   for (const h of HOLES) {
     const n = sol.assign.get(h);
@@ -243,8 +264,8 @@ export const PLATE_RULES: Record<PlateRule, { long: string; short: string }> = {
     short: 'En parallèle : mêmes bornes (ou bornes reliées).',
   },
   colors: {
-    long: 'Les couleurs des bornes ne changent rien électriquement. Par convention, fais arriver le + de l’alimentation sur une borne rouge et le − sur une borne noire, ça rend le montage lisible.',
-    short: '+ sur le rouge, − sur le noir.',
+    long: 'Les couleurs des bornes ne changent rien électriquement. Par convention, si c’est possible sans câble en plus, fais arriver le + sur une borne rouge et le − sur une borne noire.',
+    short: '+ sur le rouge, − sur le noir (si ça ne coûte pas de câble).',
   },
   stack: {
     long: 'Plusieurs fiches peuvent s’empiler sur une même borne.',

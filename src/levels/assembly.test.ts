@@ -178,7 +178,8 @@ describe('Indices et explications', () => {
     expect(steps.find((s) => s.kind === 'cable')?.hint).not.toMatch(/R1|R2/);
     expect(steps[0]).toMatchObject({ kind: 'place', part: { type: 'topward' } });
     expect(steps[1]).toMatchObject({ kind: 'place', part: { type: 'plaque' } });
-    expect(steps.filter((s) => s.kind === 'cable').map((s) => (s.kind === 'cable' ? s.color : ''))).toEqual(['red', 'red', 'black']);
+    // Minimum de câbles d'abord : 2 câbles (le + arrive sur une borne rouge, le − sur une borne noire).
+    expect(steps.filter((s) => s.kind === 'cable').map((s) => (s.kind === 'cable' ? s.color : ''))).toEqual(['red', 'black']);
   });
 
   it('un ampèremètre est inséré en série, un voltmètre en parallèle', () => {

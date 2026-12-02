@@ -79,8 +79,10 @@ export interface AssemblyInput {
   verified?: boolean;
   /** Zone visible de la paillasse (unités de la paillasse). */
   area?: { width: number; height: number };
-  /** Convention de couleur sur la plaque (+ sur rouge, − sur noir) ; désactivée pour le défi « moins de câbles ». */
+  /** Convention de couleur sur la plaque (+ sur rouge, − sur noir), appliquée seulement si elle ne coûte aucun câble. */
   conventions?: boolean;
+  /** Convention imposée même si elle coûte un câble (sert seulement à mesurer ce coût). */
+  strictConventions?: boolean;
   /** Emplacements imposés sur la plaque : résistance → [borne de a, borne de b]. */
   plateLayout?: Record<string, [string, string]>;
   /**
@@ -835,7 +837,7 @@ function placeHint(role: Role): string {
 /** Prochaine action pour aller de la paillasse actuelle au montage du schéma (null : rien à faire). */
 export function nextAssemblyStep(input: AssemblyInput): AssemblyStep | null {
   if (!input.minimizeCables) return baseStep(input);
-  const base = baseStep({ ...input, conventions: false });
+  const base = baseStep(input);
   // Sécurité et erreurs d'abord, puis le défi : retirer / déplacer avant de compléter le montage.
   if (base && (base.kind === 'switch-off' || base.kind === 'remove-part' || base.kind === 'remove-cable')) return base;
   return challengeStep(input) ?? base;
@@ -1109,6 +1111,7 @@ function planPlate(input: AssemblyInput, an: Analysis, missing: { role: Role; ty
     occupied,
     offPlate,
     convention,
+    strictConvention: input.strictConventions === true,
   });
   if (!part && sol.placed.size === 0) return null;
   for (const [n, h] of hubOverride) if (sol.holes.get(n)?.includes(h)) sol.hub.set(n, h);
@@ -1275,12 +1278,37 @@ export function circuitCableCount(parts: readonly BenchPart[], cables: readonly 
   return cables.filter((c) => !c.contact && !meters.has(c.from.partId) && !meters.has(c.to.partId)).length;
 }
 
-/** Nombre minimal de câbles pour monter ce schéma (plaque utilisée au mieux, sans convention de couleur). */
-export function minimumCables(schema: Schema): number {
-  const steps = planAssembly({ schema, parts: [], cables: [], requiresVerification: false, conventions: false });
+const minimumCache = new WeakMap<Schema, number>();
+const strictCache = new WeakMap<Schema, number>();
+
+function plannedCables(schema: Schema, strict: boolean): number {
+  const steps = planAssembly({ schema, parts: [], cables: [], requiresVerification: false, strictConventions: strict });
   let state: BenchState = { parts: [], cables: [] };
   for (const s of steps) state = applyAssemblyAction(state, s);
   return circuitCableCount(state.parts, state.cables);
+}
+
+/** Nombre minimal de câbles pour monter ce schéma (plaque utilisée au mieux ; la convention ne coûte rien). */
+export function minimumCables(schema: Schema): number {
+  let n = minimumCache.get(schema);
+  if (n === undefined) minimumCache.set(schema, (n = plannedCables(schema, false)));
+  return n;
+}
+
+/** Nombre minimal de câbles si l'on impose la convention + sur rouge, − sur noir. */
+export function minimumCablesWithConvention(schema: Schema): number {
+  let n = strictCache.get(schema);
+  if (n === undefined) strictCache.set(schema, (n = plannedCables(schema, true)));
+  return n;
+}
+
+/**
+ * La convention de couleur est-elle « gratuite » pour ce montage ? Vrai s'il existe une
+ * disposition qui la respecte sans utiliser plus de câbles que le montage actuel.
+ * L'indice ne signale une couleur « mal choisie » que dans ce cas.
+ */
+export function conventionAffordable(schema: Schema, parts: readonly BenchPart[], cables: readonly Cable[]): boolean {
+  return minimumCablesWithConvention(schema) <= circuitCableCount(parts, cables);
 }
 
 /** Nœud du schéma (canonique) de chaque borne de la paillasse, d'après la correspondance de l'aide. */
@@ -1290,9 +1318,9 @@ export function terminalSchemaNodes(input: AssemblyInput): (r: TerminalRef) => s
 
 /* ------------------------- Défi « moins de câbles » ------------------------ */
 
-/** Câbles du montage une fois terminé par l'aide ordinaire (sans convention de couleur). */
+/** Câbles du montage une fois terminé par l'aide ordinaire. */
 function projectedCables(input: AssemblyInput): number {
-  const plain = { ...input, minimizeCables: false, conventions: false };
+  const plain = { ...input, minimizeCables: false };
   let state: BenchState = { parts: [...input.parts], cables: [...input.cables] };
   for (const s of planAssembly(plain)) state = applyAssemblyAction(state, s);
   return circuitCableCount(state.parts, state.cables);
@@ -1312,6 +1340,7 @@ function challengeStep(input: AssemblyInput): AssemblyStep | null {
 
   // 1. Montage correct mais améliorable : câble inutile, borne partageable.
   const imps = findImprovements(schema, parts, cables, { conventions: false });
+  // (Le défi ignore la couleur : seules les suggestions qui retirent un câble comptent ici.)
   const useless = imps.find((x) => x.kind === 'useless-cable');
   if (useless && useless.kind === 'useless-cable') {
     return { kind: 'remove-cable', cableId: useless.cableId, reason: 'surplus', text: `${goal} Ce câble ne sert à rien (ses bornes sont déjà reliées autrement) : retire-le.`, hint };
@@ -1329,7 +1358,7 @@ function challengeStep(input: AssemblyInput): AssemblyStep | null {
   }
 
   // 3. … avec les résistances aux places de la disposition optimale.
-  const an = analyse({ ...input, conventions: false });
+  const an = analyse(input);
   const ids = new Set(parts.map((p) => p.id));
   const plate = parts.find((p) => p.type === 'plaque');
   const resistors = an.roles.filter((r) => r.comp.type === 'resistor' && r.nodes[0] && r.nodes[1]);

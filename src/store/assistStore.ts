@@ -6,7 +6,7 @@
  */
 
 import { create } from 'zustand';
-import { actionKey, DEFAULT_AREA, nextAssemblyStep, planAssembly, stepText, type AssemblyInput, type AssemblyStep } from '../engine/assembly';
+import { actionKey, conventionAffordable, DEFAULT_AREA, nextAssemblyStep, planAssembly, stepText, type AssemblyInput, type AssemblyStep } from '../engine/assembly';
 import { findImprovements } from '../engine/improvements';
 import { useBenchStore } from './benchStore';
 import { confirmDialog } from './confirmStore';
@@ -73,7 +73,6 @@ export function assemblyInput(): AssemblyInput | null {
     requiresVerification: manip.requiresVerification,
     verified: exp.verifiedSignature !== null && exp.verifiedSignature === bench.signature,
     area: useAssistStore.getState().benchView,
-    conventions: manip.challenge !== 'min-cables',
     minimizeCables: manip.challenge === 'min-cables',
     ...(manip.plateLayout ? { plateLayout: manip.plateLayout } : {}),
   };
@@ -104,7 +103,10 @@ export function doneMessage(): string {
 export function computeHint(input: AssemblyInput): string {
   const step = nextAssemblyStep(input);
   // Montage complet : l'indice signale (sans pénalité) ce qui pourrait être amélioré.
-  const better = !step || step.kind === 'verify' ? findImprovements(input.schema, input.parts, input.cables, { conventions: input.conventions !== false })[0] : undefined;
+  const better =
+    !step || step.kind === 'verify'
+      ? findImprovements(input.schema, input.parts, input.cables, { conventions: conventionAffordable(input.schema, input.parts, input.cables) })[0]
+      : undefined;
   return better?.text ?? step?.hint ?? 'Ton montage correspond déjà au schéma : rien à ajouter.';
 }
 

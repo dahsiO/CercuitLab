@@ -13,6 +13,7 @@ import { useBenchNodes } from './useBenchNodes';
 import { confirmDialog } from '../store/confirmStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
 import { setBenchCenter } from './benchView';
+import { cablePath } from '../engine/cableGeometry';
 
 import { PartGraphic, SLIDER_MAX, SLIDER_MIN } from './PartGraphic';
 
@@ -54,10 +55,6 @@ function terminalXY(parts: readonly BenchPart[], ref: TerminalRef): { x: number;
   return t ? terminalPosition(p, t) : null;
 }
 
-function cablePath(a: { x: number; y: number }, b: { x: number; y: number }): string {
-  const sag = Math.min(120, 30 + Math.hypot(b.x - a.x, b.y - a.y) * 0.25);
-  return `M ${a.x} ${a.y} C ${a.x} ${a.y + sag}, ${b.x} ${b.y + sag}, ${b.x} ${b.y}`;
-}
 
 export function Paillasse() {
   const parts = useBenchStore((s) => s.parts);

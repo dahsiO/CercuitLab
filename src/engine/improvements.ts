@@ -3,8 +3,10 @@
  * pénalité) :
  *  - câble inutile : il ne relie rien de plus (chemin parallèle, borne vide) ;
  *  - câble évitable sur la plaque : une résistance pouvait partager la borne ;
- *  - + arrivant sur une borne non rouge, − sur une borne non noire ;
- *  - câbles qui se croisent alors qu'un échange de bornes les décroise.
+ *  - + arrivant sur une borne non rouge, − sur une borne non noire (seulement si
+ *    la convention ne coûte aucun câble : option `conventions`, décidée par l'appelant) ;
+ *  - câbles qui se croisent (courbes réellement dessinées) alors qu'un échange de
+ *    bornes les décroise.
  *
  * Chaque suggestion vient avec sa correction (`applyImprovement`) : les tests
  * vérifient qu'elle garde un montage accepté, avec un câble de moins pour les
@@ -15,6 +17,7 @@ import { terminalPosition, type BenchPart, type Cable, type TerminalRef } from '
 import { PART_SPECS } from './catalog';
 import type { Schema } from './experiment';
 import { UnionFind } from './graph';
+import { cableCrossings } from './cableGeometry';
 import { adjacent, holeColor, holeName, isHole, poseBetween } from './plate';
 import { buildBenchGraph, compareTopology } from './topology';
 
@@ -122,13 +125,12 @@ const pos = (parts: readonly BenchPart[], r: TerminalRef): P | null => {
   const t = p ? PART_SPECS[p.type].terminals.find((x) => x.id === r.terminal) : undefined;
   return p && t ? terminalPosition(p, t) : null;
 };
-function crosses(a: P, b: P, c: P, d: P): boolean {
-  const near = (u: P, v: P) => Math.hypot(u.x - v.x, u.y - v.y) < 1;
-  if (near(a, c) || near(a, d) || near(b, c) || near(b, d)) return false;
-  const o = (p: P, q: P, r: P) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+/** Croisements entre deux câbles, sur leurs courbes réellement dessinées. */
+function crosses(a: P, b: P, c: P, d: P): number {
+  return cableCrossings(a, b, c, d);
 }
 
+/** Nombre total de croisements (points d'intersection des courbes) entre les câbles donnés. */
 function crossingCount(parts: readonly BenchPart[], segs: [TerminalRef, TerminalRef][]): number {
   let n = 0;
   const pts = segs.map(([u, v]) => [pos(parts, u), pos(parts, v)] as const);
@@ -136,7 +138,7 @@ function crossingCount(parts: readonly BenchPart[], segs: [TerminalRef, Terminal
     for (let j = i + 1; j < pts.length; j++) {
       const [a, b] = pts[i];
       const [c, d] = pts[j];
-      if (a && b && c && d && crosses(a, b, c, d)) n++;
+      if (a && b && c && d) n += crosses(a, b, c, d);
     }
   return n;
 }
@@ -205,7 +207,8 @@ export function findImprovements(schema: Schema, parts: readonly BenchPart[], ca
       out.push({ kind: 'useless-cable', cableId: c.id, text: 'Ton montage est correct, mais un câble ne sert à rien : ses deux bornes sont déjà reliées autrement (ou il n’arrive sur rien). Tu peux le retirer.' });
       continue;
     }
-    const sh = shareable(parts, cables, c, conventions);
+    // Un câble de moins prime sur la couleur : la convention n'empêche jamais de partager une borne.
+    const sh = shareable(parts, cables, c, false);
     if (sh) out.push(sh);
   }
   for (const c of conventions ? visible : []) {
@@ -220,7 +223,7 @@ export function findImprovements(schema: Schema, parts: readonly BenchPart[], ca
       out.push({
         kind: 'convention',
         cableId: c.id,
-        text: `Ton montage est correct, mais le ${sign} de l’alimentation arrive sur une borne ${h.terminal ? holeName(h.terminal).split(' ')[1] : ''} de la plaque. Les couleurs ne changent rien électriquement ; par convention, on fait arriver le + sur une borne rouge et le − sur une borne noire : le montage est plus lisible.`,
+        text: `Ton montage est correct, mais le ${sign} de l’alimentation arrive sur une borne ${h.terminal ? holeName(h.terminal).split(' ')[1] : ''} de la plaque, alors qu’une disposition avec le même nombre de câbles respecte la convention. Par convention, si c’est possible sans câble en plus, fais arriver le + sur une borne rouge et le − sur une borne noire.`,
       });
     }
   }
@@ -228,7 +231,7 @@ export function findImprovements(schema: Schema, parts: readonly BenchPart[], ca
     for (let j = i + 1; j < visible.length; j++) {
       const a = [pos(parts, visible[i].from), pos(parts, visible[i].to)];
       const b = [pos(parts, visible[j].from), pos(parts, visible[j].to)];
-      if (!a[0] || !a[1] || !b[0] || !b[1] || !crosses(a[0], a[1], b[0], b[1])) continue;
+      if (!a[0] || !a[1] || !b[0] || !b[1] || crosses(a[0], a[1], b[0], b[1]) === 0) continue;
       const imp = uncross(parts, cables, visible[i], visible[j]);
       if (imp) out.push(imp);
     }

@@ -385,3 +385,20 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
   (`.gitignore`) : 4,7 Mo de documents du cours ; `annex.pdf` reste versionné comme avant.
 - **Rendu des pages** : `pdftoppm` n'est pas installé ; les pages ont été lues directement (lecteur PDF de
   l'outil) et le texte extrait avec `pdftotext`.
+
+## Plaque expérimentale : arbitrages (bloc 2)
+- **Minimum de câbles prioritaire** (remplace « convention appliquée strictement » et le cas particulier du défi
+  0e) : `solvePlate` classe les dispositions par (câbles, résistances hors plaque, nœuds dont la couleur ne
+  respecte pas la convention, bornes utilisées). La convention n'ajoute plus jamais de borne ni de câble : elle
+  départage seulement des dispositions à nombre de câbles égal. Un circuit à une résistance se monte donc avec
+  2 câbles (au lieu de 3). Le défi 0e garde seulement ce qui lui est propre : partir d'un montage du joueur et
+  le ramener au minimum (`minimizeCables`).
+- **L'ancienne règle reste calculable** (`strictConventions`, `minimumCablesWithConvention`) pour une seule
+  chose : savoir si la convention coûterait un câble. L'indice ne signale une couleur « mal choisie » que s'il
+  existe une disposition qui la respecte avec au plus autant de câbles que le montage du joueur
+  (`conventionAffordable`). Une suggestion « partager une borne » (un câble de moins) n'est plus jamais
+  bloquée par la couleur.
+- **Croisements sur les courbes dessinées** (`cableGeometry.ts`) : la courbe de Bézier d'un câble (la même que
+  celle dessinée par la paillasse) est échantillonnée en 20 segments ; deux câbles se croisent si deux
+  segments se coupent ailleurs qu'à moins de 8 unités d'une borne commune. Un échange d'extrémités n'est
+  proposé que s'il diminue le nombre total de points de croisement.
