@@ -31,6 +31,8 @@ export const UNIT_FACTOR: Record<string, number> = {
   µA: 1e-6,
   W: 1,
   mW: 1e-3,
+  S: 1,
+  mS: 1e-3,
   k: 1e3,
   M: 1e6,
 };
@@ -53,7 +55,7 @@ export function normalizeInput(s: string): string {
     .replace(/μ/g, 'µ');
 }
 
-const UNIT_RE = /^(kΩ|MΩ|Ω|mV|V|mA|µA|A|mW|W|k|M)(?![A-Za-z0-9_Ωµ])/;
+const UNIT_RE = /^(kΩ|MΩ|Ω|mV|V|mA|µA|A|mW|W|mS|S|k|M)(?![A-Za-z0-9_Ωµ])/;
 
 function tokenize(src: string): Tok[] {
   const s = normalizeInput(src);
