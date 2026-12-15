@@ -8,6 +8,7 @@ export function q(x: number, unit: Unit | 'none' = 'none', digits = 4): string {
   if (unit === 'A' && x !== 0 && Math.abs(x) < 1) return `${fr(x * 1000, digits)} mA`;
   if (unit === 'Ω' && Math.abs(x) >= 1000) return `${fr(x / 1000, digits)} kΩ`;
   if (unit === 'W' && x !== 0 && Math.abs(x) < 1) return `${fr(x * 1000, digits)} mW`;
+  if (unit === 'S' && x !== 0 && Math.abs(x) < 1) return `${fr(x * 1000, digits)} mS`;
   return unit === 'none' ? fr(x, digits) : `${fr(x, digits)} ${unit}`;
 }
 
@@ -21,7 +22,7 @@ export function lq(x: number, unit: Unit | 'none' = 'none', digits = 4): string 
   return q(x, unit, digits)
     .replace('−', '-')
     .replace(',', '{,}')
-    .replace(/ (k?Ω|m?A|m?W|V)$/, (_m, u: string) => `\\,\\mathrm{${u.replace('Ω', '\\Omega')}}`);
+    .replace(/ (k?Ω|m?A|m?W|m?S|V)$/, (_m, u: string) => `\\,\\mathrm{${u.replace('Ω', '\\Omega')}}`);
 }
 
 /** Nom de variable en LaTeX : « i1 » → « i_{1} », « ETH » → « E_{TH} ». */

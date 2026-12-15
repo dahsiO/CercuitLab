@@ -11,7 +11,7 @@ Le joueur prend son matériel dans une **armoire**, le câble sur une **paillass
   réels, résistance interne d'une pile, adaptation d'impédance, Thévenin, et **labo 11 « Dépannage »**
   (6 montages déjà câblés avec une panne à trouver en mesurant).
 - **Mode entraînement** : circuits à deux (ou trois) sources générés aléatoirement, à **calculer** (i1, i2, i3
-  avec correction détaillée par Kirchhoff, superposition ou Thévenin), à **résoudre pas à pas** avec le tuteur
+  avec correction détaillée par Kirchhoff, superposition, Thévenin ou Millman), à **résoudre pas à pas** avec le tuteur
   de calcul, ou à **câbler et mesurer** au labo. Les 28 exercices de l'annexe A du cours (A.1 à A.28) sont
   disponibles, dessinés comme dans le cours.
 - **Aide au montage** sur 3 niveaux (indice, étape suivante, montage automatique animé), plaque
@@ -232,4 +232,4 @@ Exemple suivi pour l'ampèremètre Pekly (itération 2) :
 - Les labos se modifient dans `tools/gen_levels.py`, puis `python tools/gen_levels.py src/levels`.
 
 ## Tuteur pas à pas (itération 3)
-Entraînement → « Pas à pas » : Kirchhoff, superposition ou Thévenin, étape par étape (équations vérifiées, diagnostics, aide en 3 niveaux, fiches 📐 Formules). Dans les labos, « 🧮 Résoudre pas à pas » sur les questions de calcul couvertes. Moteur : `src/engine/tutor/`, interface : `src/components/tutor/`. Voir RAPPORT-iteration-3.md.
+Entraînement → « Pas à pas » : Kirchhoff, superposition, Thévenin ou Millman, étape par étape (équations vérifiées, diagnostics, aide en 3 niveaux, fiches 📐 Formules). Dans les labos, « 🧮 Résoudre pas à pas » sur les questions de calcul couvertes. Moteur : `src/engine/tutor/`, interface : `src/components/tutor/`. Voir RAPPORT-iteration-3.md.

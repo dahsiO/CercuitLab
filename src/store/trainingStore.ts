@@ -9,6 +9,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   checkCurrent,
   generateCircuit,
+  METHODS,
   solveTraining,
   SYLLABUS,
   type AnswerVerdict,
@@ -45,13 +46,36 @@ export interface TutorStats {
   finishedClean: number;
 }
 
-export const TUTOR_STAT_METHODS: TutorMethod[] = ['kirchhoff', 'superposition', 'thevenin', 'labo'];
+export const TUTOR_STAT_METHODS: TutorMethod[] = ['kirchhoff', 'superposition', 'thevenin', 'millman', 'labo'];
 const emptyTutor = (): Record<TutorMethod, TutorStats> =>
   Object.fromEntries(TUTOR_STAT_METHODS.map((m) => [m, { stepsOk: 0, stepsAided: 0, finished: 0, finishedClean: 0 }])) as Record<TutorMethod, TutorStats>;
 export const tutorStatsOf = (s: TrainingStats): Record<TutorMethod, TutorStats> => ({ ...emptyTutor(), ...(s.tutor ?? {}) });
+const emptySolved = (): Record<Method, number> => Object.fromEntries(METHODS.map((m) => [m, 0])) as Record<Method, number>;
+/** Compteurs « calcul » par méthode, complétés à 0 (anciennes sauvegardes sans Millman). */
+export const solvedOf = (s: TrainingStats): Record<Method, number> => {
+  const out = emptySolved();
+  for (const m of METHODS) {
+    const v = (s.solved as Partial<Record<Method, number>> | undefined)?.[m];
+    if (typeof v === 'number' && Number.isFinite(v)) out[m] = v;
+  }
+  return out;
+};
+
+/** Complète des statistiques sauvegardées par une version antérieure (clés de méthode manquantes). */
+export function normalizeStats(s: Partial<TrainingStats> | undefined): TrainingStats {
+  const base = emptyStats();
+  if (!s) return base;
+  return {
+    solved: solvedOf(s as TrainingStats),
+    firstTry: s.firstTry ?? 0,
+    attempted: s.attempted ?? 0,
+    labSolved: s.labSolved ?? 0,
+    tutor: tutorStatsOf(s as TrainingStats),
+  };
+}
 
 const emptyStats = (): TrainingStats => ({
-  solved: { kirchhoff: 0, superposition: 0, thevenin: 0 },
+  solved: emptySolved(),
   firstTry: 0,
   attempted: 0,
   labSolved: 0,
@@ -137,7 +161,7 @@ export const useTrainingStore = create<TrainingState>()(
         }
         const attempts = s.attempts + 1;
         const solved = CURRENT_KEYS.every((k) => verdicts[k] === 'ok');
-        const stats = { ...s.stats, solved: { ...s.stats.solved } };
+        const stats = { ...s.stats, solved: solvedOf(s.stats) };
         if (attempts === 1) stats.attempted += 1;
         if (solved) {
           stats.solved[s.method] += 1;
@@ -166,6 +190,19 @@ export const useTrainingStore = create<TrainingState>()(
         }),
       resetStats: () => set({ stats: emptyStats(), labCounted: [] }),
     }),
-    { name: 'circuitlab-training', storage: createJSONStorage(() => localStorage), version: 1 },
+    {
+      name: 'circuitlab-training',
+      storage: createJSONStorage(() => localStorage),
+      version: 2,
+      // v1 → v2 : ajout de la méthode de Millman (compteurs à 0).
+      migrate: (persisted) => {
+        const p = (persisted ?? {}) as Partial<TrainingState>;
+        return { ...p, stats: normalizeStats(p.stats) } as TrainingState;
+      },
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<TrainingState>;
+        return { ...current, ...p, stats: normalizeStats(p.stats) };
+      },
+    },
   ),
 );

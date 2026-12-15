@@ -6,6 +6,7 @@
 
 import {
   correction,
+  millmanApplicable,
   DIFFICULTY_LABEL,
   METHOD_LABEL,
   METHODS,
@@ -13,16 +14,46 @@ import {
   type AnswerVerdict,
   type Difficulty,
   type Method,
+  type TrainingCircuit,
 } from '../engine/training';
 import { trainingLab, trainingSchema } from '../engine/trainingLab';
 import { useExperimentStore } from '../store/experimentStore';
-import { CURRENT_KEYS, trainingCircuit, tutorStatsOf, TUTOR_STAT_METHODS, useTrainingStore, type CurrentKey } from '../store/trainingStore';
+import { CURRENT_KEYS, solvedOf, trainingCircuit, tutorStatsOf, TUTOR_STAT_METHODS, useTrainingStore, type CurrentKey } from '../store/trainingStore';
 import { circuitSession } from '../engine/tutor/circuitTutor';
 import type { TutorMethod } from '../engine/tutor/types';
 import { lazy, Suspense } from 'react';
 
 const Tutor = lazy(() => import('./tutor/Tutor').then((m) => ({ default: m.Tutor })));
 import { Schema } from './Schema';
+
+/** Méthodes utilisables pour ce circuit : Millman exige que toutes les branches relient les deux mêmes nœuds. */
+function methodAvailability(c: TrainingCircuit, m: Method): { ok: boolean; reason: string } {
+  return m === 'millman' ? millmanApplicable(c) : { ok: true, reason: '' };
+}
+
+function MethodSelect({ circuit, value, onChange, disabled }: { circuit: TrainingCircuit; value: Method; onChange: (m: Method) => void; disabled?: boolean }) {
+  const current = methodAvailability(circuit, value);
+  return (
+    <>
+      <select value={value} onChange={(e) => onChange(e.target.value as Method)} disabled={disabled}>
+        {METHODS.map((m) => {
+          const a = methodAvailability(circuit, m);
+          return (
+            <option key={m} value={m} disabled={!a.ok} title={a.ok ? undefined : a.reason}>
+              {METHOD_LABEL[m]}
+              {a.ok ? '' : ' (indisponible)'}
+            </option>
+          );
+        })}
+      </select>
+      {!current.ok && (
+        <span className="hint" role="note" title={current.reason}>
+          ⚠ {METHOD_LABEL[value]} ne s’applique pas à ce circuit : {current.reason}
+        </span>
+      )}
+    </>
+  );
+}
 
 const VERDICT_TEXT: Record<AnswerVerdict, string> = {
   ok: 'Correct',
@@ -54,7 +85,7 @@ function Stats() {
           {METHODS.map((m) => (
             <tr key={m}>
               <td>{METHOD_LABEL[m]}</td>
-              <td className="num">{stats.solved[m]}</td>
+              <td className="num">{solvedOf(stats)[m]}</td>
             </tr>
           ))}
           <tr>
@@ -106,7 +137,7 @@ function CalculPanel() {
   const st = useTrainingStore();
   const circuit = trainingCircuit(st);
   const hasError = Object.values(st.verdicts).some((v) => v === 'wrong' || v === 'sign');
-  const corr = st.showCorrection ? correction(circuit, st.method) : null;
+  const corr = st.showCorrection && methodAvailability(circuit, st.method).ok ? correction(circuit, st.method) : null;
   return (
     <>
       <div className="card">
@@ -116,13 +147,7 @@ function CalculPanel() {
         </p>
         <label className="field">
           Méthode utilisée
-          <select value={st.method} onChange={(e) => st.setMethod(e.target.value as Method)} disabled={st.attempts > 0}>
-            {METHODS.map((m) => (
-              <option key={m} value={m}>
-                {METHOD_LABEL[m]}
-              </option>
-            ))}
-          </select>
+          <MethodSelect circuit={circuit} value={st.method} onChange={st.setMethod} disabled={st.attempts > 0} />
         </label>
         <form
           onSubmit={(e) => {
@@ -191,20 +216,15 @@ function CalculPanel() {
 function PasAPasPanel() {
   const st = useTrainingStore();
   const circuit = trainingCircuit(st);
-  const session = circuitSession(circuit, st.method);
-  const others = METHODS.filter((m) => m !== st.method).map((m) => ({ method: m as TutorMethod, label: METHOD_LABEL[m] }));
+  const usable = methodAvailability(circuit, st.method).ok;
+  const session = circuitSession(circuit, usable ? st.method : 'kirchhoff');
+  const others = METHODS.filter((m) => m !== st.method && methodAvailability(circuit, m).ok).map((m) => ({ method: m as TutorMethod, label: METHOD_LABEL[m] }));
   return (
     <>
       <div className="card">
         <label className="field inline">
           Méthode
-          <select value={st.method} onChange={(e) => st.setMethod(e.target.value as Method)}>
-            {METHODS.map((m) => (
-              <option key={m} value={m}>
-                {METHOD_LABEL[m]}
-              </option>
-            ))}
-          </select>
+          <MethodSelect circuit={circuit} value={st.method} onChange={st.setMethod} />
         </label>
         <p className="muted" style={{ margin: '6px 0 0', fontSize: 12.5 }}>
           Le tuteur te guide étape par étape : chaque équation ou valeur est vérifiée aussitôt, avec une explication si elle est fausse.

@@ -632,13 +632,282 @@ function thevenin(x: Ctx): TutorStep[] {
   return steps;
 }
 
+/* --------------------------------- Millman --------------------------------- */
+
+/** Mélange déterministe (même rotation que l'étape « sens des courants » de Kirchhoff). */
+function rotate<T>(xs: T[], seed: number): T[] {
+  const r = Math.round(seed) % xs.length;
+  return xs.map((_, i) => xs[(i + r) % xs.length]);
+}
+
+function millman(x: Ctx): TutorStep[] {
+  const { R, sig, s, rn, src, cur } = x;
+  const steps: TutorStep[] = [];
+  const all = comps(x, [0, 1, 2]);
+
+  // 1. Choix du nœud.
+  const good = 'M est la masse (VM = 0) : la seule inconnue est VN, la tension commune aux trois branches.';
+  const opts = [good, 'Il faut trois inconnues, i1, i2 et i3, comme avec Kirchhoff.', 'Chaque branche a sa propre tension : il faut une inconnue par branche.'];
+  const shuffled = rotate(opts, R[0] + R[1] + R[2]);
+  steps.push({
+    id: 'm-noeud',
+    title: 'Choix du nœud',
+    instruction: `${LAYOUTS[x.c.layout].nodeHint} Les trois branches relient toutes N à M. Pour appliquer Millman, que choisit-on comme référence et comme inconnue ?`,
+    highlight: { lit: all },
+    answer: {
+      kind: 'choice',
+      options: shuffled,
+      correct: shuffled.indexOf(good),
+      diagnostics: shuffled.map((o) =>
+        o === good
+          ? null
+          : o.startsWith('Il faut trois')
+            ? 'C’est la démarche de Kirchhoff. Millman ramène tout à une seule inconnue : la tension VN, avec M comme masse.'
+            : 'Les trois branches sont branchées entre les deux mêmes nœuds N et M : elles sont en parallèle et ont toutes la même tension VN − VM.',
+      ),
+    },
+    hints: [
+      'Regarde où arrivent les trois branches : aux deux mêmes nœuds.',
+      'Des branches en parallèle ont la même tension. Avec VM = 0, cette tension vaut VN.',
+      good,
+    ],
+    formula: 'millman',
+    explanation: 'Une seule inconnue (VN) au lieu de trois courants : c’est tout l’intérêt de Millman pour les circuits à deux nœuds.',
+    latex: 'V_{M} = 0,\\ \\text{inconnue : } V_{N}',
+  });
+
+  // 2. Identifier chaque branche (signe de la source vu depuis N).
+  for (let k = 0; k < 3; k++) {
+    if (src[k]) {
+      const E = Math.abs(sig[k]);
+      const plus = `+${src[k]}/${rn[k]} : la borne + de ${src[k]} est du côté de N`;
+      const minus = `−${src[k]}/${rn[k]} : la borne + de ${src[k]} est du côté de M`;
+      const zero = `0 : ${src[k]} est en série avec ${rn[k]}, elle ne compte pas`;
+      const correct = sig[k] > 0 ? plus : minus;
+      const options = rotate([plus, minus, zero], R[k]);
+      steps.push({
+        id: `m-branche-${k + 1}`,
+        title: `Branche de ${rn[k]}`,
+        instruction: `Branche de ${rn[k]} (${q(R[k], 'Ω')}) avec la source ${src[k]} (${q(E, 'V')}). Avec quel signe ce terme entre-t-il au numérateur de Millman ?`,
+        highlight: { lit: [rn[k], src[k]] },
+        answer: {
+          kind: 'choice',
+          options,
+          correct: options.indexOf(correct),
+          diagnostics: options.map((o) =>
+            o === correct
+              ? null
+              : o === zero
+                ? `Chaque source compte au numérateur, divisée par la résistance de sa branche : ${src[k]}/${rn[k]}.`
+                : `Signe de source inversé : regarde de quel côté se trouve la borne + de ${src[k]} sur le schéma. Borne + du côté de N : la source pousse VN vers le haut, signe +.`,
+          ),
+        },
+        hints: [
+          `Repère la borne + de ${src[k]} : est-elle tournée vers N ou vers M ?`,
+          'Signe + si la source pousse le potentiel de N vers le haut (borne + du côté de N), − sinon.',
+          `${correct}.`,
+        ],
+        details: [
+          `${src[k]} a sa borne + du côté de ${sig[k] > 0 ? 'N' : 'M'} : en allant de M vers N dans sa branche, on ${sig[k] > 0 ? 'gagne' : 'perd'} ${q(E, 'V')}, donc le terme vaut $${sig[k] > 0 ? '+' : '-'}${lnum(E)} / ${lnum(R[k])}$.`,
+        ],
+        formula: 'millman',
+        explanation: `Ce terme vaut ${sig[k] > 0 ? '+' : '−'}${q(E, 'V')} / ${q(R[k], 'Ω')} = ${q(sig[k] / R[k], 'A')}.`,
+        latex: `${sig[k] > 0 ? '+' : '-'}\\dfrac{${lvar(src[k])}}{${lvar(rn[k])}}`,
+      });
+    } else {
+      const correct = `0 au numérateur, mais 1/${rn[k]} compte au dénominateur`;
+      const forget = `Rien : sans source, la branche de ${rn[k]} ne compte pas`;
+      const options = rotate([correct, forget, `${rn[k]} au numérateur`], R[k]);
+      steps.push({
+        id: `m-branche-${k + 1}`,
+        title: `Branche de ${rn[k]}`,
+        instruction: `La branche de ${rn[k]} (${q(R[k], 'Ω')}) n’a pas de source. Comment compte-t-elle dans la formule de Millman ?`,
+        highlight: { lit: [rn[k]] },
+        answer: {
+          kind: 'choice',
+          options,
+          correct: options.indexOf(correct),
+          diagnostics: options.map((o) =>
+            o === correct
+              ? null
+              : o === forget
+                ? `Branche oubliée : même sans source, ${rn[k]} laisse passer du courant entre N et M. Elle compte avec E = 0 au numérateur, mais 1/${rn[k]} reste au dénominateur.`
+                : `Le numérateur additionne des E/R (des courants) : sans source, E = 0 et le terme est nul. ${rn[k]} intervient au dénominateur, sous forme de 1/${rn[k]}.`,
+          ),
+        },
+        hints: ['Une branche sans source, c’est une source de 0 V.', 'Terme du numérateur : 0/R = 0. Terme du dénominateur : 1/R.', `${correct}.`],
+        formula: 'millman',
+        explanation: `Oublier ${rn[k]} au dénominateur est l’erreur la plus fréquente avec Millman.`,
+        latex: `\\dfrac{0}{${lvar(rn[k])}},\\ \\dfrac{1}{${lvar(rn[k])}}`,
+      });
+    }
+  }
+
+  // 3. Numérateur Σ ±E/R (A).
+  const num = sig.reduce((a, e, k) => a + e / R[k], 0);
+  const withSrc = [0, 1, 2].filter((k) => src[k]);
+  const numTex = withSrc.map((k, j) => `${sig[k] < 0 ? '-' : j ? '+' : ''} \\dfrac{${lvar(src[k])}}{${lvar(rn[k])}}`).join(' ');
+  steps.push(
+    valueStep(
+      'm-num',
+      'Numérateur',
+      'Calcule le numérateur de Millman : la somme des ±E/R de chaque branche (choisis l’unité).',
+      { lit: all },
+      num,
+      'A',
+      'ΣE/R',
+      [
+        'Chaque source divisée par la résistance de sa branche, avec le signe trouvé à l’étape précédente.',
+        `$\\Sigma = ${numTex}$`,
+        `$\\Sigma = ${withSrc.map((k, i) => `${sig[k] < 0 ? '-' : i ? '+' : ''} ${lnum(Math.abs(sig[k]))}/${lnum(R[k])}`).join(' ')} = ${lq(num, 'A')}$`,
+      ],
+      'Le numérateur est un courant : c’est le courant qui circulerait de M vers N si l’on reliait N à M par un fil.',
+      `\\Sigma \\tfrac{E}{R} = ${lq(num, 'A')}`,
+      {
+        formula: 'millman',
+        details: withSrc.map((k) => `${src[k]} : borne + du côté de ${sig[k] > 0 ? 'N' : 'M'}, donc $${sig[k] > 0 ? '+' : '-'}${lnum(Math.abs(sig[k]))} / ${lnum(R[k])} = ${lq(sig[k] / R[k], 'A')}$.`),
+        mistakes: [
+          ...withSrc.map((k) => ({ value: num - (2 * sig[k]) / R[k], message: `Signe de ${src[k]} inversé : sa borne + est du côté de ${sig[k] > 0 ? 'N, le terme est positif' : 'M, le terme est négatif'}.` })),
+          ...(withSrc.length > 1 ? [{ value: -num, message: 'Tous les signes sont inversés : + quand la borne + est du côté de N.' }] : []),
+          { value: sig.reduce((a, e) => a + e, 0), message: 'Tu as additionné les tensions : chaque source doit être divisée par la résistance de sa branche (E/R).' },
+        ],
+      },
+    ),
+  );
+
+  // 4. Dénominateur Σ 1/R (S).
+  const den = R.reduce((a, r) => a + 1 / r, 0);
+  const sumR = R[0] + R[1] + R[2];
+  const noSrc = [0, 1, 2].filter((k) => !src[k]);
+  steps.push(
+    valueStep(
+      'm-den',
+      'Dénominateur',
+      'Calcule le dénominateur : la somme des conductances 1/R des trois branches (en siemens, S).',
+      { lit: x.rn },
+      den,
+      'S',
+      'Σ1/R',
+      [
+        'Toutes les branches comptent, avec ou sans source.',
+        `$\\Sigma = \\dfrac{1}{${lvar('R1')}} + \\dfrac{1}{${lvar('R2')}} + \\dfrac{1}{${lvar('R3')}}$`,
+        `$\\Sigma = 1/${lnum(R[0])} + 1/${lnum(R[1])} + 1/${lnum(R[2])} = ${lq(den, 'S')}$`,
+      ],
+      'Le dénominateur est la conductance totale entre N et M, sources éteintes.',
+      `\\Sigma \\tfrac{1}{R} = ${lq(den, 'S')}`,
+      {
+        formula: 'millman',
+        details: [0, 1, 2].map((k) => `${rn[k]} : $1/${lnum(R[k])} = ${lq(1 / R[k], 'S')}$${src[k] ? '' : ' (branche sans source : elle compte quand même)'}.`),
+        mistakes: [
+          ...noSrc.map((k) => ({ value: den - 1 / R[k], message: `Branche sans source oubliée : ${rn[k]} compte aussi au dénominateur (1/${rn[k]}), même si elle n’a pas de source.` })),
+          { value: sumR, message: 'Tu as additionné les résistances : le dénominateur est la somme des conductances 1/R, pas des R.' },
+          { value: 1 / sumR, message: 'Tu as pris 1/(R1 + R2 + R3) : il faut additionner les inverses, 1/R1 + 1/R2 + 1/R3.' },
+        ],
+      },
+    ),
+  );
+
+  // 5. VN.
+  const v = num / den;
+  steps.push(
+    valueStep(
+      'm-vn',
+      'Tension VN',
+      'Calcule VN = numérateur / dénominateur (M est la masse).',
+      { lit: all, arrows: false },
+      v,
+      'V',
+      'VN',
+      ['Divise le numérateur (A) par le dénominateur (S) : A / S = V.', `$V_{N} = \\dfrac{\\Sigma \\pm E/R}{\\Sigma 1/R}$`, `$V_{N} = ${lq(num, 'A')} / ${lq(den, 'S')} = ${lq(v, 'V')}$`],
+      v < 0 ? 'VN est négatif : le nœud N est plus bas que la masse.' : 'VN est la tension commune aux trois branches.',
+      `V_{N} = ${lq(v, 'V')}`,
+      {
+        formula: 'millman',
+        mistakes: [
+          { value: num * den, message: 'Tu as multiplié : VN = numérateur ÷ dénominateur.' },
+          { value: num * sumR, message: 'Le dénominateur est Σ 1/R : diviser par Σ 1/R n’est pas multiplier par Σ R.' },
+          { value: den / num, message: 'Fraction retournée : VN = (Σ ±E/R) / (Σ 1/R).' },
+        ],
+      },
+    ),
+  );
+
+  // 6. Courants selon les flèches.
+  for (let k = 0; k < 3; k++) {
+    const toward = (sig[k] - v) / R[k]; // courant vers N dans la branche
+    const ik = s[k] * toward;
+    const mistakes: Mistake[] = [{ value: -ik, message: `Mauvais sens : (${src[k] ? '±E' : '0'} − VN)/${rn[k]} donne le courant qui va vers N dans la branche. La flèche de ${cur[k]} ${s[k] === 1 ? 'va vers N : on garde ce signe' : 'part de N : on change le signe'}.` }];
+    if (src[k]) {
+      mistakes.push({ value: (s[k] * (-sig[k] - v)) / R[k], message: `Signe de ${src[k]} inversé dans (±E − VN) : sa borne + est du côté de ${sig[k] > 0 ? 'N, on compte +E' : 'M, on compte −E'}.` });
+      mistakes.push({ value: (s[k] * -v) / R[k], message: `Tu as oublié ${src[k]} : dans cette branche, la tension aux bornes de ${rn[k]} est ±E − VN.` });
+    }
+    steps.push(
+      valueStep(
+        `m-i${k + 1}`,
+        `Calculer ${cur[k]}`,
+        `Calcule ${cur[k]} dans la branche de ${rn[k]}, signé selon sa flèche.`,
+        { lit: [rn[k], ...(src[k] ? [src[k]] : [])], arrows: true },
+        ik,
+        'A',
+        cur[k],
+        [
+          `La tension aux bornes de ${rn[k]} est ${src[k] ? '±E' : '0'} − VN ; la loi d’Ohm donne le courant vers N. Compare ensuite au sens de la flèche.`,
+          `${cur[k]} = ${s[k] === 1 ? '' : '−'}(${src[k] ? `${sig[k] > 0 ? '+' : '−'}${src[k]}` : '0'} − VN) / ${rn[k]}`,
+          `$${lvar(cur[k])} = ${s[k] === 1 ? '' : '-'}(${lnum(sig[k])} - (${lnum(v)})) / ${lnum(R[k])} = ${lq(ik, 'A')}$`,
+        ],
+        ik < 0 ? `${cur[k]} est négatif : le courant circule contre sa flèche (on garde la flèche).` : `${cur[k]} circule dans le sens de sa flèche.`,
+        `${lvar(cur[k])} = ${lq(ik, 'A')}`,
+        {
+          formula: 'millman',
+          details: [
+            `Vers N dans la branche : $(${lnum(sig[k])} - (${lnum(v)})) / ${lnum(R[k])} = ${lq(toward, 'A')}$.`,
+            `La flèche de ${cur[k]} ${s[k] === 1 ? 'va vers N : même sens, on garde le signe' : 'part de N : sens opposé, on change le signe'}, donc ${cur[k]} = ${q(ik, 'A')}.`,
+          ],
+          mistakes,
+        },
+      ),
+    );
+  }
+
+  // 7. Vérification : loi des nœuds en N.
+  const i = [0, 1, 2].map((k) => (s[k] * (sig[k] - v)) / R[k]);
+  const ins = [0, 1, 2].filter((k) => s[k] === 1);
+  const outs = [0, 1, 2].filter((k) => s[k] === -1);
+  const residual = ins.reduce((a, k) => a + i[k], 0) - outs.reduce((a, k) => a + i[k], 0);
+  steps.push(
+    valueStep(
+      'm-verif',
+      'Vérification',
+      `Vérifie la loi des nœuds en N : calcule (${ins.map((k) => cur[k]).join(' + ')}) − (${outs.map((k) => cur[k]).join(' + ')}). Le résultat doit être nul (aux arrondis près).`,
+      { arrows: true },
+      residual,
+      'A',
+      'ΣI',
+      [
+        'Les courants dont la flèche arrive en N, moins ceux dont la flèche en part.',
+        `${ins.map((k) => cur[k]).join(' + ')} − (${outs.map((k) => cur[k]).join(' + ')}) = 0`,
+        `$${ins.map((k) => `(${lnum(i[k] * 1000)})`).join(' + ')} - (${outs.map((k) => `(${lnum(i[k] * 1000)})`).join(' + ')}) \\approx 0\\,\\mathrm{mA}$`,
+      ],
+      'La loi des nœuds est vérifiée : VN et les trois courants sont cohérents.',
+      `\\Sigma I \\approx 0`,
+      {
+        absTol: 0.01 * i.reduce((a, b) => a + Math.abs(b), 0),
+        formula: 'noeuds',
+        details: [0, 1, 2].map((k) => `La flèche de ${cur[k]} ${s[k] === 1 ? 'arrive en N : on compte +' : 'part de N : on compte −'}${cur[k]}, avec ${cur[k]} = ${q(i[k], 'A')} (signe compris).`),
+      },
+    ),
+  );
+  return steps;
+}
+
 /* --------------------------------- Session --------------------------------- */
 
-export const TUTOR_METHODS: Method[] = ['kirchhoff', 'superposition', 'thevenin'];
+export const TUTOR_METHODS: Method[] = ['kirchhoff', 'superposition', 'thevenin', 'millman'];
 
 export function circuitSession(c: TrainingCircuit, method: Method): TutorSession {
   const x = ctxOf(c);
-  const steps = method === 'kirchhoff' ? kirchhoff(x) : method === 'superposition' ? superposition(x) : thevenin(x);
+  const steps =
+    method === 'kirchhoff' ? kirchhoff(x) : method === 'superposition' ? superposition(x) : method === 'millman' ? millman(x) : thevenin(x);
   const elements: TutorSession['elements'] = {};
   x.R.forEach((r, k) => {
     elements[x.rn[k]] = { text: String(r), latex: lq(r, 'Ω') };

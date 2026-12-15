@@ -20,13 +20,14 @@ import { mulberry32 } from './rng';
 
 export type Polarity = 1 | -1;
 export type Difficulty = 'facile' | 'moyen' | 'difficile';
-export type Method = 'kirchhoff' | 'superposition' | 'thevenin';
+export type Method = 'kirchhoff' | 'superposition' | 'thevenin' | 'millman';
 
-export const METHODS: Method[] = ['kirchhoff', 'superposition', 'thevenin'];
+export const METHODS: Method[] = ['kirchhoff', 'superposition', 'thevenin', 'millman'];
 export const METHOD_LABEL: Record<Method, string> = {
   kirchhoff: 'Lois de Kirchhoff',
   superposition: 'Superposition',
   thevenin: 'Thévenin',
+  millman: 'Millman',
 };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   facile: 'Facile',
@@ -601,6 +602,81 @@ export function theveninCorrection(c: TrainingCircuit): Correction {
   };
 }
 
+/* --------------------------------- Millman -------------------------------- */
+
+/**
+ * Millman s'applique quand toutes les branches relient les deux mêmes nœuds
+ * (N et M) : vrai pour toutes les dispositions de l'annexe, mais on le vérifie
+ * pour ne jamais proposer un calcul faux (résistance nulle ou absente, etc.).
+ */
+export function millmanApplicable(c: TrainingCircuit): { ok: boolean; reason: string } {
+  const B = branchesOf(c);
+  if (!LAYOUTS[c.layout] || B.length !== 3)
+    return { ok: false, reason: 'Millman demande des branches toutes branchées entre les deux mêmes nœuds : ce circuit n’a pas cette forme.' };
+  if (B.some((b) => !Number.isFinite(b.r) || b.r <= 0 || !Number.isFinite(b.e)))
+    return { ok: false, reason: 'Millman divise par chaque résistance de branche : une branche sans résistance (fil seul) rend la formule inutilisable.' };
+  return { ok: true, reason: '' };
+}
+
+/** Valeurs intermédiaires de Millman (VM = 0) : numérateur Σ ±E/R (A), dénominateur Σ 1/R (S), VN, courants selon les flèches. */
+export function millmanValues(c: TrainingCircuit): { num: number; den: number; v: number; i: Triple<number> } {
+  const B = branchesOf(c);
+  const s = arrowsOf(c);
+  const num = B.reduce((a, b) => a + signed(b) / b.r, 0);
+  const den = B.reduce((a, b) => a + 1 / b.r, 0);
+  const v = num / den;
+  const i = B.map((b, k) => (s[k] * (signed(b) - v)) / b.r) as Triple<number>;
+  return { num, den, v, i };
+}
+
+const siemens = (g: number) => (Math.abs(g) < 1 ? `${fr(g * 1000)} mS` : `${fr(g)} S`);
+
+export function millmanCorrection(c: TrainingCircuit): Correction {
+  const B = branchesOf(c);
+  const s = arrowsOf(c);
+  const { num, den, v, i } = millmanValues(c);
+  const term = (k: number) => {
+    const b = B[k];
+    if (b.e === 0) return `R${k + 1} : pas de source, 0 au numérateur`;
+    const sg = signed(b) > 0 ? '+' : '−';
+    return `${sg}${sourceName(c, k)}/R${k + 1} = ${sg}${fr(b.e)} / ${fr(b.r)} = ${mA(signed(b) / b.r)} (borne + du côté de ${b.polarity === 1 ? 'N' : 'M'})`;
+  };
+  return {
+    method: 'millman',
+    steps: [
+      { title: 'Données et conventions', lines: describeSources(c) },
+      {
+        title: '1. Principe',
+        lines: [
+          'Les trois branches relient les deux mêmes nœuds N et M : elles sont en parallèle. On prend M comme masse (VM = 0) ; la seule inconnue est VN.',
+          'VN = (Σ ±Ek/Rk) / (Σ 1/Rk) : + si la borne + de la source est du côté de N, − sinon ; une branche sans source compte 0 au numérateur mais sa résistance compte au dénominateur.',
+        ],
+      },
+      {
+        title: '2. Numérateur : Σ ±E/R',
+        lines: [...[0, 1, 2].map(term), `Somme : ${mA(num)}`],
+      },
+      {
+        title: '3. Dénominateur : Σ 1/R',
+        lines: [`1/${fr(B[0].r)} + 1/${fr(B[1].r)} + 1/${fr(B[2].r)} = ${siemens(den)}`],
+      },
+      {
+        title: '4. Tension VN',
+        lines: [`VN = ${mA(num)} / ${siemens(den)} = ${volt(v)}`],
+      },
+      {
+        title: '5. Courants',
+        lines: [0, 1, 2].map(
+          (k) =>
+            `Branche de ${CUR[k]} : (${fr(signed(B[k]))} − ${fr(v)}) / ${fr(B[k].r)} = ${mA(s[k] * i[k])} vers N ; la flèche de ${CUR[k]} ${s[k] === 1 ? 'va vers N : ' : 'part de N, on change le signe : '}${CUR[k]} = ${mA(i[k])}`,
+        ),
+      },
+      { title: 'Résultat', lines: resultLines(i, s) },
+    ],
+    result: { i1: i[0], i2: i[1], i3: i[2] },
+  };
+}
+
 export function correction(c: TrainingCircuit, method: Method): Correction {
   switch (method) {
     case 'kirchhoff':
@@ -609,5 +685,7 @@ export function correction(c: TrainingCircuit, method: Method): Correction {
       return superpositionCorrection(c);
     case 'thevenin':
       return theveninCorrection(c);
+    case 'millman':
+      return millmanCorrection(c);
   }
 }

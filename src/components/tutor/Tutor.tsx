@@ -50,6 +50,10 @@ const UNIT_OPTIONS: Record<Unit, [string, number][]> = {
     ['mW', 1e-3],
     ['W', 1],
   ],
+  S: [
+    ['mS', 1e-3],
+    ['S', 1],
+  ],
 };
 
 const fresh = (st: TutorStep): StepState => ({

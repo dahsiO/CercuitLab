@@ -3,7 +3,7 @@
 import type { Schema } from '../experiment';
 import type { ExpectedEquation, Mistake } from './checker';
 
-export type TutorMethod = 'kirchhoff' | 'superposition' | 'thevenin' | 'labo';
+export type TutorMethod = 'kirchhoff' | 'superposition' | 'thevenin' | 'millman' | 'labo';
 
 export type FormulaId =
   | 'ohm'
@@ -15,6 +15,7 @@ export type FormulaId =
   | 'diviseur-courant'
   | 'superposition'
   | 'thevenin'
+  | 'millman'
   | 'puissance';
 
 /** Ce que le schéma met en évidence pendant une étape. */
@@ -33,7 +34,7 @@ export interface Highlight {
   arrows?: boolean;
 }
 
-export type Unit = 'A' | 'V' | 'Ω' | 'W';
+export type Unit = 'A' | 'V' | 'Ω' | 'W' | 'S';
 
 /** Partie d'une équation à trous : un coefficient devant une variable, ou une constante (variable null). */
 export interface Template {

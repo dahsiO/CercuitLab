@@ -446,3 +446,11 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
 - Le message de vérification reste affiché, grisé, quand le joueur modifie sa réponse (« réponse modifiée : clique sur Vérifier »). Les boutons Vérifier / indice sont placés juste sous la zone de réponse, avant le message et l'aide : rien ne s'insère au-dessus d'eux, ils ne bougent plus sous la souris.
 - Fiches de formules : chaque fiche garde son rappel d'une ligne (« En bref ») et gagne un exemple chiffré complet (données, étapes, résultat, vérification). Les exemples de superposition et de Thévenin reprennent les circuits des figures 5.1 et 10.2. La fiche se ferme avec Échap.
 - Les points 1, 3, 4 et 5 partagent un commit : ils modifient les mêmes fichiers (`circuitTutor.ts`, `Tutor.tsx`), séparer les morceaux aurait demandé un `git add -p` interactif, indisponible ici.
+
+## Méthode de Millman (4e méthode de l'entraînement)
+
+- Millman est une méthode à part entière (`Method`, `METHODS`, `TutorMethod`) : sélecteurs Calcul et Pas à pas, correction détaillée, tuteur, fiche 📐, statistiques. Le mode Labo ne dépend pas de la méthode : rien à y changer.
+- Convention : M = masse, VN = (Σ ±Ek/Rk) / (Σ 1/Rk). Signe lu dans le modèle (`polarity`, + si la borne + est du côté de N). Les sources de courant figurent dans la fiche (numérateur seulement, + si le courant entre dans N), mais aucun circuit de l'entraînement n'en contient : le tuteur ne les traite pas.
+- Tuteur : 11 étapes (nœud, un QCM par branche, numérateur en A, dénominateur en S, VN, i1, i2, i3, vérification par la loi des nœuds). Erreurs ciblées : source retournée, branche sans source oubliée, Σ R ou 1/Σ R au lieu de Σ 1/R, mauvais sens du courant, source oubliée dans (±E − VN). Les erreurs d'unité passent par le contrôle « facteur 1000 » commun (unité S/mS ajoutée au parseur et au menu d'unités).
+- Topologie : toutes les dispositions de l'annexe ont deux nœuds et trois branches, donc Millman s'applique toujours. `millmanApplicable` le vérifie quand même (branches entre N et M, résistances finies et non nulles) ; sinon l'option est grisée avec une info-bulle et un avertissement, plutôt qu'un calcul faux.
+- Statistiques : la sauvegarde passe en version 2. `migrate` et `merge` complètent les anciennes données (compteur Millman à 0, aucun NaN) ; `solvedOf` sert à l'affichage et au comptage.

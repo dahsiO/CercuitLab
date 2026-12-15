@@ -194,6 +194,35 @@ export const FORMULAS: FormulaCard[] = [
     },
   },
   {
+    id: 'millman',
+    title: 'Théorème de Millman',
+    latex: '\\begin{gathered} V_{N} = \\dfrac{\\sum \\pm \\frac{E_k}{R_k} + \\sum \\pm I_k}{\\sum \\frac{1}{R_k}} \\\\[6pt] i_k = \\dfrac{\\pm E_k - V_{N}}{R_k} \\end{gathered}',
+    svg: svg(
+      W('M20 15 H140 M20 80 H140 M20 15 V35 M20 55 V80 M80 15 V22 M80 64 V80 M140 15 V22 M140 64 V80') +
+        SRC(20, 45) +
+        R(80, 22, true) +
+        R(140, 22, true) +
+        T(80, 10, 'N') +
+        T(80, 90, 'M (masse)') +
+        T(36, 48, 'E1') +
+        T(96, 48, 'R'),
+    ),
+    when: 'Toutes les branches relient les deux mêmes nœuds N et M (masse en M). Signe de E : + si sa borne + est du côté de N, − sinon. Une branche sans source compte E = 0 au numérateur, mais 1/R au dénominateur. Une source de courant compte au numérateur seulement (+ si elle entre dans N).',
+    example: 'E1 = 12 V avec 3,3 kΩ, E2 = 6 V avec 470 Ω, 4,7 kΩ seule : VN = 16,40 mA / 2,643 mS ≈ 6,205 V.',
+    worked: {
+      data: 'R₁ = 3300 Ω avec E₁ = 12 V, R₂ = 470 Ω avec E₂ = 6 V, R₃ = 4700 Ω sans source ; les deux bornes + sont du côté de N, flèches de i₁ et i₂ vers N, de i₃ vers M. Tension VN et courants ?',
+      steps: [
+        'Numérateur : $+\\frac{12}{3300} + \\frac{6}{470} = 3{,}636 + 12{,}766 = 16{,}40$ mA (R₃ : 0, pas de source).',
+        'Dénominateur : $\\frac{1}{3300} + \\frac{1}{470} + \\frac{1}{4700} = 0{,}3030 + 2{,}1277 + 0{,}2128 = 2{,}643$ mS (R₃ compte !).',
+        '$V_N = 16{,}40 / 2{,}643 \\approx 6{,}205$ V.',
+        '$i_1 = (12 - 6{,}205) / 3300 = 1{,}756$ mA ; $i_2 = (6 - 6{,}205) / 470 = -0{,}436$ mA (contre sa flèche).',
+        'Vers N dans la branche de R₃ : $(0 - 6{,}205) / 4700 = -1{,}320$ mA ; la flèche de i₃ part de N, donc $i_3 = +1{,}320$ mA.',
+        'Vérification (nœud N) : $1{,}756 + (-0{,}436) = 1{,}320$ mA ✓',
+      ],
+      result: 'VN ≈ 6,205 V, i₁ ≈ 1,756 mA, i₂ ≈ −0,436 mA, i₃ ≈ 1,320 mA',
+    },
+  },
+  {
     id: 'puissance',
     title: 'Puissance',
     latex: 'P = U\\,I = R\\,I^2 = \\dfrac{U^2}{R} \\qquad P_{\\max} = \\dfrac{E^2}{4\\,r}',
