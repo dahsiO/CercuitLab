@@ -79,6 +79,107 @@ describe('Plaque expérimentale', () => {
     b().snapPart(r);
     expect(b().cables.filter((c) => c.contact)).toHaveLength(0);
   });
+
+  const b = () => S.bench.useBenchStore.getState();
+  const part = (id: string) => b().parts.find((p) => p.id === id)!;
+  const legs = (id: string) => b().cables.filter((c) => c.contact && c.from.partId === id).map((c) => `${c.from.terminal}:${c.to.terminal}`).sort();
+
+  it('lâchée n’importe où sur la plaque, une résistance s’enclenche (horizontale ou verticale)', () => {
+    for (const plateRotations of [0, 1]) {
+      for (const turns of [0, 1, 2, 3]) {
+        for (const [dx, dy] of [[0, 0], [45, 5], [-120, -30], [60, 35], [-60, 60]]) {
+          b().clear();
+          const pl = b().addPart('plaque', 600, 500);
+          for (let k = 0; k < plateRotations; k++) b().rotatePart(pl);
+          const r = b().addPart('resistor', 100, 100, { nominal: 1000 });
+          for (let k = 0; k < turns; k++) b().rotatePart(r);
+          b().movePart(r, 600 + (plateRotations ? dy : dx), 500 + (plateRotations ? dx : dy));
+          b().snapPart(r);
+          expect(legs(r)).toHaveLength(2);
+          expect(part(r).rotation).toBe(turns * 90);
+        }
+      }
+    }
+  });
+
+  it('deux résistances lâchées près l’une de l’autre ne s’empilent pas par accident', () => {
+    b().clear();
+    b().addPart('plaque', 600, 500);
+    const r1 = b().addPart('resistor', 600, 450);
+    b().snapPart(r1);
+    const r2 = b().addPart('resistor', 640, 455);
+    b().snapPart(r2);
+    expect(legs(r1)).toEqual(['a:p2', 'b:p3']);
+    expect(legs(r2)).toEqual(['a:p3', 'b:p4']);
+    // Lâchée exactement au même endroit : montage en parallèle voulu.
+    const r3 = b().addPart('resistor', 600, 450);
+    b().snapPart(r3);
+    expect(legs(r3)).toEqual(['a:p2', 'b:p3']);
+  });
+
+  it('un câble sur la borne de la plaque et un câble sur la résistance sont sur le même circuit', async () => {
+    const { terminalNode } = await import('../engine/bench');
+    b().clear();
+    const pl = b().addPart('plaque', 600, 500);
+    const r = b().addPart('resistor', 640, 480, { nominal: 1000 });
+    b().snapPart(r);
+    const e = b().addPart('battery', 200, 200);
+    const [ha] = legs(r).map((l) => l.split(':')[1]);
+    b().clickTerminal({ partId: e, terminal: '+' });
+    b().clickTerminal({ partId: pl, terminal: ha });
+    b().clickTerminal({ partId: e, terminal: '−' });
+    b().clickTerminal({ partId: r, terminal: 'b' });
+    expect(Math.abs(b().sim.solution.currents.get(r) ?? 0)).toBeGreaterThan(1e-3);
+    const v = b().sim.solution.nodeVoltage;
+    expect(v.get(terminalNode({ partId: pl, terminal: ha }))).toBeCloseTo(v.get(terminalNode({ partId: r, terminal: 'a' })) ?? NaN, 6);
+  });
+
+  it('déplacer ou tourner la plaque emporte tout ce qu’elle porte, et rien d’autre', async () => {
+    const { terminalPosition } = await import('../engine/bench');
+    const { PART_SPECS } = await import('../engine/catalog');
+    b().clear();
+    const r = b().addPart('resistor', 600, 450);
+    const pl = b().addPart('plaque', 600, 500);
+    b().snapPart(pl); // plaque glissée sous la résistance
+    expect(legs(r)).toHaveLength(2);
+    const lamp = b().addPart('bulb', 660, 520);
+    const far = b().addPart('resistor', 1200, 900);
+    const aligned = () =>
+      legs(r).every((l) => {
+        const [t, h] = l.split(':');
+        const P = terminalPosition(part(r), PART_SPECS.resistor.terminals.find((q) => q.id === t)!);
+        const H = terminalPosition(part(pl), PART_SPECS.plaque.terminals.find((q) => q.id === h)!);
+        return Math.hypot(P.x - H.x, P.y - H.y) < 1e-6;
+      });
+    b().movePart(pl, 750, 560);
+    expect(part(r)).toMatchObject({ x: 750, y: 510 });
+    expect(part(lamp)).toMatchObject({ x: 810, y: 580 });
+    expect(part(far)).toMatchObject({ x: 1200, y: 900 });
+    expect(aligned()).toBe(true);
+    const before = legs(r);
+    for (let k = 0; k < 4; k++) {
+      b().rotatePart(pl);
+      expect(aligned()).toBe(true);
+      expect(legs(r)).toEqual(before);
+    }
+    expect(part(lamp)).toMatchObject({ x: 810, y: 580, rotation: 0 });
+  });
+
+  it('une ancienne sauvegarde est réparée : résistance laissée derrière ou posée sans contact', async () => {
+    const { repairPlates } = await import('../engine/plateAttach');
+    b().clear();
+    const pl = b().addPart('plaque', 600, 500);
+    const r = b().addPart('resistor', 600, 450);
+    b().snapPart(r);
+    b().addPart('resistor', 630, 530);
+    const old = { parts: b().parts.map((p) => (p.id === pl ? { ...p, x: 900 } : p)), cables: b().cables };
+    let n = 0;
+    const fixed = repairPlates(old, () => `k-${++n}`);
+    expect(fixed.parts.find((p) => p.id === r)).toMatchObject({ x: 900, y: 450 });
+    const here = repairPlates({ parts: b().parts, cables: b().cables }, () => `k-${++n}`);
+    expect(here.cables.filter((c) => c.contact)).toHaveLength(4);
+    expect(repairPlates(here, () => 'x')).toEqual(here);
+  });
 });
 
 describe('Sauvegarde de la paillasse par manipulation', () => {

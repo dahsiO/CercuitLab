@@ -5,7 +5,7 @@
 
 import { create } from 'zustand';
 import { applyAssemblyAction, type AssemblyAction } from '../engine/assembly';
-import { poseBetween } from '../engine/plate';
+import { attachLoose, attachResistor, platePassengers, repairPlates, rotatePlate } from '../engine/plateAttach';
 import {
   anySupplyOn,
   benchToNetlist,
@@ -17,7 +17,6 @@ import {
   type TerminalRef,
 } from '../engine/bench';
 import { actualResistance, isInstrumentType, PART_SPECS, randomBattery, type PartType } from '../engine/catalog';
-import { terminalPosition } from '../engine/bench';
 import { defaultInstrumentState, INSTRUMENTS, type MeasureMode } from '../engine/instruments';
 import { simulate, type SimulationResult } from '../engine/simulation';
 import { buildBenchGraph, topologySignature, type BenchGraph } from '../engine/topology';
@@ -55,7 +54,8 @@ interface BenchState {
   signature: string;
 
   addPart: (type: PartType, x: number, y: number, opts?: NewPartOptions) => string;
-  movePart: (id: string, x: number, y: number) => void;
+  /** Déplace une pièce ; une plaque emporte ses passagers (pendant un glisser : ceux du début du geste). */
+  movePart: (id: string, x: number, y: number, passengers?: readonly string[]) => void;
   rotatePart: (id: string) => void;
   removePart: (id: string) => void;
   removeCable: (id: string) => void;
@@ -89,7 +89,7 @@ interface BenchState {
   loadEmpty: () => void;
   /** Charge un montage donné (paillasse initiale d'une manipulation), sans historique. */
   loadSnapshot: (snap: BenchSnapshot) => void;
-  /** Enclenche une résistance posée sur deux bornes de la plaque expérimentale. */
+  /** Enclenche une résistance posée sur la plaque expérimentale (ou celles que la plaque vient de recouvrir). */
   snapPart: (id: string) => void;
   /** Exécute une action de l'aide au montage (une seule entrée dans l'historique : Ctrl+Z l'annule). */
   applyAssist: (action: AssemblyAction) => void;
@@ -167,7 +167,6 @@ const activeMistakes = new Set<string>();
 /** Rhéostats déjà signalés en surchauffe (pour ne pas répéter l'avertissement). */
 const overheated = new Set<string>();
 export const RHEOSTAT_MAX_CURRENT = 2;
-const PLATE_SNAP = 22;
 
 /**
  * État restauré par annuler / rétablir : les alimentations gardent leur état
@@ -251,9 +250,10 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       }));
     },
     restore: (key) => {
-      const snap = loadBench(key);
-      if (!snap) return false;
-      counter = Math.max(counter, maxIdNumber(snap));
+      const saved = loadBench(key);
+      if (!saved) return false;
+      counter = Math.max(counter, maxIdNumber(saved));
+      const snap = repairPlates(saved, () => newId('contact'));
       set({ parts: snap.parts, cables: snap.cables, past: [], future: [], selection: null, pending: null });
       get().recompute();
       return true;
@@ -279,15 +279,25 @@ export const useBenchStore = create<BenchState>()((set, get) => {
       mutate((s) => ({ parts: [...s.parts, defaultPart(type, id, x, y, opts)], selection: { kind: 'part', id } }));
       return id;
     },
-    movePart: (id, x, y) => {
+    movePart: (id, x, y, passengers) => {
+      const { parts, cables } = get();
+      const part = parts.find((p) => p.id === id);
+      if (!part) return;
+      const dx = x - part.x;
+      const dy = y - part.y;
+      if (dx === 0 && dy === 0) return;
+      const moving = new Set([id, ...(passengers ?? platePassengers(parts, cables, id))]);
       // Déplacer une pièce ne change pas le circuit : pas de recalcul.
-      set((s) => ({ parts: s.parts.map((p) => (p.id === id ? { ...p, x, y } : p)) }));
+      set({ parts: parts.map((p) => (moving.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)) });
       scheduleSave();
     },
     rotatePart: (id) => {
       get().checkpoint();
       set((s) => ({
-        parts: s.parts.map((p) => (p.id === id ? { ...p, rotation: (((p.rotation + 90) % 360) as Rotation) } : p)),
+        parts:
+          s.parts.find((p) => p.id === id)?.type === 'plaque'
+            ? rotatePlate(s.parts, s.cables, id)
+            : s.parts.map((p) => (p.id === id ? { ...p, rotation: ((p.rotation + 90) % 360) as Rotation } : p)),
       }));
       get().snapPart(id);
       scheduleSave();
@@ -379,36 +389,11 @@ export const useBenchStore = create<BenchState>()((set, get) => {
 
     snapPart: (id) => {
       const { parts, cables } = get();
-      const part = parts.find((p) => p.id === id);
-      if (!part || part.type !== 'resistor') return;
-      const kept = cables.filter((c) => !(c.contact && (c.from.partId === id || c.to.partId === id)));
-      const ends = PART_SPECS.resistor.terminals.map((t) => ({ t, pos: terminalPosition(part, t) }));
-      for (const plate of parts) {
-        if (plate.type !== 'plaque') continue;
-        const holes = PART_SPECS.plaque.terminals.map((t) => ({ t, pos: terminalPosition(plate, t) }));
-        const near = ends.map((e) => holes.find((h) => Math.hypot(h.pos.x - e.pos.x, h.pos.y - e.pos.y) <= PLATE_SNAP));
-        if (!near[0] || !near[1] || near[0] === near[1]) continue;
-        // Résistances en parallèle sur les deux mêmes bornes : légèrement décalées pour rester visibles.
-        const pair = [near[0].t.id, near[1].t.id];
-        const others = new Set(
-          kept.filter((c) => c.contact && c.to.partId === plate.id && pair.includes(c.to.terminal) && c.from.partId !== id).map((c) => `${c.from.partId}:${c.to.terminal}`),
-        );
-        const stack = parts.filter((q) => q.id !== id && pair.every((h) => others.has(`${q.id}:${h}`))).length;
-        const pose = poseBetween(near[0].pos, near[1].pos, stack);
-        const contact = (k: 0 | 1) => ({
-          id: newId('contact'),
-          from: { partId: id, terminal: ends[k].t.id },
-          to: { partId: plate.id, terminal: (near[k] as (typeof holes)[number]).t.id },
-          color: 'black' as CableColor,
-          contact: true,
-        });
-        mutate((s) => ({
-          parts: s.parts.map((p) => (p.id === id ? { ...p, ...pose } : p)),
-          cables: [...kept, contact(0), contact(1)],
-        }));
-        return;
-      }
-      if (kept.length !== cables.length) mutate(() => ({ cables: kept }));
+      const bench = { parts, cables };
+      const contactId = () => newId('contact');
+      // Plaque posée sous des résistances : elles s'y enclenchent aussi.
+      const next = parts.find((p) => p.id === id)?.type === 'plaque' ? attachLoose(bench, contactId) : attachResistor(bench, id, contactId);
+      if (next !== bench) mutate(() => next);
     },
 
     applyAssist: (action) => {

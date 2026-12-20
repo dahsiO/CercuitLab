@@ -83,7 +83,8 @@ export function describeChange(before: Snap, after: Snap): string {
   if (newCables.length === 1 && goneCables.length === 0) return `câble ${cableText(after.parts, newCables[0])}`;
   if (goneCables.length === 1 && newCables.length === 0) return `retrait du câble ${cableText(before.parts, goneCables[0])}`;
   if (newCables.length + goneCables.length > 0) return 'modification des câbles';
-  for (const a of after.parts) {
+  // La plaque d'abord : les pièces qu'elle porte bougent avec elle.
+  for (const a of [...after.parts].sort((p, q) => Number(q.type === 'plaque') - Number(p.type === 'plaque'))) {
     const b = bParts.get(a.id);
     if (!b || a === b) continue;
     if (a.rotation !== b.rotation) return `rotation ${de(SHORT[a.type])}`;
