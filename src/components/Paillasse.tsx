@@ -14,6 +14,7 @@ import { confirmDialog } from '../store/confirmStore';
 import { DRAG_MIME, type DragPayload } from './Armoire';
 import { setBenchCenter } from './benchView';
 import { cablePath } from '../engine/cableGeometry';
+import { platePassengers, targetSlot } from '../engine/plateAttach';
 
 import { PartGraphic, SLIDER_MAX, SLIDER_MIN } from './PartGraphic';
 
@@ -94,7 +95,7 @@ export function Paillasse() {
   /** Vue : zoom et coin haut-gauche (unités de la paillasse). */
   const [view, setView] = useState({ zoom: 0.9, x: 0, y: 0 });
   const zoom = view.zoom;
-  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number; before: BenchSnapshot } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number; before: BenchSnapshot; passengers: string[] } | null>(null);
   /** Déplacement de la vue (glisser sur le fond, ou Espace + glisser). */
   const pan = useRef<{ cx: number; cy: number; x: number; y: number; moved: boolean; pointerId: number } | null>(null);
   const [panning, setPanning] = useState(false);
@@ -307,7 +308,7 @@ export function Paillasse() {
       // La pièce reste dans la partie visible de la paillasse (sous la barre d'outils).
       const x = Math.max(view.x + spec.width / 2, Math.min(view.x + viewW - spec.width / 2, snap(p.x - drag.dx)));
       const y = Math.max(view.y + spec.height / 2 + 40 / zoom, Math.min(view.y + viewH - spec.height / 2, snap(p.y - drag.dy)));
-      actions.movePart(drag.id, x, y);
+      actions.movePart(drag.id, x, y, drag.passengers);
     }
   };
 
@@ -316,7 +317,7 @@ export function Paillasse() {
     actions.select({ kind: 'part', id: part.id });
     const p = toLocal(e.clientX, e.clientY);
     const st = useBenchStore.getState();
-    setDrag({ id: part.id, dx: p.x - part.x, dy: p.y - part.y, before: { parts: st.parts, cables: st.cables } });
+    setDrag({ id: part.id, dx: p.x - part.x, dy: p.y - part.y, before: { parts: st.parts, cables: st.cables }, passengers: platePassengers(st.parts, st.cables, part.id) });
     svgRef.current?.setPointerCapture(e.pointerId);
   };
 
@@ -329,6 +330,10 @@ export function Paillasse() {
     return { partId, terminal };
   };
 
+  /** Emplacement de la plaque où la résistance glissée va s'enclencher. */
+  const dropSlot = drag ? targetSlot(parts, cables, drag.id) : null;
+  /** Pièces enclenchées : leurs bornes passent sous celles de la plaque, dont la couleur reste visible. */
+  const plugged = new Set(cables.filter((c) => c.contact).map((c) => c.from.partId));
   const pendingXY = pending ? terminalXY(parts, pending) : null;
   const pendingColor = pending ? (cableColor === 'auto' ? autoCableColor(parts, pending) : cableColor) : 'red';
   const valuesOn = showValues && !isRealistic();
@@ -374,7 +379,8 @@ export function Paillasse() {
             // Simple clic : la borne reste en attente (clic-clic, ou tap-tap au toucher).
             return;
           }
-          if (drag) {
+          // Simple clic sans déplacement : rien à enclencher ni à mémoriser.
+          if (drag && useBenchStore.getState().parts !== drag.before.parts) {
             actions.snapPart(drag.id);
             actions.commitHistory(drag.before);
           }
@@ -536,7 +542,7 @@ export function Paillasse() {
         })}
 
         {/* Bornes */}
-        {parts.map((p) =>
+        {[...parts.filter((p) => plugged.has(p.id)), ...parts.filter((p) => !plugged.has(p.id))].map((p) =>
           PART_SPECS[p.type].terminals.map((t) => {
             const pos = terminalPosition(p, t);
             const isPending = pending?.partId === p.id && pending.terminal === t.id;
@@ -587,6 +593,13 @@ export function Paillasse() {
             );
           }),
         )}
+
+        {/* Résistance au-dessus de la plaque : bornes où elle va s'enclencher */}
+        {dropSlot &&
+          [dropSlot.ha, dropSlot.hb].map((h) => {
+            const pos = terminalXY(parts, { partId: dropSlot.plateId, terminal: h });
+            return pos && <circle key={h} cx={pos.x} cy={pos.y} r={14} fill="none" stroke="var(--accent-2)" strokeWidth={4} pointerEvents="none" />;
+          })}
 
         {pendingXY && pointer && (
           <path

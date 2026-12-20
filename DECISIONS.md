@@ -201,6 +201,11 @@ Journal des choix faits en autonomie, avec leur justification.
   la longueur d'une résistance (100 unités). Une résistance lâchée à moins de 22 unités de deux bornes s'y
   **enclenche** : deux « contacts » (câbles invisibles) la relient aux bornes ; ils disparaissent quand on la
   pose ailleurs. Seules les résistances s'enclenchent.
+  **Révisé (itération 4)** : une résistance dont le centre est sur la plaque s'enclenche **toujours**, sur
+  l'emplacement libre le plus proche dans son sens (bornes visées en surbrillance pendant le glisser), y compris
+  ajoutée d'un clic ou recouverte par la plaque. Déplacer ou tourner la plaque emporte tout ce qu'elle porte
+  (`engine/plateAttach.ts`). Les anciennes paillasses sauvegardées sont réparées au chargement. Les autres pièces
+  (lampe, interrupteur…) suivent la plaque mais se relient toujours par câbles.
 - **Câbles** rouge, noir, bleu (fiches bananes empilables : plusieurs câbles par borne, comme avant).
 - **Rhéostat à curseur** (tube bobiné, curseur à glisser à la souris) pour le potentiomètre 55 Ω et le rhéostat
   10 Ω ; le potentiomètre 2,2 kΩ garde son bouton rotatif. Au-delà de 2 A dans le rhéostat : **avertissement

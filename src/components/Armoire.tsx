@@ -13,7 +13,8 @@ import { dropPoint } from './benchView';
 /** Ajoute la pièce au centre de la vue ; au toucher, referme le tiroir pour voir la paillasse. */
 function addAtCenter(type: PartType, opts?: { nominal: number }) {
   const { x, y } = dropPoint();
-  useBenchStore.getState().addPart(type, x, y, opts);
+  const bench = useBenchStore.getState();
+  bench.snapPart(bench.addPart(type, x, y, opts));
   useUiStore.getState().setDrawer(null);
 }
 

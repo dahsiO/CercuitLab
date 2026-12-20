@@ -722,6 +722,8 @@ table.series td {
 }
 .paillasse svg {
   touch-action: none;
+  /* Glisser une pièce ne sélectionne pas les textes dessinés. */
+  user-select: none;
 }
 .paillasse svg.pan-ready {
   cursor: grab;
