@@ -12,6 +12,15 @@ export interface Rect {
 }
 const GAP = 26;
 
+/** Pièces sans rien à régler ni à lire : s'en approcher n'apporterait rien. */
+const PLAIN: readonly PartType[] = ['resistor', 'bulb', 'battery', 'bornier'];
+
+/** Vrai si une vue rapprochée est utile (boutons, curseur, écran, aiguille ou trous de la plaque). */
+export const worthZoom = (type: PartType): boolean => !PLAIN.includes(type);
+
+/** Vrai si un simple clic suffit à s'approcher : la plaque se touche sans arrêt en montant, elle attend « Zoom ». */
+export const zoomsOnClick = (type: PartType): boolean => worthZoom(type) && type !== 'plaque';
+
 /** Place habituelle de chaque appareil : sources à gauche, plaque au milieu, mesures à droite. */
 export const HOME: Record<PartType, { x: number; y: number }> = {
   topward: { x: 20, y: 260 },

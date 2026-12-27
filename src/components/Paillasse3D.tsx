@@ -1,3 +1,4 @@
+import { worthZoom } from './bench3d/placement';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BenchPart } from '../engine/bench';
 import { PART_SPECS, type PartType } from '../engine/catalog';
@@ -158,7 +159,10 @@ export default function Paillasse3D() {
 
   const zoomOn = (id: string) => {
     const p = parts.find((q) => q.id === id);
-    if (p) sceneRef.current?.focus(p);
+    if (!p) return;
+    // Rien à voir de près sur une résistance ou une lampe : on la montre sur la table.
+    if (worthZoom(p.type)) sceneRef.current?.focus(p);
+    else sceneRef.current?.view('table');
   };
 
   return (

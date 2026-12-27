@@ -793,7 +793,7 @@ export class BenchScene {
     const flat = p.type === 'fluke' || p.type === 'wavetek' || p.type === 'avometer';
     const box = p.type === 'topward' || p.type === 'grey-supply';
     // Face à l'écran : au-dessus d'un appareil couché, presque à hauteur d'yeux devant une façade.
-    const dir = flat ? new THREE.Vector3(0, 1, 0.5) : box ? new THREE.Vector3(0, 0.3, 1) : p.type === 'pot2k2' || p.type === 'plaque' || p.type === 'resistor' ? new THREE.Vector3(0, 1.7, 1) : new THREE.Vector3(0, 0.75, 1);
+    const dir = flat ? new THREE.Vector3(0, 1, 0.5) : box ? new THREE.Vector3(0, 0.3, 1) : p.type === 'pot2k2' || p.type === 'plaque' ? new THREE.Vector3(0, 1.7, 1) : new THREE.Vector3(0, 0.75, 1);
     if (p.rotation !== 0) dir.applyAxisAngle(UP, (-p.rotation * Math.PI) / 180);
     const look = new THREE.Vector3(p.x / 100, flat ? s.lip : s.back / 2, p.y / 100);
     // Une petite pièce garde un peu de décor autour d'elle ; le panneau et la barre d'outils restent dégagés.

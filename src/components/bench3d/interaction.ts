@@ -11,7 +11,7 @@ import { platePassengers, targetSlot } from '../../engine/plateAttach';
 import type { BenchSnapshot } from '../../store/benchPersistence';
 import { useBenchStore, type PartPatch } from '../../store/benchStore';
 import type { Control } from './parts3d';
-import { clampToTable, freeSpot, HOME } from './placement';
+import { clampToTable, freeSpot, HOME, zoomsOnClick } from './placement';
 import type { BenchScene, Pick3D } from './scene';
 import type { StockItem } from './stock';
 
@@ -130,7 +130,7 @@ export class BenchInput {
     if (!near) return { term: null, pick };
     const d = pick?.data;
     const onControl = d?.kind === 'part' && this.control(d.id, pick!) !== null;
-    // De loin, un clic sur un appareil sert à s'en approcher : il faut viser la borne elle-même pour la câbler.
+    // De loin, un clic sur une pièce sert à la choisir ou à s'en approcher : il faut viser la borne elle-même pour la câbler.
     // Avec un câble déjà en main, on cherche au contraire une borne : elle s'attrape de loin.
     const approach = d?.kind === 'part' && useBenchStore.getState().pending === null && !this.s.isClose(d.id, pick!.point);
     return { term: (onControl || approach) && !this.s.terminalAt(x, y, false, approach ? 4 : 7) ? null : near, pick };
@@ -273,9 +273,9 @@ export class BenchInput {
       const spot = freeSpot(st.parts, g.item.type, HOME[g.item.type], this.s.tableRect);
       this.add(g.item, spot, g.from);
     } else if (g.kind === 'part' && !g.moved) {
-      // Simple clic : la caméra vient devant la pièce.
+      // Simple clic : la caméra vient devant un appareil à régler ou à lire ; les autres pièces sont juste choisies.
       const part = st.parts.find((p) => p.id === g.id);
-      if (part && this.s.focused !== part.id) this.s.focus(part);
+      if (part && this.s.focused !== part.id && zoomsOnClick(part.type)) this.s.focus(part);
       // Déjà devant : l'interrupteur bascule d'un clic n'importe où.
       else if (part?.type === 'switch') st.updatePart(part.id, { closed: !part.closed });
     } else if (g.kind === 'part') {

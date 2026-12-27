@@ -484,7 +484,8 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
   la plus proche (`bench3d/placement.ts`). Un objet lâché dans un tiroir ouvert est rangé. Contenu dessiné à la première ouverture.
 - **Rien n'exige de viser juste ni d'utiliser la molette ou le clic droit** : panneau de la pièce choisie (bornes, mode,
   calibre, passage d'un appareil à l'autre), pavé de boutons pour la caméra, vue de dessus.
-- **Un clic sur un appareil amène la caméra devant lui** ; ses boutons ne répondent que de près, pour ne rien dérégler en
+- **Un clic sur un appareil à régler ou à lire amène la caméra devant lui** (pas sur une résistance, une lampe, une
+  pile ou un bornier ; la plaque garde un bouton « Zoom ») ; ses boutons ne répondent que de près, pour ne rien dérégler en
   cliquant de loin. Un clic à côté ramène à la table. (Une loupe suivant la souris a été essayée puis retirée.)
 - **La valeur d'une résistance n'est pas donnée dans le tiroir**, sauf si « Afficher les valeurs » est coché (comme en 2D).
 - **Table plus longue (16 unités au lieu de 14)**, salle inchangée.

@@ -1,3 +1,4 @@
+import { worthZoom } from './bench3d/placement';
 import { isInstrumentPart, type BenchPart } from '../engine/bench';
 import { PART_SPECS, type TerminalDef } from '../engine/catalog';
 import { INSTRUMENTS, type MeasureMode } from '../engine/instruments';
@@ -107,9 +108,11 @@ function PartSection({ part, wiring, onZoom }: { part: BenchPart; wiring: boolea
       </div>
       {!wiring && (
         <div className="bench-panel-row">
-          <button onClick={() => onZoom(part.id)} title="Se remettre en face">
-            Zoom
-          </button>
+          {worthZoom(part.type) && (
+            <button onClick={() => onZoom(part.id)} title="Se remettre en face">
+              Zoom
+            </button>
+          )}
           <button onClick={() => st.rotatePart(part.id)} title="Touche R">
             Tourner
           </button>
