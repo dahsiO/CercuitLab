@@ -33,7 +33,7 @@ function Box({ w, h, fill, stroke = '#0008', rx = 8 }: { w: number; h: number; f
   return <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={rx} fill={fill} stroke={stroke} strokeWidth={2} />;
 }
 
-function supplyOutput(part: BenchPart, sol: Solution): { u: number; i: number; cc: boolean } {
+export function supplyOutput(part: BenchPart, sol: Solution): { u: number; i: number; cc: boolean } {
   const vp = sol.nodeVoltage.get(`${part.id}.+`);
   const vn = sol.nodeVoltage.get(`${part.id}.−`);
   const on = (part.type === 'topward' || part.type === 'grey-supply') && part.outputOn;

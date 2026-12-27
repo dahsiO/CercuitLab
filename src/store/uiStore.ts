@@ -4,7 +4,19 @@ import type { WhyId } from '../content/why';
 
 export type ExpTab = 'enonce' | 'carnet' | 'competences';
 
+const VIEW_KEY = 'circuitlab-view3d';
+function readView3d(): boolean {
+  try {
+    return localStorage.getItem(VIEW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 interface UiState {
+  /** Paillasse affichée en 3D (choix mémorisé). */
+  view3d: boolean;
+  setView3d: (v: boolean) => void;
   identityCard: PartType | null;
   zoomInstrument: string | null;
   tab: ExpTab;
@@ -37,6 +49,15 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>()((set) => ({
+  view3d: readView3d(),
+  setView3d: (v) => {
+    try {
+      localStorage.setItem(VIEW_KEY, v ? '1' : '0');
+    } catch {
+      // Stockage indisponible : le choix vaut pour cette visite.
+    }
+    set({ view3d: v });
+  },
   identityCard: null,
   zoomInstrument: null,
   tab: 'enonce',

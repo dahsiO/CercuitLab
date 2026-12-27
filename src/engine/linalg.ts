@@ -21,10 +21,9 @@ export function solveLinearSystem(A: Matrix, b: readonly number[]): number[] | n
   const M = A.map((row) => row.slice());
   const x = b.slice();
 
-  // Échelle pour un seuil de singularité relatif.
-  let scale = 0;
-  for (const row of M) for (const v of row) scale = Math.max(scale, Math.abs(v));
-  const eps = Math.max(scale, 1) * 1e-18;
+  // Seuil de singularité relatif à chaque colonne : un nœud isolé (GMIN seul) reste soluble
+  // même si un shunt presque nul se trouve ailleurs dans le circuit.
+  const eps = b.map((_, c) => M.reduce((m, row) => Math.max(m, Math.abs(row[c])), 0) * 1e-18);
 
   for (let col = 0; col < n; col++) {
     // Pivot partiel : on cherche la plus grande valeur absolue de la colonne.
@@ -37,7 +36,7 @@ export function solveLinearSystem(A: Matrix, b: readonly number[]): number[] | n
         pivotRow = r;
       }
     }
-    if (best <= eps) return null;
+    if (best <= eps[col]) return null;
     if (pivotRow !== col) {
       [M[col], M[pivotRow]] = [M[pivotRow], M[col]];
       [x[col], x[pivotRow]] = [x[pivotRow], x[col]];

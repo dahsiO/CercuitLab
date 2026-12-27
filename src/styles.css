@@ -246,6 +246,136 @@ h4 {
   height: 100%;
   display: block;
 }
+.paillasse-3d canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+.bench-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  max-width: 260px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(20, 24, 28, 0.92);
+  color: #f2f2ee;
+  font-size: 12px;
+  pointer-events: none;
+}
+.bench-panel {
+  position: absolute;
+  top: 118px;
+  right: 8px;
+  width: 236px;
+  max-height: calc(100% - 250px);
+  min-height: 150px;
+  overflow-y: auto;
+  z-index: 2;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(20, 24, 28, 0.94);
+  font-size: 13px;
+}
+.bench-panel section {
+  display: grid;
+  gap: 6px;
+}
+.bench-panel section + section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.bench-panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.bench-panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bench-panel button {
+  padding: 4px 8px;
+}
+.bench-panel-terminals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 4px;
+}
+.bench-panel-terminals button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 2px 4px;
+}
+.bench-panel-terminals .dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #8a8f95;
+}
+.bench-panel-terminals .count {
+  font-size: 10px;
+  opacity: 0.7;
+}
+.bench-panel-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.bench-panel .bench-panel-steps button {
+  padding: 5px 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.bench-goto {
+  position: absolute;
+  top: 118px;
+  left: 8px;
+  width: 146px;
+  max-height: calc(100% - 128px);
+  overflow-y: auto;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(20, 24, 28, 0.88);
+}
+.bench-goto button {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bench-pad {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  gap: 3px;
+}
+.bench-pad button {
+  height: 32px;
+  padding: 0;
+}
+.bench-loading {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
 .bench-toolbar {
   position: absolute;
   top: 8px;
@@ -1201,10 +1331,6 @@ table.series td {
 }
 
 /* ---------- Plaque : nœuds et captures ---------- */
-.bench-toolbar button.active {
-  border-color: var(--accent);
-  color: var(--accent-2);
-}
 .plaque-figure {
   display: block;
   max-width: 360px;
