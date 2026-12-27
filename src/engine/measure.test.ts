@@ -82,6 +82,16 @@ describe('measure() — multimètres digitaux', () => {
     expect(real.trueValue).toBeCloseTo(0.1, 6);
   });
 
+  it.each(['fluke', 'wavetek'] as const)('ohmmètre %s débranché : OL, sans erreur de circuit', (model) => {
+    for (const realistic of [false, true]) {
+      const state = { mode: 'ohm' as const, range: model === 'fluke' ? ('auto' as const) : 2, tripped: false };
+      const nodes = { A: 'm.A', COM: 'm.COM', 'VΩ': 'm.V', '200mA': 'm.200mA', '10A': 'm.10A' };
+      const r = simulate({ elements: [], instruments: [{ id: 'm', model, nodes, state }], realistic });
+      expect(r.solution.ok).toBe(true);
+      expect(r.readings.get('m')?.status).toBe('OL');
+    }
+  });
+
   it('ohmmètre : hors tension OK, sous tension ERR, circuit ouvert OL', () => {
     const passive: Netlist = { elements: [R('R', 'a', 'b', 1000)] };
     const ok = measure(passive, { input: 'a', com: 'b' }, { model: 'fluke', state: { mode: 'ohm' } });

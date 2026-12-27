@@ -131,7 +131,8 @@ export function isRealistic(): boolean {
   return useCompetenceStore.getState().realistic || currentLab()?.forceRealistic === true || currentManip()?.forceRealistic === true;
 }
 
-function defaultPart(type: PartType, id: string, x: number, y: number, opts: NewPartOptions): BenchPart {
+/** Pièce neuve, telle qu'elle sort de l'armoire. */
+export function defaultPart(type: PartType, id: string, x: number, y: number, opts: NewPartOptions): BenchPart {
   const base = { id, x, y, rotation: 0 as Rotation };
   if (isInstrumentType(type)) return { ...base, type, state: defaultInstrumentState(type) };
   switch (type) {

@@ -3,16 +3,19 @@ import { autoCableColor, resistorTooltip } from '../engine/equipment';
 import { useCompetenceStore } from '../store/competenceStore';
 import { benchBounds, boundsVisible, clampZoom, fitView, zoomAround } from '../engine/benchDiff';
 import type { BenchSnapshot } from '../store/benchPersistence';
-import { terminalPosition, type BenchPart, type Cable, type CableColor, type TerminalRef } from '../engine/bench';
-import { PART_SPECS, type PartType, type TerminalDef } from '../engine/catalog';
+import { terminalPosition, type BenchPart, type Cable, type TerminalRef } from '../engine/bench';
+import { PART_SPECS, type PartType } from '../engine/catalog';
 import { AUTO_STEP_MS, useAssistStore } from '../store/assistStore';
 import { isRealistic, useBenchStore } from '../store/benchStore';
 import { currentLab, currentManip, useExperimentStore } from '../store/experimentStore';
 import { useUiStore } from '../store/uiStore';
 import { useBenchNodes } from './useBenchNodes';
-import { confirmDialog } from '../store/confirmStore';
-import { DRAG_MIME, type DragPayload } from './Armoire';
+import { DRAG_MIME } from './Armoire';
+import { CABLE_HEX, TERMINAL_HEX } from './benchColors';
+import { isPayload } from './dragPayload';
+import { CableChoice, HistoryButtons, StatusPills } from './BenchTools';
 import { setBenchCenter } from './benchView';
+import { isTyping, useBenchKeys } from './useBenchKeys';
 import { cablePath } from '../engine/cableGeometry';
 import { platePassengers, targetSlot } from '../engine/plateAttach';
 
@@ -25,29 +28,7 @@ const SNAP = 10;
 /** Facteur d'un cran de zoom (boutons + / −). */
 const ZOOM_STEP = 1.15;
 
-const CABLE_HEX: Record<CableColor, string> = {
-  red: '#e0443a',
-  black: '#1b1b1b',
-  blue: '#3b7be0',
-  yellow: '#e6c229',
-  green: '#3aa85a',
-};
-/** Câbles disponibles au labo (fiches bananes empilables). */
-const CABLE_CHOICES: CableColor[] = ['red', 'black', 'blue'];
-const CABLE_NAMES: Record<CableColor, string> = { red: 'rouge', black: 'noir', blue: 'bleu', yellow: 'jaune', green: 'vert' };
-const TERMINAL_HEX: Record<TerminalDef['color'], string> = {
-  red: '#d9342b',
-  black: '#151515',
-  yellow: '#e6c229',
-  green: '#2f9e44',
-  grey: '#9a9a9a',
-};
-
 const snap = (v: number) => Math.round(v / SNAP) * SNAP;
-
-function isPayload(x: unknown): x is DragPayload {
-  return typeof x === 'object' && x !== null && 'type' in x && typeof (x as { type: unknown }).type === 'string' && (x as { type: string }).type in PART_SPECS;
-}
 
 function terminalXY(parts: readonly BenchPart[], ref: TerminalRef): { x: number; y: number } | null {
   const p = parts.find((q) => q.id === ref.partId);
@@ -64,8 +45,6 @@ export function Paillasse() {
   const pending = useBenchStore((s) => s.pending);
   const sim = useBenchStore((s) => s.sim);
   const cableColor = useBenchStore((s) => s.cableColor);
-  const past = useBenchStore((s) => s.past.length);
-  const future = useBenchStore((s) => s.future.length);
   const actions = useBenchStore.getState();
   // Aide au montage : action en surbrillance et animation en cours.
   const assist = useAssistStore((s) => ((s.mode === 'step' && !s.stepDone) || s.mode === 'auto' ? s.step : null));
@@ -196,43 +175,16 @@ export function Paillasse() {
   const blinkPart = assist && (assist.kind === 'remove-part' || assist.kind === 'switch-off' || assist.kind === 'set-mode' || assist.kind === 'move-part') ? assist.partId : null;
   const blinkCable = assist?.kind === 'remove-cable' ? assist.cableId : assist?.kind === 'improve' && 'cableId' in assist.improvement ? assist.improvement.cableId : null;
 
-  // Raccourcis clavier : R (rotation), Suppr (retour à l'armoire), Échap.
+  useBenchKeys();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
-      const st = useBenchStore.getState();
-      const mod = e.ctrlKey || e.metaKey;
-      if (e.key === ' ' && !mod) {
-        // Espace maintenu : glisser déplace la vue (comme dans les logiciels de dessin).
-        if (el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
-        setSpaceDown(true);
-        e.preventDefault();
-        return;
-      }
-      if (mod && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
-        st.undo();
-        e.preventDefault();
-        return;
-      }
-      if (mod && (e.key === 'y' || e.key === 'Y' || ((e.key === 'z' || e.key === 'Z') && e.shiftKey))) {
-        st.redo();
-        e.preventDefault();
-        return;
-      }
-      if (mod) return;
-      if ((e.key === 'r' || e.key === 'R') && st.selection?.kind === 'part') {
-        st.rotatePart(st.selection.id);
-        e.preventDefault();
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (st.selection) {
-          st.removeSelected();
-          e.preventDefault();
-        }
-      } else if (e.key === 'Escape') {
-        st.cancelPending();
-        st.select(null);
-      }
+      if (isTyping(el)) return;
+      if (e.key !== ' ' || e.ctrlKey || e.metaKey) return;
+      // Espace maintenu : glisser déplace la vue (comme dans les logiciels de dessin).
+      if (el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
+      setSpaceDown(true);
+      e.preventDefault();
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === ' ') setSpaceDown(false);
@@ -339,10 +291,6 @@ export function Paillasse() {
   const valuesOn = showValues && !isRealistic();
   /** Zone de clic invisible : au moins 24 px de diamètre à l'écran, quel que soit le zoom. */
   const hitR = Math.max(12, 12 / zoom);
-  const shortCircuit = sim.solution.issues.some((i) => i.kind === 'short-circuit') || !sim.solution.ok;
-  const cc = [...sim.solution.sourceMode.entries()].some(([id, m]) => m === 'CC' && parts.some((p) => p.id === id));
-  const open = sim.solution.issues.some((i) => i.kind === 'open-circuit');
-  const realistic = isRealistic();
 
   return (
     <div className="paillasse" ref={boxRef} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
@@ -625,6 +573,9 @@ export function Paillasse() {
       )}
 
       <div className="bench-toolbar">
+        <button className="small" onClick={() => useUiStore.getState().setView3d(true)} title="Voir le montage en 3D, comme sur une vraie table de labo">
+          ◈ Vue 3D
+        </button>
         <button
           className={`small${showNodes ? ' active' : ''}`}
           aria-pressed={showNodes}
@@ -633,27 +584,7 @@ export function Paillasse() {
         >
           {showNodes ? '● Nœuds affichés' : '○ Voir les nœuds'}
         </button>
-        <span className="pill">
-          Câble :
-          <button
-            className={`small swatch-auto${cableColor === 'auto' ? ' on' : ''}`}
-            onClick={() => actions.setCableColor('auto')}
-            aria-pressed={cableColor === 'auto'}
-            title="Couleur automatique : noir depuis COM ou −, rouge depuis + / VΩ / A, bleu sinon"
-          >
-            Auto
-          </button>
-          {CABLE_CHOICES.map((c) => (
-            <button
-              key={c}
-              className={`swatch${cableColor === c ? ' on' : ''}`}
-              style={{ background: CABLE_HEX[c] }}
-              onClick={() => actions.setCableColor(c)}
-              aria-label={`Câble ${CABLE_NAMES[c]}`}
-              title={`Forcer les câbles en ${CABLE_NAMES[c]} (fiches bananes empilables : plusieurs câbles par borne)`}
-            />
-          ))}
-        </span>
+        <CableChoice />
         <span className="pill muted kbd-hints">
           <span className="kbd">R</span> rotation · <span className="kbd">Suppr</span> ranger · <span className="kbd">Échap</span> annuler ·{' '}
           <span className="kbd">Ctrl+Z</span> / <span className="kbd">Ctrl+Y</span>
@@ -671,34 +602,12 @@ export function Paillasse() {
         <button className="small" onClick={recenter} title="Ajuste la vue pour voir tout le montage. Glisse sur le fond (ou Espace + glisser) pour déplacer la vue.">
           ⌖ Recentrer
         </button>
-        <button className="small" onClick={() => actions.undo()} disabled={past === 0} title="Annuler (Ctrl+Z)" aria-label="Annuler">
-          ↶
-        </button>
-        <button className="small" onClick={() => actions.redo()} disabled={future === 0} title="Rétablir (Ctrl+Y)" aria-label="Rétablir">
-          ↷
-        </button>
-        <button
-          className="small"
-          onClick={() => {
-            if (parts.length === 0) return;
-            void confirmDialog({
-              title: 'Tout ranger ?',
-              message: 'Tout le matériel et les câbles retournent dans l’armoire (Ctrl+Z pour annuler).',
-              confirmLabel: 'Tout ranger',
-            }).then((ok) => ok && actions.clear());
-          }}
-        >
-          Tout ranger
-        </button>
+        <HistoryButtons />
       </div>
 
       {/* Messages d'état en surimpression : la barre d'outils ne bouge pas quand ils apparaissent. */}
       <div className="bench-status" aria-live="polite">
-        {pending && <span className="pill warn">Clique sur une seconde borne pour terminer le câble (Échap pour annuler)</span>}
-        {realistic && <span className="pill warn">Mode réaliste : résistances internes des appareils actives</span>}
-        {shortCircuit && <span className="pill danger">Court-circuit !</span>}
-        {cc && <span className="pill warn">Une alimentation est en limitation de courant (CC)</span>}
-        {open && !shortCircuit && <span className="pill muted">Circuit ouvert</span>}
+        <StatusPills />
       </div>
     </div>
   );

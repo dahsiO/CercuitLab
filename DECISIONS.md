@@ -459,3 +459,32 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
 - Tuteur : 11 étapes (nœud, un QCM par branche, numérateur en A, dénominateur en S, VN, i1, i2, i3, vérification par la loi des nœuds). Erreurs ciblées : source retournée, branche sans source oubliée, Σ R ou 1/Σ R au lieu de Σ 1/R, mauvais sens du courant, source oubliée dans (±E − VN). Les erreurs d'unité passent par le contrôle « facteur 1000 » commun (unité S/mS ajoutée au parseur et au menu d'unités).
 - Topologie : toutes les dispositions de l'annexe ont deux nœuds et trois branches, donc Millman s'applique toujours. `millmanApplicable` le vérifie quand même (branches entre N et M, résistances finies et non nulles) ; sinon l'option est grisée avec une info-bulle et un avertissement, plutôt qu'un calcul faux.
 - Statistiques : la sauvegarde passe en version 2. `migrate` et `merge` complètent les anciennes données (compteur Millman à 0, aucun NaN) ; `solvedOf` sert à l'affichage et au comptage.
+
+# Vue 3D de la paillasse (itération 5)
+
+- **Une seconde vue, pas un second labo** : la 2D et la 3D lisent le même store (pièces, câbles, simulation).
+  Le choix est mémorisé (`circuitlab-view3d`) ; la 2D reste la vue par défaut.
+- **Three.js chargé à la demande** (`React.lazy`) : rien de plus à télécharger tant qu'on reste en 2D.
+- **100 unités de la paillasse = 1 unité 3D** ; les pièces gardent leur place de la 2D, les bornes suivent l'appareil réel
+  (`PLACES` dans `bench3d/geometry.ts`, testé).
+- **Dessin à la demande** : la scène n'est redessinée que si le montage, une mesure ou la caméra change.
+- **Salle et matériel d'après cinq photos prises au labo** : mur en blocs peints, goulotte et prises, table grise à chant
+  noir ; Topward 3303DS, Pekly (bornes sur le dessus), Wavetek 15XL rouge, Fluke, plaque pliée à quatre couleurs de bornes,
+  ampoule sur acrylique, rhéostat, potentiomètre bleu. D'après le syllabus : EA-3016, Avometer Eight, voltmètre.
+  Sans photo de référence : interrupteur, pile, bornier. Tout est dessiné par le code (aucun fichier 3D ni image externe).
+- **La Topward dépasse à l'arrière de sa place 2D** (`zc` dans `BODY`) : sa façade reste au même endroit, son corps a la
+  vraie profondeur. Une pièce posée juste derrière peut donc la toucher en 3D.
+- **Les graduations et calibres restent ceux de la simulation**, même quand l'appareil réel diffère (EA-3016 :
+  0–30 V / 1 A au lieu de 20 V / 16 A ; voltmètre : borne 30 au lieu de 300) : la lecture 3D doit donner le bon résultat.
+- **Tout le montage se fait en 3D** : poser, déplacer, tourner, câbler, régler, ranger, annuler. Les gestes
+  (`bench3d/interaction.ts`) appellent les mêmes actions du store que la 2D ; aucune règle n'est dupliquée. Raccourcis,
+  couleurs de câble, historique et messages sont partagés (`useBenchKeys`, `BenchTools`).
+- **Trois tiroirs contiennent tout le catalogue** (`bench3d/stock.ts`, testé : rien ne manque, rien ne se touche). Ouvrir un
+  tiroir place la caméra juste au-dessus. Un clic pose l'objet à sa place habituelle ou, si elle est prise, à la place libre
+  la plus proche (`bench3d/placement.ts`). Un objet lâché dans un tiroir ouvert est rangé. Contenu dessiné à la première ouverture.
+- **Rien n'exige de viser juste ni d'utiliser la molette ou le clic droit** : panneau de la pièce choisie (bornes, mode,
+  calibre, passage d'un appareil à l'autre), pavé de boutons pour la caméra, vue de dessus.
+- **Un clic sur un appareil amène la caméra devant lui** ; ses boutons ne répondent que de près, pour ne rien dérégler en
+  cliquant de loin. Un clic à côté ramène à la table. (Une loupe suivant la souris a été essayée puis retirée.)
+- **La valeur d'une résistance n'est pas donnée dans le tiroir**, sauf si « Afficher les valeurs » est coché (comme en 2D).
+- **Table plus longue (16 unités au lieu de 14)**, salle inchangée.

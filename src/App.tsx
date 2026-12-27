@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { TRAINING_LAB_ID } from './engine/trainingLab';
 import { Armoire } from './components/Armoire';
 import { ZoomCadran } from './components/AppareilAnalogique';
@@ -17,7 +18,11 @@ import { COMPETENCES, useCompetenceStore } from './store/competenceStore';
 import { currentLab, useExperimentStore } from './store/experimentStore';
 import { useUiStore } from './store/uiStore';
 
+/** Vue 3D chargée à la demande (Three.js est lourd). */
+const Paillasse3D = lazy(() => import('./components/Paillasse3D'));
+
 export function App() {
+  const view3d = useUiStore((s) => s.view3d);
   const view = useExperimentStore((s) => s.view);
   useExperimentStore((s) => s.labId);
   const backToMenu = useExperimentStore((s) => s.backToMenu);
@@ -136,7 +141,13 @@ export function App() {
           {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(null)} aria-hidden="true" />}
           <Armoire />
           <div className="center-col">
-            <Paillasse />
+            {view3d ? (
+              <Suspense fallback={<div className="paillasse bench-loading">Installation du labo 3D…</div>}>
+                <Paillasse3D />
+              </Suspense>
+            ) : (
+              <Paillasse />
+            )}
             <Dock />
           </div>
           <ExperiencePanel />
