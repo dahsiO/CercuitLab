@@ -1496,6 +1496,72 @@ table.series td {
   }
 }
 
+/* ---------- Plein écran ---------- */
+.immersion-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 4px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+}
+.immersion-rail button {
+  flex: 0 0 auto;
+  width: 34px;
+  padding: 8px 0;
+}
+.rail-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.rail-label {
+  writing-mode: vertical-rl;
+  font-weight: 600;
+}
+.app.immersive > .topbar {
+  display: none;
+}
+.app.immersive > .lab-layout {
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.app.immersive .armoire {
+  grid-column: 1;
+  width: 220px;
+}
+.app.immersive .center-col {
+  grid-column: 2;
+}
+.app.immersive .exp-panel {
+  grid-column: 3;
+  width: clamp(340px, 30vw, 460px);
+}
+.app.immersive .immersion-rail {
+  grid-column: 4;
+}
+.app.immersive .no-armoire > .armoire,
+.app.immersive .no-sheet > .exp-panel,
+.app.immersive .no-devices .dock {
+  display: none;
+}
+/* Petit écran : les panneaux passent par-dessus le montage, à côté des onglets. */
+@media (max-width: 1100px) {
+  .app.immersive .armoire,
+  .app.immersive .exp-panel {
+    transform: none;
+  }
+  .app.immersive .armoire {
+    width: min(260px, calc(100vw - 44px));
+  }
+  .app.immersive .exp-panel {
+    right: 43px;
+    width: min(420px, calc(100vw - 44px));
+  }
+}
+
 /* ---------- Tuteur pas à pas ---------- */
 .tutor {
   display: grid;

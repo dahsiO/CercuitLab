@@ -489,3 +489,7 @@ Cahier « CircuitLab — Itération 2 » (4 blocs, branche `iteration-2`, fusion
   cliquant de loin. Un clic à côté ramène à la table. (Une loupe suivant la souris a été essayée puis retirée.)
 - **La valeur d'une résistance n'est pas donnée dans le tiroir**, sauf si « Afficher les valeurs » est coché (comme en 2D).
 - **Table plus longue (16 unités au lieu de 14)**, salle inchangée.
+- **Plein écran** (`Immersion.tsx`) : la paillasse prend toute la page, puis tout l'écran si le navigateur l'accepte. Une barre
+  d'onglets à droite ouvre et ferme la consigne, les appareils et (en 2D) l'armoire. Sur grand écran, la consigne se range à côté
+  du montage au lieu de le couvrir. Un panneau fermé reste monté (saisie conservée). Échap annule toujours un câble : sur Chrome
+  et Edge, il faut le maintenir pour quitter ; ailleurs, il quitte le plein écran.

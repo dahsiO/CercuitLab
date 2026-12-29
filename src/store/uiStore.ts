@@ -43,6 +43,12 @@ interface UiState {
   /** Petit écran : tiroir ouvert (armoire à gauche, énoncé / carnet à droite). */
   drawer: 'armoire' | 'enonce' | null;
   setDrawer: (d: 'armoire' | 'enonce' | null) => void;
+  /** Labo en plein écran : la paillasse occupe toute la page. */
+  immersive: boolean;
+  setImmersive: (v: boolean) => void;
+  /** Panneaux ouverts en plein écran. `devices` null = ouvert en 2D, fermé en 3D (réglages sur les appareils). */
+  panels: { sheet: boolean; devices: boolean | null; armoire: boolean };
+  togglePanel: (id: 'sheet' | 'devices' | 'armoire', open: boolean) => void;
   /** Prédiction demandée avant d'allumer la source `partId`. */
   prediction: { key: string; partId: string | null } | null;
   askPrediction: (p: { key: string; partId: string | null } | null) => void;
@@ -79,6 +85,10 @@ export const useUiStore = create<UiState>()((set) => ({
   setRulesOpen: (v) => set({ rulesOpen: v }),
   drawer: null,
   setDrawer: (d) => set({ drawer: d }),
+  immersive: false,
+  setImmersive: (v) => set({ immersive: v, drawer: null }),
+  panels: { sheet: false, devices: null, armoire: true },
+  togglePanel: (id, open) => set((s) => ({ panels: { ...s.panels, [id]: open } })),
   prediction: null,
   askPrediction: (p) => set({ prediction: p }),
 }));

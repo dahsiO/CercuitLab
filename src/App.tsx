@@ -8,6 +8,7 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import { Dock } from './components/Dock';
 import { Entrainement } from './components/Entrainement';
 import { ExperiencePanel } from './components/ExperiencePanel';
+import { enterImmersion, ImmersionRail, useImmersionSync } from './components/Immersion';
 import { Menu } from './components/Menu';
 import { Paillasse } from './components/Paillasse';
 import { Toasts } from './components/Toasts';
@@ -34,13 +35,18 @@ export function App() {
   const setTab = useUiStore((s) => s.setTab);
   const drawer = useUiStore((s) => s.drawer);
   const setDrawer = useUiStore((s) => s.setDrawer);
+  const immersive = useUiStore((s) => s.immersive);
+  const panels = useUiStore((s) => s.panels);
+  useImmersionSync();
+  // En plein écran, chaque panneau fermé reste monté : la saisie et le défilement sont conservés.
+  const closed = immersive ? `${panels.sheet ? '' : ' no-sheet'}${(panels.devices ?? !view3d) ? '' : ' no-devices'}${panels.armoire && !view3d ? '' : ' no-armoire'}` : '';
   const lab = currentLab();
   const manipIndex = useExperimentStore((s) => s.manipIndex);
   const forced = view === 'lab' && (lab?.forceRealistic === true || lab?.manipulations[manipIndex]?.forceRealistic === true);
   const earned = COMPETENCES.filter((c) => badges[c.id]).length;
 
   return (
-    <div className="app">
+    <div className={`app${immersive ? ' immersive' : ''}`}>
       <header className="topbar">
         <div className="brand">
           Circuit<span>Lab</span>
@@ -67,6 +73,11 @@ export function App() {
               📋 Énoncé
             </button>
           </span>
+        )}
+        {view === 'lab' && lab && (
+          <button className="small" onClick={() => void enterImmersion()} title="Le labo prend tout l’écran ; la consigne s’ouvre et se ferme avec un onglet">
+            ⛶ Plein écran
+          </button>
         )}
         <span className="spacer" />
         <button className="small rules-btn" onClick={() => useUiStore.getState().setRulesOpen(true)} title="Les règles de sécurité et de mesure du labo, expliquées">
@@ -137,7 +148,7 @@ export function App() {
       ) : view === 'menu' || !lab ? (
         <Menu />
       ) : (
-        <div className={`lab-layout${drawer ? ` drawer-${drawer}` : ''}`}>
+        <div className={`lab-layout${drawer ? ` drawer-${drawer}` : ''}${closed}`}>
           {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(null)} aria-hidden="true" />}
           <Armoire />
           <div className="center-col">
@@ -151,6 +162,7 @@ export function App() {
             <Dock />
           </div>
           <ExperiencePanel />
+          {immersive && <ImmersionRail />}
         </div>
       )}
       <CarteIdentite />
